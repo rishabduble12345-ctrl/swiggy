@@ -18,6 +18,7 @@ import Profile from './pages/Profile';
 import Dineout from './pages/Dineout';
 import Occasions from './pages/Occasions';
 import CampusPass from './pages/CampusPass';
+import PhotoCredits from './pages/PhotoCredits';
 import NotFound from './pages/NotFound';
 
 export default function App() {
@@ -44,6 +45,7 @@ export default function App() {
         <Route path="/occasions" element={<Occasions />} />
         <Route path="/campus-pass" element={<CampusPass />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/photo-credits" element={<PhotoCredits />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Layout>

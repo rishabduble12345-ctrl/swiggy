@@ -1,29 +1,27 @@
-# Walkthrough script (3 minutes)
+# Three-minute walkthrough
 
-Core journey, in the order a judge sees it. Read the lines aloud, or use them as captions.
+Open the live site on a phone-sized window first, then switch to a laptop for the dashboards. Start with a clean browser so the numbers match.
 
-**0:00 – Home (20 seconds)**
-"Swiggy Campus starts from one question students told us about: do we cook or order? Our lead idea is a hostel group order with a guaranteed arrival window. This is Home. The nudge shows the saving for three people ordering together, and the group card starts the order."
+| Time | Screen | Say | Do |
+| --- | --- | --- | --- |
+| 0:00 | Home | "Students order late, alone, and pay full delivery. Swiggy Campus fixes three things: group savings, a delivery promise, and a helper." | Show the banner, the cook-or-order nudge and Campus Picks. |
+| 0:20 | Discover | "Sixty-plus restaurants, filtered to the campus I pick." | Switch campus to Maple Hill. Apply Veg and a sort. Open a restaurant. |
+| 0:40 | Restaurant | "Menus have real choices. One restaurant per cart." | Add a dish with Customise. Point out the toast. |
+| 1:00 | Group order | "Friends join one link. Three or more save up to 10%, with an 8:30 pm cut-off shown up front." | Start a group, show the invite link, savings meter and per-person split. |
+| 1:20 | Checkout | "Free delivery on pilot campuses, a coupon, a tip." | Apply a code. Place the order. |
+| 1:40 | Track | "Arrival comes with a 30-minute window. Miss it and ₹50 goes to the wallet, automatically." | Open the order that missed its window. Show the credit in the wallet. |
+| 2:00 | Assistant | "Any time a student is stuck, the button in the corner helps." | Open it. Ask "Find biryani near me", then "Add 2 Garlic Bread". Show the confirm card, then press Confirm. Show the steps. |
+| 2:25 | Validate | "We test the idea with students. Answers are stored on the device." | Submit one response. Show the live charts. |
+| 2:40 | Pilot | "What would a pilot cost and save? Move the sliders." | Change the discount and credit. Show the projection update. Note that it is labelled as a projection. |
+| 2:55 | Close | "Order together, save together, and a promise that pays back." | Return to Home. |
 
-**0:20 – Group order (40 seconds)**
-Start a group, pick Dosa Junction, copy the invite link. Open the link in a second window, join as a friend, and add dishes from both sides.
-"The discount grows with the group, 5% for two, 10% for three to four, and the savings meter fills toward ₹100. Students told us ₹100 is the point where they would stop cooking. The cut-off is 8:30 pm, and the countdown is live."
+## Before recording
 
-**1:00 – Checkout (25 seconds)**
-"Every discount is shown. Delivery is free from ₹500, and it tells you how far you are. The arrival window is a commitment: arrives in this window, or ₹50 is credited automatically."
+- Run `npm run build && npm start` and open http://localhost:3000, or use the Render link.
+- Place one order and let its window pass so the late credit can be shown. Ordering again after a few minutes also works.
+- Do not set `AI_API_KEY` for the recording unless you want to show the language model path. Without it the assistant badge reads "Rule-based (offline)".
 
-**1:25 – Late delivery with automatic credit (35 seconds)**
-Place the order. On the track page, choose "Deliver 10 min late".
-"The window was missed, so the credit was added without a ticket. Batch delivery was the most disliked experience in our interviews, and support was slow. Compensation has to be automatic."
+## Say if asked
 
-**2:00 – Validation survey (25 seconds)**
-Submit one response on the Validate page.
-"We are not claiming validated demand. The report says the evidence is a starting hypothesis. This survey tests it on campus, and the charts update live."
-
-**2:25 – Pilot dashboard (20 seconds)**
-Move the discount and window sliders.
-"These are projections from stated assumptions. The pilot targets come after a baseline is measured on campus."
-
-**2:45 – The assistant does a task (15 seconds)**
-Ask: "What do I save if 3 of us order?" Then ask: "Am I getting a late credit?" Open the agent trace.
-"The assistant calls real tools and shows each step. It never changes your cart or wallet without your confirmation."
+- Data is illustrative. Restaurants, prices and the three rival apps are sample data, and photos are freely licensed pictures with credits on the Photo credits page.
+- Orders and payments are simulated on the device. No money moves.

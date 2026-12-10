@@ -1,0 +1,86 @@
+{
+  "biryani": {
+    "title": "A home made plate of mutton biryani served with chicken kassa cooked in the bengali style.jpg",
+    "author": "Subhrajyoti07",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:A_home_made_plate_of_mutton_biryani_served_with_chicken_kassa_cooked_in_the_bengali_style.jpg"
+  },
+  "pizza": {
+    "title": "Margherita Originale.JPG",
+    "author": "Mario56",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Margherita_Originale.JPG"
+  },
+  "burger": {
+    "title": "Cheeseburger with onions at Hatfield Heath Festival 2017.jpg",
+    "author": "Acabashi",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cheeseburger_with_onions_at_Hatfield_Heath_Festival_2017.jpg"
+  },
+  "dosa": {
+    "title": "Masala dosa 01.jpg",
+    "author": "Marajozkee",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Masala_dosa_01.jpg"
+  },
+  "idli": {
+    "title": "Idli Sambar-Noida-UP-SP004.jpg",
+    "author": "Sutapa Pal",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Idli_Sambar-Noida-UP-SP004.jpg"
+  },
+  "vada": {
+    "title": "ഉഴുന്നുവടകൾ.JPG",
+    "author": "Sugeesh at ml.wikipedia",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E0%B4%89%E0%B4%B4%E0%B5%81%E0%B4%A8%E0%B5%8D%E0%B4%A8%E0%B5%81%E0%B4%B5%E0%B4%9F%E0%B4%95%E0%B5%BE.JPG"
+  },
+  "uttapam": {
+    "title": "Uttapam dosa.jpg",
+    "author": "Apoorva lakshmi",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Uttapam_dosa.jpg"
+  },
+  "paneer": {
+    "title": "Panir Tikka Indian cheese grilled.jpg",
+    "author": "Sonja Pauen -Stanhopea",
+    "license": "CC BY 2.0 de",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/de/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Panir_Tikka_Indian_cheese_grilled.jpg"
+  },
+  "butter-chicken": {
+    "title": "Chicken makhani.jpg",
+    "author": "stu_spivack",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Chicken_makhani.jpg"
+  },
+  "chicken-tikka": {
+    "title": "Chicken tikka in Araku Valley, Andhra Pradesh 01.jpg",
+    "author": "Satdeep Gill",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Chicken_tikka_in_Araku_Valley,_Andhra_Pradesh_01.jpg"
+  },
+  "kebab": {
+    "title": "Tandoori platter.jpg",
+    "author": "Shreya13jain",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Tandoori_platter.jpg"
+  },
+  "mutton-curry": {
+    "title": "Mutton Curry (44786).jpg",
+    "author": "Gaurav Dhwaj Khadka",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Mutton_Curry_(44786).jpg"
+  }
+}

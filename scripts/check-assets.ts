@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { imageEntities } from '../src/data/images';
+import { illustrationUrl, imageEntities, imageUrl } from '../src/data/images';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHECK_DIST = process.argv.includes('--dist');
@@ -20,6 +20,10 @@ function checkFile(urlPath: string, where: string) {
     return;
   }
   if (statSync(file).size === 0) errors.push(`${where}: empty file ${urlPath}`);
+  if (/\.jpe?g$/.test(urlPath)) {
+    const head = readFileSync(file).subarray(0, 3);
+    if (head[0] !== 0xff || head[1] !== 0xd8) errors.push(`${where}: not a JPEG ${urlPath}`);
+  }
   if (urlPath.endsWith('.svg')) {
     const text = readFileSync(file, 'utf8');
     if (!text.includes('<svg') || !text.trimEnd().endsWith('</svg>')) errors.push(`${where}: not valid SVG ${urlPath}`);
@@ -27,7 +31,12 @@ function checkFile(urlPath: string, where: string) {
 }
 
 // 1. Every entity the app draws (restaurants, dishes, campuses, categories, banners, cafés, occasions) has its file.
-for (const e of imageEntities()) checkFile(`/images/${e.kind}/${e.id}.svg`, `${e.kind} ${e.id}`);
+// The drawn illustration is the fallback and must exist; the photo the app actually shows must exist too.
+for (const e of imageEntities()) {
+  checkFile(illustrationUrl(e.kind, e.id), `${e.kind} ${e.id}`);
+  const shown = imageUrl(e.kind, e.id);
+  if (shown !== illustrationUrl(e.kind, e.id)) checkFile(shown, `${e.kind} ${e.id}`);
+}
 
 // 2. Every literal image path in source exists, and no image is hotlinked.
 function collect(p: string, out: string[]): string[] {

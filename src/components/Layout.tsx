@@ -73,7 +73,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       </main>
 
       <footer className="mx-auto hidden w-full max-w-6xl px-4 pb-10 text-xs text-ink-muted md:block">
-        Built for Swiggy Food for Thought 2.0. Restaurants, prices, ratings and campus names are illustrative. Not affiliated with any restaurant or rival app.
+        Built for Swiggy Food for Thought 2.0. Restaurants, prices, ratings and campus names are illustrative. Not affiliated with any restaurant or rival app. <Link to="/photo-credits" className="font-bold underline">Photo credits</Link>
       </footer>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-black/5 bg-white md:hidden" aria-label="Mobile">
