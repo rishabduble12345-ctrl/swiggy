@@ -17,7 +17,7 @@ Everything runs on a bundled campus dataset. There is no external data source an
 | Price check | `/price-check` | Eight dishes against three labelled sample rivals |
 | Insights, Validate, Pilot | `/insights` `/validate` `/pilot` | Pain points, a survey with live charts, a pilot calculator with sliders |
 | Dineout, Occasions, Campus Pass | `/dineout` `/occasions` `/campus-pass` | Table booking, exam-week and party planner, streaks and badges |
-| Assistant | floating button, and `/assistant` | Agent that looks things up with tools and asks before changing anything |
+| Zing (assistant) | floating button, and `/assistant` | The campus assistant. Looks things up with tools, shows restaurants and dishes as cards, lists its steps in plain words, and asks before changing anything |
 | Photo credits | `/photo-credits` | Author and licence of every bundled photo |
 
 ## Run it

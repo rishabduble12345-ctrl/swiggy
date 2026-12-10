@@ -18,7 +18,7 @@ const tabs = [
   { to: '/discover', label: 'Discover', icon: '🔍' },
   { to: '/group', label: 'Group', icon: '👥' },
   { to: '/track', label: 'Track', icon: '🛵' },
-  { to: '/assistant', label: 'Assistant', icon: '✨' },
+  { to: '/assistant', label: 'Zing', icon: '✨' },
 ];
 
 const navLinks = [

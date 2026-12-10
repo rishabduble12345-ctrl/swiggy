@@ -31,7 +31,7 @@ Checked on 10 Dec 2026 against a local production build (`npm run build && npm s
 
 ## 3. Assistant: pass
 
-Run through the floating widget, 20 checks, no page errors. Every change waited for a Confirm press, and the cart was unchanged before it.
+The assistant is named Zing. Results appear as restaurant and dish cards and a plain-language list of steps; the raw tool data sits behind a "Technical details" button. Run through the floating widget, 20 checks, no page errors. Every change waited for a Confirm press, and the cart was unchanged before it.
 
 | Task | Tool |
 | --- | --- |

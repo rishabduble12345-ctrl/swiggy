@@ -57,6 +57,11 @@ export type TraceStep = {
   output: string;   // short, human-readable summary of the result
 };
 
+/** A result the page can draw as a card, instead of printing data. */
+export type AgentCard =
+  | { kind: 'restaurant'; id: string; name: string; cuisine: string; rating: number; etaMinutes: number }
+  | { kind: 'dish'; restaurantId: string; id: string; name: string; price: number; veg: boolean };
+
 export type AgentResponse = {
   reply: string;
   lang: 'en' | 'hi';
@@ -64,4 +69,5 @@ export type AgentResponse = {
   fallback: boolean;  // true when the model was configured but could not be used
   trace: TraceStep[];
   proposals: Proposal[];
+  cards?: AgentCard[];   // restaurants or dishes the reply mentions
 };

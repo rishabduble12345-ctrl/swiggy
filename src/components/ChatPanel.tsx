@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { TraceStep } from '../lib/agent/types';
+import { Link } from 'react-router-dom';
+import type { AgentCard, TraceStep } from '../lib/agent/types';
+import { describeStep } from '../lib/agent/steps';
+import { inr } from '../lib/logic';
 import { Button, Card, Pill } from './ui';
 import { useAssistant } from './AssistantProvider';
+import { RestaurantThumb, DishThumb } from './Thumb';
+import { ZingAvatar, ZingTyping } from './ZingAvatar';
 
 type Props = {
   inputId: string;
@@ -24,6 +29,13 @@ export function ChatPanel({ inputId, suggestions, intro = 'Try one of these:', c
       <div className="flex-1 space-y-4 overflow-y-auto p-4" aria-live="polite">
         {a.entries.length === 0 && (
           <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <ZingAvatar size={44} />
+              <div>
+                <p className="font-extrabold leading-tight">Hey, I'm Zing.</p>
+                <p className="text-sm text-ink-muted">Your campus food sidekick.</p>
+              </div>
+            </div>
             <p className="text-sm text-ink-muted">{intro}</p>
             <div className="flex flex-wrap gap-2">
               {suggestions.map((s) => (
@@ -35,7 +47,9 @@ export function ChatPanel({ inputId, suggestions, intro = 'Try one of these:', c
         {a.entries.map((en) => en.role === 'user' ? (
           <div key={en.id} className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-brand px-4 py-2 text-white">{en.text}</div>
         ) : (
-          <div key={en.id} className="max-w-[92%] space-y-3">
+          <div key={en.id} className="zing-pop flex max-w-[96%] items-start gap-2">
+            <ZingAvatar size={28} />
+            <div className="min-w-0 flex-1 space-y-3">
             <div className="rounded-2xl rounded-bl-sm bg-black/[0.04] px-4 py-3">
               <p className="whitespace-pre-line">{en.response.reply}</p>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
@@ -43,13 +57,14 @@ export function ChatPanel({ inputId, suggestions, intro = 'Try one of these:', c
                 {en.response.fallback && <Pill tone="late">Model unavailable, rules used</Pill>}
                 {en.response.trace.length > 0 && (
                   <button type="button" aria-expanded={!!showSteps[en.id]} onClick={() => setShowSteps((s) => ({ ...s, [en.id]: !s[en.id] }))} className="font-bold text-brand-dark underline">
-                    {showSteps[en.id] ? 'Hide' : 'Show'} steps ({en.response.trace.length})
+                    {showSteps[en.id] ? 'Hide' : 'How I got this'}{showSteps[en.id] ? '' : ` (${en.response.trace.length})`}
                   </button>
                 )}
                 <button type="button" onClick={() => a.say(en.response.reply, en.response.lang)} className="font-bold text-brand-dark underline">Read aloud</button>
               </div>
               {showSteps[en.id] && <TraceList trace={en.response.trace} />}
             </div>
+            {en.response.cards && en.response.cards.length > 0 && <Cards cards={en.response.cards} />}
             {en.response.proposals.map((p, i) => {
               const st = en.proposalState[i];
               return (
@@ -67,9 +82,10 @@ export function ChatPanel({ inputId, suggestions, intro = 'Try one of these:', c
                 </Card>
               );
             })}
+            </div>
           </div>
         ))}
-        {a.busy && <p className="text-sm text-ink-muted" role="status">Thinking…</p>}
+        {a.busy && <ZingTyping />}
         <div ref={endRef} />
       </div>
 
@@ -100,16 +116,77 @@ export function ChatPanel({ inputId, suggestions, intro = 'Try one of these:', c
   );
 }
 
-function TraceList({ trace }: { trace: TraceStep[] }) {
+function Cards({ cards }: { cards: AgentCard[] }) {
+  const a = useAssistant();
+  const restaurants = cards.filter((c): c is Extract<AgentCard, { kind: 'restaurant' }> => c.kind === 'restaurant');
+  const dishes = cards.filter((c): c is Extract<AgentCard, { kind: 'dish' }> => c.kind === 'dish');
   return (
-    <ol className="mt-3 space-y-2 border-t border-black/5 pt-3 text-xs" aria-label="Agent steps">
-      {trace.map((s) => (
-        <li key={s.n} className="rounded-lg bg-white p-2">
-          <p className="font-mono font-bold">{s.n}. {s.tool} <span className={s.ok ? 'text-ok' : 'text-late'}>{s.ok ? 'ok' : 'error'}</span></p>
-          <p className="break-all font-mono text-ink-muted">input: {JSON.stringify(s.input)}</p>
-          <p className="break-all font-mono text-ink-muted">result: {s.output}</p>
-        </li>
-      ))}
-    </ol>
+    <div className="space-y-2">
+      {restaurants.length > 0 && (
+        <ul className="space-y-2" aria-label="Restaurants">
+          {restaurants.map((r) => (
+            <li key={r.id}>
+              <Link to={`/restaurant/${r.id}`} onClick={() => a.setOpen(false)} className="flex items-center gap-3 rounded-2xl border border-black/10 bg-white p-2 pr-3 hover:border-brand">
+                <RestaurantThumb restaurantId={r.id} size="sm" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-bold">{r.name}</span>
+                  <span className="block truncate text-xs text-ink-muted">{r.cuisine} · ★ {r.rating.toFixed(1)} · {r.etaMinutes} min</span>
+                </span>
+                <span className="text-sm font-bold text-brand-dark" aria-hidden="true">Open</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {dishes.length > 0 && (
+        <ul className="space-y-2" aria-label="Dishes">
+          {dishes.map((d) => (
+            <li key={d.id}>
+              <Link to={`/restaurant/${d.restaurantId}`} onClick={() => a.setOpen(false)} className="flex items-center gap-3 rounded-2xl border border-black/10 bg-white p-2 pr-3 hover:border-brand">
+                <DishThumb dishId={d.id} restaurantId={d.restaurantId} size="sm" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-bold">{d.name}</span>
+                  <span className="block text-xs text-ink-muted">{d.veg ? 'Veg' : 'Non-veg'}</span>
+                </span>
+                <span className="font-bold tabular-nums">{inr(d.price)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function TraceList({ trace }: { trace: TraceStep[] }) {
+  const [raw, setRaw] = useState(false);
+  return (
+    <div className="mt-3 border-t border-black/5 pt-3 text-sm">
+      <ol className="space-y-2" aria-label="What Zing did">
+        {trace.map((s) => {
+          const v = describeStep(s);
+          return (
+            <li key={s.n} className="flex items-start gap-2">
+              <span aria-hidden="true" className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-xs font-black text-white ${v.ok ? 'bg-ok' : 'bg-late'}`}>{v.ok ? '✓' : '!'}</span>
+              <span><b>{v.label}</b>{v.detail ? <span className="text-ink-muted"> · {v.detail}</span> : null}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <button type="button" aria-expanded={raw} onClick={() => setRaw((x) => !x)} className="mt-2 text-xs font-bold text-ink-muted underline">
+        {raw ? 'Hide technical details' : 'Technical details'}
+      </button>
+      {raw && (
+        <ol className="mt-2 space-y-2 text-xs" aria-label="Technical details">
+          {trace.map((s) => (
+            <li key={s.n} className="rounded-lg bg-white p-2">
+              <p className="font-mono font-bold">{s.n}. {s.tool}</p>
+              <p className="break-all font-mono text-ink-muted">input: {JSON.stringify(s.input)}</p>
+              <p className="break-all font-mono text-ink-muted">result: {s.output}</p>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
   );
 }

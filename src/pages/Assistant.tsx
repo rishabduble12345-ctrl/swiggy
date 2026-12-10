@@ -15,9 +15,9 @@ export default function Assistant() {
   return (
     <div className="space-y-6">
       <SectionTitle
-        title="Assistant"
+        title="Zing, your campus assistant"
         page
-        sub="Ask in English or Hindi. It looks things up with tools, and asks you to confirm any change before it happens."
+        sub="Ask in English or Hindi. Zing looks things up for you and asks you to confirm any change before it happens."
       />
 
       {showNudge && nudge && (
