@@ -1,139 +1,322 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useStore, findItem } from '../store';
+import { CAFES, DISHES } from '../data/repository';
+import { useStore, cartTotal, type CartLine } from '../store';
 import { api } from '../lib/api';
-import { Button, Card, Pill } from '../components/ui';
+import { cookOrOrderNudge } from '../lib/nudge';
+import { bookingFee } from '../lib/dineout';
+import { inr } from '../lib/logic';
+import { applyProposal, type ApplyDeps, type ApplyResult } from '../lib/agent/apply';
+import { detectLang, type Lang } from '../lib/agent/i18n';
+import type { AgentContext, AgentResponse, Proposal, TraceStep } from '../lib/agent/types';
+import { Button, Card, Pill, SectionTitle } from '../components/ui';
 
-type Proposal = { id: string; type: 'add_to_cart' | 'file_credit' | 'navigate'; label: string; payload: Record<string, any> };
-type Trace = { tool: string; input: unknown; output: unknown };
-type Msg = { from: 'me' | 'bot'; text: string; proposals?: Proposal[] };
-type Reply = { reply: string; trace: Trace[]; proposals: Proposal[]; mode: 'model' | 'rules' };
+type Entry =
+  | { id: number; role: 'user'; text: string }
+  | { id: number; role: 'assistant'; response: AgentResponse; proposalState: Record<number, { status: 'open' | 'done' | 'cancelled'; message?: string }> };
 
-const PROMPTS = [
-  'Am I getting a late credit?',
-  'What do I save if 3 of us order?',
-  'Compare prices on campus',
-  'Find me biryani',
-  'Open the survey',
-];
+const SpeechRecognitionCtor = (): (new () => any) | null => {
+  if (typeof window === 'undefined') return null;
+  return (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition ?? null;
+};
 
 export default function Assistant() {
   const navigate = useNavigate();
-  const orders = useStore((s) => s.orders);
-  const addToCart = useStore((s) => s.addToCart);
-  const fileCredit = useStore((s) => s.fileCredit);
-  const [msgs, setMsgs] = useState<Msg[]>([{ from: 'bot', text: 'I can plan group orders, check a late delivery, compare prices, find dishes, and open pages. I only change your cart or wallet after you confirm.' }]);
-  const [trace, setTrace] = useState<Trace[]>([]);
-  const [mode, setMode] = useState<Reply['mode'] | null>(null);
-  const [input, setInput] = useState('');
+  const store = useStore();
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [resolved, setResolved] = useState<Record<string, 'done' | 'dismissed'>>({});
+  const [listening, setListening] = useState(false);
+  const [speak, setSpeak] = useState(false);
+  const [showSteps, setShowSteps] = useState<Record<number, boolean>>({});
+  const [lastLang, setLastLang] = useState<Lang>('en');
+  const nextId = useRef(1);
+  const recognition = useRef<any>(null);
+  const voiceSupported = SpeechRecognitionCtor() !== null;
 
-  const send = async (text: string) => {
-    const message = text.trim();
-    if (!message || busy) return;
-    setMsgs((m) => [...m, { from: 'me', text: message }]);
-    setInput('');
+  const nudge = cookOrOrderNudge(new Date(), store.examWeek);
+  const showNudge = nudge !== null && !store.dismissed[nudge.key];
+
+  const deps = useMemo<ApplyDeps>(() => ({
+    now: Date.now(),
+    addDish: (restaurantId, dishId, qty) => {
+      const dish = DISHES.find((d) => d.id === dishId);
+      if (!dish || dish.restaurantId !== restaurantId) return false;
+      const current = Object.values(useStore.getState().cart);
+      if (current.some((l) => l.restaurantId && l.restaurantId !== restaurantId)) return false;
+      for (let i = 0; i < qty; i += 1) {
+        useStore.getState().addToCart({ id: dish.id, dishId: dish.id, name: dish.name, price: dish.price, restaurantId });
+      }
+      return true;
+    },
+    applyCoupon: (code) => useStore.getState().applyCoupon(code),
+    createGroup: async (restaurantId, host) => {
+      const res = await api<{ memberId: string; group: { id: string } }>('/api/groups', {
+        method: 'POST',
+        body: JSON.stringify({ host, restaurantId }),
+      });
+      useStore.getState().setGroup(res.group.id, res.memberId, host);
+    },
+    addToGroup: async (groupId, dishId, qty) => {
+      const memberId = useStore.getState().memberId;
+      if (!memberId) throw new Error('Join a group first.');
+      await api(`/api/groups/${groupId}/items`, { method: 'POST', body: JSON.stringify({ memberId, dishId, delta: qty }) });
+    },
+    findOrder: (id) => useStore.getState().orders.find((o) => o.id === id),
+    fileCredit: (orderId, amount) => useStore.getState().fileCredit(orderId, amount),
+    addHelpCase: (c) => useStore.getState().addHelpCase(c),
+    addBooking: (b) => useStore.getState().addBooking(b),
+    cafeName: (id) => CAFES.find((c) => c.id === id)?.name ?? id,
+    bookingFee: bookingFee(true),
+    navigate: (href) => navigate(href),
+  }), [navigate]);
+
+  /** Builds the context the assistant sees from the store. Nothing here is a secret. */
+  const contextFromStore = (): AgentContext => {
+    const s = useStore.getState();
+    const lines = Object.values(s.cart) as CartLine[];
+    return {
+      now: Date.now(),
+      campusId: s.campusId,
+      memberName: s.memberName,
+      cart: {
+        restaurantId: lines.find((l) => l.restaurantId)?.restaurantId ?? null,
+        lines: lines.map((l) => ({ dishId: l.dishId, name: l.name, qty: l.qty, price: l.price })),
+        subtotal: cartTotal(s.cart),
+      },
+      orders: s.orders.map((o) => ({
+        id: o.id, placedAt: o.placedAt, etaMinutes: o.etaMinutes, windowMinutes: o.windowMinutes, total: o.total,
+        discount: o.discount, deliveryFee: o.deliveryFee, restaurantName: o.restaurantName,
+        items: o.items, arrivedAt: o.arrivedAt, credited: o.credited, creditFiled: o.creditFiled,
+      })),
+      memory: s.memory,
+      examWeek: s.examWeek,
+      groupId: s.groupId,
+      memberId: s.memberId,
+    };
+  };
+
+  const ask = async (message: string) => {
+    const clean = message.trim();
+    if (!clean || busy) return;
+    const userId = nextId.current++;
+    setEntries((e) => [...e, { id: userId, role: 'user', text: clean }]);
+    setText('');
     setBusy(true);
     try {
-      const res = await api<Reply>('/api/assistant', {
+      const response = await api<AgentResponse>('/api/assistant', {
         method: 'POST',
-        body: JSON.stringify({
-          message,
-          orders: orders.slice(0, 20).map((o) => ({ id: o.id, placedAt: o.placedAt, etaMinutes: o.etaMinutes, windowMinutes: o.windowMinutes, total: o.total, arrivedAt: o.arrivedAt, creditFiled: o.creditFiled })),
-        }),
+        body: JSON.stringify({ message: clean, context: contextFromStore() }),
       });
-      setTrace(res.trace);
-      setMode(res.mode);
-      setMsgs((m) => [...m, { from: 'bot', text: res.reply, proposals: res.proposals }]);
-    } catch (e) {
-      setMsgs((m) => [...m, { from: 'bot', text: (e as Error).message }]);
+      setLastLang(response.lang);
+      const id = nextId.current++;
+      setEntries((e) => [...e, { id, role: 'assistant', response, proposalState: {} }]);
+      if (speak) say(response.reply, response.lang);
+    } catch (err) {
+      const id = nextId.current++;
+      const response: AgentResponse = {
+        reply: err instanceof Error ? err.message : 'The assistant could not answer. Try again.',
+        lang: detectLang(clean), mode: 'rules', fallback: false, trace: [], proposals: [],
+      };
+      setEntries((e) => [...e, { id, role: 'assistant', response, proposalState: {} }]);
     } finally {
       setBusy(false);
     }
   };
 
-  const confirm = (p: Proposal) => {
-    if (p.type === 'add_to_cart') {
-      const item = findItem(p.payload.dishId);
-      if (item) {
-        let ok = true;
-        for (let i = 0; i < p.payload.qty; i++) {
-          ok = addToCart({ id: p.payload.dishId, dishId: p.payload.dishId, name: item.name, price: item.price, restaurantId: item.restaurantId }) && ok;
-        }
-        if (!ok) setMsgs((m) => [...m, { from: 'bot', text: 'Your cart already has dishes from another restaurant. Clear it on the cart page first.' }]);
-      }
-    } else if (p.type === 'file_credit') {
-      fileCredit(p.payload.orderId, p.payload.amount);
-    } else if (p.type === 'navigate') {
-      navigate(p.payload.path);
+  const confirm = async (entryId: number, index: number, p: Proposal) => {
+    const lang = lastLang;
+    let result: ApplyResult;
+    try {
+      result = await applyProposal(p, deps, lang);
+    } catch (err) {
+      result = { ok: false, message: err instanceof Error ? err.message : 'That did not go through.' };
     }
-    setResolved((r) => ({ ...r, [p.id]: 'done' }));
+    setEntries((list) => list.map((en) => (en.id === entryId && en.role === 'assistant'
+      ? { ...en, proposalState: { ...en.proposalState, [index]: { status: 'done', message: result.message } } }
+      : en)));
+    return result;
   };
 
-  const onSubmit = (e: FormEvent) => { e.preventDefault(); send(input); };
+  const cancel = (entryId: number, index: number) => {
+    setEntries((list) => list.map((en) => (en.id === entryId && en.role === 'assistant'
+      ? { ...en, proposalState: { ...en.proposalState, [index]: { status: 'cancelled', message: 'Cancelled. Nothing changed.' } } }
+      : en)));
+  };
+
+  const say = (t: string, lang: Lang) => {
+    if (typeof window === 'undefined' || !window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
+    window.speechSynthesis.speak(u);
+  };
+
+  const toggleVoice = () => {
+    const Ctor = SpeechRecognitionCtor();
+    if (!Ctor) return;
+    if (listening) { recognition.current?.stop(); return; }
+    const r = new Ctor();
+    r.lang = lastLang === 'hi' ? 'hi-IN' : 'en-IN';
+    r.interimResults = false;
+    r.maxAlternatives = 1;
+    r.onresult = (e: any) => { const said = e.results?.[0]?.[0]?.transcript ?? ''; if (said) ask(said); };
+    r.onend = () => setListening(false);
+    r.onerror = () => setListening(false);
+    recognition.current = r;
+    setListening(true);
+    r.start();
+  };
+
+  useEffect(() => () => { recognition.current?.abort?.(); window.speechSynthesis?.cancel?.(); }, []);
+
+  const submit = (e: FormEvent) => { e.preventDefault(); ask(text); };
+
+  const suggestions = ['Find biryani near me', 'Add 2 items from my favourite restaurant', 'Where is my order?', 'Should I cook or order for 4?', 'बिरयानी खोजो'];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-      <section aria-labelledby="chat-h" className="flex min-h-[70vh] flex-col overflow-hidden rounded-2xl border border-black/5 bg-white shadow-card">
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-black/5 p-4">
-          <h1 id="chat-h" className="text-lg font-black">Campus assistant</h1>
-          {mode && <Pill tone={mode === 'model' ? 'ok' : 'neutral'}>{mode === 'model' ? 'AI model' : 'Rule-based planner'}</Pill>}
-        </header>
-        <div className="flex-1 space-y-4 overflow-y-auto p-4" role="log" aria-live="polite">
-          {msgs.map((m, i) => (
-            <div key={i} className={`flex flex-col ${m.from === 'me' ? 'items-end' : 'items-start'}`}>
-              <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm ${m.from === 'me' ? 'bg-brand text-white' : 'bg-black/[0.04]'}`}>{m.text}</div>
-              {m.proposals?.map((p) => (
-                <Card key={p.id} className="mt-2 max-w-[85%] p-3">
-                  <p className="text-sm font-bold">{p.label}</p>
-                  {resolved[p.id] ? (
-                    <p className="mt-2 text-xs font-semibold text-ok">{resolved[p.id] === 'done' ? 'Confirmed' : 'Dismissed'}</p>
-                  ) : (
-                    <div className="mt-2 flex gap-2">
-                      <Button className="!py-1.5" onClick={() => confirm(p)}>Confirm</Button>
-                      <Button variant="ghost" className="!py-1.5" onClick={() => setResolved((r) => ({ ...r, [p.id]: 'dismissed' }))}>Dismiss</Button>
-                    </div>
-                  )}
-                </Card>
-              ))}
-            </div>
-          ))}
-          {busy && <p className="text-sm text-ink-muted" aria-live="polite">Working through the tools…</p>}
-        </div>
-        <div className="border-t border-black/5 p-4">
-          <div className="mb-3 flex flex-wrap gap-2">
-            {PROMPTS.map((p) => (
-              <button key={p} type="button" onClick={() => send(p)} disabled={busy} className="min-h-[36px] rounded-full border border-black/10 px-3 text-xs font-bold hover:bg-brand-soft disabled:opacity-50">{p}</button>
-            ))}
-          </div>
-          <form onSubmit={onSubmit} className="flex gap-2">
-            <label className="flex-1">
-              <span className="sr-only">Ask the assistant</span>
-              <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={500} placeholder="Ask about food, group savings, late deliveries…" className="w-full rounded-xl border border-black/10 px-4 py-3 outline-none focus:border-brand" />
-            </label>
-            <Button type="submit" disabled={busy || !input.trim()}>Send</Button>
-          </form>
-        </div>
-      </section>
+    <div className="space-y-6">
+      <SectionTitle
+        title="Assistant"
+        page
+        sub="Ask in English or Hindi. It looks things up with tools, and asks you to confirm any change before it happens."
+      />
 
-      <aside aria-labelledby="trace-h" className="h-fit rounded-2xl border border-black/5 bg-white p-4 shadow-card lg:sticky lg:top-28">
-        <h2 id="trace-h" className="font-extrabold">Agent trace</h2>
-        <p className="mt-1 text-xs text-ink-muted">Each tool call and its result, in order.</p>
-        {trace.length === 0 ? (
-          <p className="mt-4 text-sm text-ink-muted">Ask a question to see the tools it uses.</p>
-        ) : (
-          <ol className="mt-4 space-y-3">
-            {trace.map((t, i) => (
-              <li key={i} className="rounded-xl bg-black/[0.03] p-3 text-xs">
-                <p className="font-black text-brand-dark">{i + 1}. {t.tool}</p>
-                <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all text-ink-muted">{JSON.stringify(t.input)}</pre>
-                <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-all">{JSON.stringify(t.output, null, 1)}</pre>
-              </li>
+      {showNudge && nudge && (
+        <Card role="status" className="flex flex-wrap items-center justify-between gap-3 border-brand/30 bg-brand-soft/60 p-4">
+          <p className="min-w-0 font-bold">{nudge.body}</p>
+          <div className="flex gap-2">
+            <Button onClick={() => ask('Should I cook or order for 4?')}>Ask about it</Button>
+            <Button variant="ghost" onClick={() => store.dismiss(nudge.key)} aria-label="Dismiss this suggestion">Dismiss</Button>
+          </div>
+        </Card>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+        <section aria-label="Conversation" className="flex min-h-[420px] flex-col rounded-2xl border border-black/5 bg-white shadow-card">
+          <div className="flex-1 space-y-4 overflow-y-auto p-4" aria-live="polite">
+            {entries.length === 0 && (
+              <div className="space-y-3">
+                <p className="text-sm text-ink-muted">Try one of these:</p>
+                <div className="flex flex-wrap gap-2">
+                  {suggestions.map((s) => (
+                    <button key={s} type="button" onClick={() => ask(s)} className="min-h-[44px] rounded-full border border-black/10 bg-white px-4 text-sm font-bold hover:border-brand">{s}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {entries.map((en) => en.role === 'user' ? (
+              <div key={en.id} className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-brand px-4 py-2 text-white">{en.text}</div>
+            ) : (
+              <div key={en.id} className="max-w-[92%] space-y-3">
+                <div className="rounded-2xl rounded-bl-sm bg-black/[0.04] px-4 py-3">
+                  <p className="whitespace-pre-line">{en.response.reply}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                    <Pill tone={en.response.mode === 'model' ? 'brand' : 'neutral'}>{en.response.mode === 'model' ? 'Language model' : 'Rule-based (offline)'}</Pill>
+                    {en.response.fallback && <Pill tone="late">Model unavailable, rules used</Pill>}
+                    {en.response.trace.length > 0 && (
+                      <button type="button" aria-expanded={!!showSteps[en.id]} onClick={() => setShowSteps((s) => ({ ...s, [en.id]: !s[en.id] }))} className="font-bold text-brand-dark underline">
+                        {showSteps[en.id] ? 'Hide' : 'Show'} steps ({en.response.trace.length})
+                      </button>
+                    )}
+                    <button type="button" onClick={() => say(en.response.reply, en.response.lang)} className="font-bold text-brand-dark underline">Read aloud</button>
+                  </div>
+                  {showSteps[en.id] && <TraceList trace={en.response.trace} />}
+                </div>
+                {en.response.proposals.map((p, i) => {
+                  const st = en.proposalState[i];
+                  return (
+                    <Card key={i} className="space-y-3 p-4" aria-label="Proposed change">
+                      <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">Needs your confirmation</p>
+                      <p className="font-bold">{p.summary}</p>
+                      {!st || st.status === 'open' ? (
+                        <div className="flex flex-wrap gap-2">
+                          <Button onClick={() => confirm(en.id, i, p)}>Confirm</Button>
+                          <Button variant="ghost" onClick={() => cancel(en.id, i)}>Cancel</Button>
+                        </div>
+                      ) : (
+                        <p role="status" className={`text-sm font-semibold ${st.status === 'done' ? 'text-ok' : 'text-ink-muted'}`}>{st.message}</p>
+                      )}
+                    </Card>
+                  );
+                })}
+              </div>
             ))}
-          </ol>
-        )}
-      </aside>
+            {busy && <p className="text-sm text-ink-muted" role="status">Thinking…</p>}
+          </div>
+
+          <form onSubmit={submit} className="flex gap-2 border-t border-black/5 p-3">
+            <label className="sr-only" htmlFor="assistant-input">Message</label>
+            <input
+              id="assistant-input"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              maxLength={500}
+              placeholder="Ask in English or Hindi"
+              className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-black/10 px-4 outline-none focus:border-brand"
+            />
+            <button
+              type="button"
+              onClick={toggleVoice}
+              disabled={!voiceSupported}
+              aria-pressed={listening}
+              aria-label={listening ? 'Stop listening' : 'Speak your message'}
+              title={voiceSupported ? '' : 'Voice input needs a browser with speech recognition. Type instead.'}
+              className={`min-h-[44px] rounded-xl border px-3 font-bold disabled:opacity-40 ${listening ? 'border-brand bg-brand-soft' : 'border-black/10 bg-white'}`}
+            >
+              {listening ? 'Listening' : 'Mic'}
+            </button>
+            <Button type="submit" disabled={busy || !text.trim()}>Send</Button>
+          </form>
+        </section>
+
+        <aside className="space-y-4">
+          <Card className="space-y-3 p-4">
+            <h2 className="font-extrabold">Replies</h2>
+            <label className="flex min-h-[44px] items-center gap-3 text-sm font-bold">
+              <input type="checkbox" checked={speak} onChange={(e) => setSpeak(e.target.checked)} className="h-5 w-5 accent-brand" />
+              Read replies aloud
+            </label>
+            <p className="text-xs text-ink-muted">Replies follow the language you write or say in: Hindi for Devanagari, English otherwise.</p>
+            {!voiceSupported && <p className="text-xs text-ink-muted">Voice input is not available in this browser. Typing works everywhere.</p>}
+          </Card>
+
+          <Card className="space-y-3 p-4">
+            <h2 className="font-extrabold">Memory</h2>
+            <p className="text-sm">Diet: <b>{store.memory.diet === 'veg' ? 'Vegetarian only' : 'Any food'}</b></p>
+            <p className="text-sm">Budget per person: <b>{store.memory.budget ? `up to ${inr(store.memory.budget)}` : 'no limit'}</b></p>
+            <p className="text-xs text-ink-muted">Stored on this device. Change them in Profile.</p>
+            <Button variant="outline" onClick={() => store.forgetMe()}>Forget me</Button>
+          </Card>
+
+          <Card className="space-y-2 p-4">
+            <h2 className="font-extrabold">What it can do</h2>
+            <ul className="list-disc space-y-1 pl-5 text-sm text-ink-muted">
+              <li>Find restaurants and menus</li>
+              <li>Build a cart and apply campus codes</li>
+              <li>Start or join a group order</li>
+              <li>Check arrivals and record claims</li>
+              <li>Book Dineout tables</li>
+              <li>Compare prices and suggest cook-or-order</li>
+            </ul>
+          </Card>
+        </aside>
+      </div>
     </div>
   );
 }
+
+function TraceList({ trace }: { trace: TraceStep[] }) {
+  return (
+    <ol className="mt-3 space-y-2 border-t border-black/5 pt-3 text-xs" aria-label="Agent steps">
+      {trace.map((s) => (
+        <li key={s.n} className="rounded-lg bg-white p-2">
+          <p className="font-mono font-bold">{s.n}. {s.tool} <span className={s.ok ? 'text-ok' : 'text-late'}>{s.ok ? 'ok' : 'error'}</span></p>
+          <p className="break-all font-mono text-ink-muted">input: {JSON.stringify(s.input)}</p>
+          <p className="break-all font-mono text-ink-muted">result: {s.output}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+

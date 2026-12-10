@@ -1,7 +1,7 @@
 // Shared group orders. Held in server memory: they survive page reloads and devices,
 // but are cleared when the server restarts. A database would be the next step.
 import { randomBytes } from 'node:crypto';
-import { DISHES, RESTAURANTS, RULES } from '../src/data/campus';
+import { DISHES, RESTAURANTS, RULES } from '../src/data/repository';
 
 export type Member = { id: string; name: string; items: Record<string, number> };
 export type Group = { id: string; restaurantId: string; host: string; cutoffAt: number; createdAt: number; members: Member[] };

@@ -4,7 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
 import { createGroup, getGroup, joinGroup, setItem, groupTotals } from './groups';
 import { listRestaurants, listDishes, getRestaurant } from '../src/data/repository';
-import { runAssistant, type OrderCtx } from './assistant';
+import { runAgent } from '../src/lib/agent/loop';
+import { sanitizeContext } from '../src/lib/agent/context';
+import { modelFromEnv } from './agent/model';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -90,19 +92,15 @@ app.post('/api/groups/:id/items', (req, res) => {
 });
 
 // ---- Assistant ----
+// The model key is read from the environment here and is never sent to the browser.
 app.post('/api/assistant', async (req, res) => {
   const message = String(req.body?.message ?? '').trim().slice(0, 500);
   if (!message) return res.status(400).json({ error: 'Type a question first.' });
-  const orders: OrderCtx[] = Array.isArray(req.body?.orders)
-    ? req.body.orders.slice(0, 20).map((o: any) => ({
-        id: String(o.id), placedAt: Number(o.placedAt), etaMinutes: Number(o.etaMinutes), windowMinutes: Number(o.windowMinutes),
-        total: Number(o.total), arrivedAt: o.arrivedAt == null ? null : Number(o.arrivedAt), creditFiled: Boolean(o.creditFiled),
-      }))
-    : [];
+  const ctx = sanitizeContext(req.body?.context, Date.now());
   try {
-    const result = await runAssistant(message, { orders });
+    const result = await runAgent(message, ctx, { model: modelFromEnv() });
     res.json(result);
-  } catch (e) {
+  } catch {
     res.status(500).json({ error: 'The assistant could not finish this request. Try again.' });
   }
 });
