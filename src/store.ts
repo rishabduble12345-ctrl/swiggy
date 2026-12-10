@@ -32,6 +32,17 @@ export type Order = {
   restaurantId?: string;
   rating?: number;      // 1-5, set by the customer after delivery
 };
+export type TableBooking = {
+  id: string;          // 'TB' + 6 digits
+  cafeId: string;
+  cafeName: string;
+  dateKey: string;     // YYYY-MM-DD
+  time: string;        // 24-hour start time
+  guests: number;
+  deal: string | null;
+  fee: number;         // booking fee charged after the student waiver
+  createdAt: number;
+};
 export type SurveyResponse = {
   id: string;
   at: number;
@@ -72,6 +83,9 @@ type State = {
   recordPassChoice: (day: string) => void;
   /** Invite code for this device, shown on Profile. Random, not tied to the student's identity. */
   referralCode: string;
+  /** Table bookings made on Dineout, newest first. Stored on this device. */
+  bookings: TableBooking[];
+  addBooking: (b: Omit<TableBooking, 'id' | 'createdAt'>) => TableBooking;
   /** Restaurant ids saved by the student. */
   favourites: string[];
   toggleFavourite: (restaurantId: string) => void;
@@ -130,6 +144,16 @@ export const useStore = create<State>()(
       forgetMe: () => set({ memory: { diet: 'any', budget: null } }),
       passChoices: [],
       recordPassChoice: (day) => set((s) => (s.passChoices.includes(day) ? s : { passChoices: [...s.passChoices, day] })),
+      bookings: [],
+      addBooking: (b) => {
+        const booking: TableBooking = {
+          ...b,
+          id: 'TB' + String(Math.floor(100000 + Math.random() * 900000)),
+          createdAt: Date.now(),
+        };
+        set((s) => ({ bookings: [booking, ...s.bookings] }));
+        return booking;
+      },
       favourites: [],
       toggleFavourite: (restaurantId) =>
         set((s) => ({

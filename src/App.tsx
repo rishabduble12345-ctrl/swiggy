@@ -15,6 +15,7 @@ import Validate from './pages/Validate';
 import Pilot from './pages/Pilot';
 import Assistant from './pages/Assistant';
 import Profile from './pages/Profile';
+import Dineout from './pages/Dineout';
 import NotFound from './pages/NotFound';
 
 export default function App() {
@@ -37,6 +38,7 @@ export default function App() {
         <Route path="/validate" element={<Validate />} />
         <Route path="/pilot" element={<Pilot />} />
         <Route path="/assistant" element={<Assistant />} />
+        <Route path="/dineout" element={<Dineout />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

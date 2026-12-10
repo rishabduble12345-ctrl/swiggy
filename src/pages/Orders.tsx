@@ -16,6 +16,34 @@ const STATUS: Record<string, { label: string; tone: 'ok' | 'late' | 'brand' }> =
   missed: { label: 'Window missed', tone: 'late' },
 };
 
+/** Dineout table bookings, shown alongside delivery orders. */
+function TableBookings() {
+  const bookings = useStore((s) => s.bookings);
+  if (bookings.length === 0) return null;
+  return (
+    <section aria-labelledby="tables-title" className="space-y-3">
+      <h2 id="tables-title" className="text-lg font-black">Table bookings</h2>
+      <ul className="grid gap-3 md:grid-cols-2">
+        {bookings.map((b) => (
+          <li key={b.id}>
+            <Card className="space-y-2 p-4">
+              <div className="flex items-start justify-between gap-2">
+                <p className="font-bold">{b.cafeName}</p>
+                <Pill tone="brand">{b.id}</Pill>
+              </div>
+              <p className="text-sm text-ink-muted">
+                {new Date(`${b.dateKey}T${b.time}`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })} at {b.time} · {b.guests} {b.guests === 1 ? 'guest' : 'guests'}
+              </p>
+              {b.deal && <p className="text-sm">Deal requested: {b.deal}</p>}
+              <p className="text-sm">Booking fee {b.fee === 0 ? 'waived (student)' : inr(b.fee)}</p>
+            </Card>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function Orders() {
   const navigate = useNavigate();
   const orders = useStore((s) => s.orders);
@@ -44,17 +72,21 @@ export default function Orders() {
 
   if (orders.length === 0) {
     return (
-      <Card className="mx-auto max-w-md p-8 text-center">
-        <h1 className="text-xl font-black">No orders yet</h1>
-        <p className="mt-2 text-ink-muted">Orders you place appear here, with their status, refunds and a reorder button.</p>
-        <Link to="/discover" className="mt-4 inline-block"><Button>Browse restaurants</Button></Link>
-      </Card>
+      <div className="space-y-6">
+        <Card className="mx-auto max-w-md p-8 text-center">
+          <h1 className="text-xl font-black">No orders yet</h1>
+          <p className="mt-2 text-ink-muted">Orders you place appear here, with their status, refunds and a reorder button.</p>
+          <Link to="/discover" className="mt-4 inline-block"><Button>Browse restaurants</Button></Link>
+        </Card>
+        <TableBookings />
+      </div>
     );
   }
 
   return (
     <div className="space-y-6">
       <SectionTitle title="Your orders" page sub={`${orders.length} ${orders.length === 1 ? 'order' : 'orders'}, newest first. Refunds and credits are listed on each order.`} />
+      <TableBookings />
       <ul className="space-y-4">
         {orders.map((o) => {
           const status = orderStatus(o, now);
