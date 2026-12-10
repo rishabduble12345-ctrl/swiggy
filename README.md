@@ -2,7 +2,7 @@
 
 A student-focused food ordering web app built for Swiggy's Food for Thought 2.0 case competition. It tests one idea: students order together, save together, and get paid back automatically when delivery is late.
 
-Everything runs on a bundled campus dataset. There is no external data source, no MCP server and no third-party API in the app.
+Everything runs on a bundled campus dataset. There is no external data source and no MCP server. The browser makes no third-party requests: fonts and photos are bundled. The server's only optional outbound call is the language model for the assistant, which is off unless `AI_API_KEY` is set.
 
 ## What is in it
 

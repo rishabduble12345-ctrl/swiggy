@@ -15,6 +15,8 @@ const SIZES = [['phone', { width: 390, height: 844 }], ['laptop', { width: 1280,
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
 const problems = [];
+const BANNED = /\b(prototype|demo|mvp|mock(?:s|ed|up)?|sandbox)\b/i;
+const ORIGIN = new URL(BASE).origin;
 
 for (const [label, viewport] of SIZES) {
   for (const route of ROUTES) {
@@ -27,6 +29,10 @@ for (const [label, viewport] of SIZES) {
       // A missing file can come back as the app's HTML page with status 200, so check the type too.
       if (new URL(r.url()).pathname.startsWith('/images/') && !(r.headers()['content-type'] ?? '').startsWith('image/')) problems.push(`${where}: not an image ${r.url()}`);
     });
+    page.on('request', (r) => {
+      const u = new URL(r.url());
+      if (u.protocol.startsWith('http') && u.origin !== ORIGIN) problems.push(`${where}: request leaves the site: ${r.url()}`);
+    });
     page.on('requestfailed', (r) => problems.push(`${where}: request failed ${r.url()}`));
     try {
       await page.goto(BASE + route, { waitUntil: 'networkidle' });
@@ -36,6 +42,9 @@ for (const [label, viewport] of SIZES) {
       await page.waitForTimeout(500);
       const broken = await page.evaluate(() => [...document.images].filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.src));
       for (const src of broken) problems.push(`${where}: broken image ${src}`);
+      const text = await page.evaluate(() => `${document.title}\n${document.body.innerText}`);
+      const hit = text.match(BANNED);
+      if (hit) problems.push(`${where}: banned word "${hit[0]}" on the page`);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (overflow > 0) problems.push(`${where}: page scrolls sideways by ${overflow}px`);
       if (route !== '/no-such-page' && (await page.locator('main h1').count()) === 0) problems.push(`${where}: no main heading`);

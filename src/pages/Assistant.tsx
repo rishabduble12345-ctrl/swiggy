@@ -30,7 +30,7 @@ export default function Assistant() {
         </Card>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_300px]">
         <ChatPanel inputId="assistant-input" suggestions={suggestions} className="min-h-[420px] rounded-2xl border border-black/5 bg-white shadow-card" />
 
         <aside className="space-y-4">

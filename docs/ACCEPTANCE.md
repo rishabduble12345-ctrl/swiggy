@@ -1,0 +1,110 @@
+# Acceptance checklist
+
+Checked on 10 Dec 2026 against a local production build (`npm run build && npm start`). Each result comes from a command or browser run listed beside it. "Partial" means it works but falls short of the brief in the way described.
+
+| # | Requirement | Result |
+| --- | --- | --- |
+| 1 | Every page shows images and check-assets passes | **Partial** |
+| 2 | Browse: 60+ restaurants with working filters, sort and paging | **Pass** |
+| 3 | Assistant completes 8+ tool tasks with confirmation, with and without `AI_API_KEY` | **Pass** (live model call not verified) |
+| 4 | Group order, cut-off, savings and automatic credit survive a reload | **Pass, with a caveat** |
+| 5 | Pilot recalculates when a slider moves | **Pass** |
+| 6 | No banned words in the UI | **Pass** |
+| 7 | No external API calls except the opt-in model call | **Pass, with one flag** |
+| 8 | Type check, unit tests, build and route smoke test | **Pass** |
+
+## 1. Images: partial
+
+- `npm run build` runs check-assets: 1,012 image references OK in `dist/`. It fails the build on a missing, empty, invalid or hot-linked image.
+- `npm run smoke` opens 20 routes at phone and laptop width: no broken images, and no `/images/` response that is not an image.
+- Real photos: 22 of 50 planned photo types are bundled. They cover 403 of 429 dishes and 66 of 71 restaurants. The rest show a drawn illustration. Authors and licences are at `/photo-credits`.
+- **Gap:** only Home, Discover, Restaurant, Dineout and Occasions show pictures. Group, Cart, Checkout, Track, Orders and Profile list dishes and restaurants as text only.
+- To finish: `NODE_USE_ENV_PROXY=1 node scripts/fetch-photos.mjs` (resumes; Wikimedia rate-limited it to about one photo every few minutes in this environment).
+
+## 2. Browse: pass
+
+- Discover lists 71 restaurants for Lakeview (63 for Maple Hill).
+- Veg filter: 71 to 59. Sort by price sets `sort=price` in the address bar and survives a reload.
+- "Load more" reaches all 71 in 5 loads of 12.
+- Unit tests for filters, sort, search suggestions and paging are in `src/lib/browse.test.ts`.
+
+## 3. Assistant: pass
+
+Run through the floating widget, 20 checks, no page errors. Every change waited for a Confirm press, and the cart was unchanged before it.
+
+| Task | Tool |
+| --- | --- |
+| Find biryani | search restaurants |
+| Show a menu | get menu |
+| Add 2 dishes (cart 0 to 2 only after Confirm) | build cart |
+| Apply a code that the cart does not qualify for (explained, not applied) | apply coupon |
+| Apply FREEDELIVERY after Confirm | apply coupon |
+| Book a café table after Confirm | book table |
+| Where is my order | track order |
+| Late order claim: wallet 0 to ₹50 after Confirm | file compensation claim |
+| Price comparison | run price check |
+| Cook or order for 4 | suggest cook or order |
+| Start a group order after Confirm | create group order |
+| Hindi search (reply in Hindi) | search restaurants |
+| Open the survey | open validation survey |
+
+- **No key:** badge reads "Rule-based (offline)" on every reply.
+- **Key set (dummy value):** the model is unreachable here, so every reply fell back to the rules and said "Model unavailable, rules used". The key text was absent from every response and from the built files.
+- **Not verified:** a real model call (no route to the model API from this environment); voice input and read-aloud (headless browser).
+- Limits: one message at a time, no memory of earlier turns. Hindi replies are templates that need a native review. Proposal cards are in English.
+
+## 4. Persistence: pass, with a caveat
+
+- Late order, automatic credit: opening Track on an order past its window credits ₹50 to the wallet. After a reload the wallet still shows ₹50 and the credit is not paid twice.
+- Wallet, bookings and the group membership survive a reload (device storage).
+- Group page after a reload still shows the cut-off countdown and the savings meter.
+- Two students in separate browsers: both listed, each with their own items and share after the discount; 5% tier for two people.
+- **Caveat:** the group itself is held in server memory. A restart or redeploy of the server, or a free-tier sleep on Render, loses it. The device keeps the membership but the page shows an error and a link to start a new group.
+
+## 5. Pilot: pass
+
+- Four sliders: group discount, order cut-off (half-hour steps, default 8:30 pm), arrival window, automatic credit.
+- Moving the window changes the on-time rate (72.0% at 30 minutes, 78.0% at 60, 69.0% at 15). Moving the credit changes refunds (4.8% at ₹50, 1.6% at ₹100) and the credit cost per 100 orders.
+- Two metrics that no slider affects say "No change modelled". The page is labelled "Projections".
+- Rules are in `projectPilot` with unit tests.
+
+## 6. Banned words: pass
+
+- `npm run smoke` reads the title and visible text of all 20 routes at two widths and fails on any of the five banned words. It passes.
+- A search of `src` and `server` finds only test-helper names in unit tests (not shown to users).
+- Not UI, left as is: the Git branch and Render setting are named `campus-go-demo`. Renaming is your call.
+
+## 7. External calls: pass, with one flag
+
+- **Browser:** zero third-party requests on all 20 routes (`npm run smoke` fails on any request that leaves the site). Fonts were loaded from Google Fonts until this check found it; they are now bundled.
+- **Server, opt-in:** one call to the language model API, only when `AI_API_KEY` is set, server-side only.
+- **Flag:** `/auth/callback` in `server/index.ts` is a leftover sign-in route that would call a token URL if four environment variables were set. It is inert without them. I kept it because that URL may be registered with Swiggy. If you will not use it, delete it and the variables.
+- Confirm on Render that `AI_API_KEY` is the setting you want: if it is set there, the live assistant calls the model.
+- No MCP code or `SWIGGY_MCP_URL` remains in the app, `render.yaml` or `.env.example`.
+
+## 8. Build and tests: pass
+
+- `npm run typecheck`: clean.
+- `npm test`: 235 tests passing.
+- `npm run build`: passes, 1,012 image references OK.
+- `npm run smoke`: 20 routes at 2 widths OK. It was shown to fail on a removed photo.
+
+## What works
+
+Home, Discover with campus scoping, restaurant menus with customisation, group orders with cut-off and savings, cart, checkout with coupons and pilot free delivery, order tracking with automatic late credit, orders, Help hub, Price check, Insights, Validate (live charts), Pilot (live sliders), Dineout bookings, Occasions planner, Campus Pass streaks and referral card, the floating assistant and full assistant page, and photo credits.
+
+## Still open
+
+- Thumbnails on Group, Cart, Checkout, Track, Orders and Profile (item 1).
+- The 28 photo types not yet downloaded.
+- Group orders in server memory (item 4).
+- Real model call, voice input, Hindi review (item 3).
+- Referral codes are generated but invites are not tracked and no reward is paid.
+- Orders and payments are simulated on the device.
+- The latest build has not been checked on the live Render site.
+- The walkthrough has a script but no recording.
+- `npm audit` reports advisories in dependencies; not reviewed.
+
+## Removed
+
+The MCP adapter and its settings, the source badge, the emoji tiles, the old single-file front end, and the earlier `server/assistant.ts` (replaced by the tool-based agent in `src/lib/agent/`).
