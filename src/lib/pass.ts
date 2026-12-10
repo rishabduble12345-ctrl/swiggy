@@ -52,3 +52,17 @@ export function passStatus(campusId: string, choiceDays: string[], today: string
     nextBadge: BADGES.find((b) => b.min > streak) ?? null,
   };
 }
+
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I, so codes read aloud clearly
+
+/** A short invite code for this device. Random, so it does not identify the student. */
+export function makeReferralCode(random: () => number = Math.random): string {
+  let code = 'CG';
+  for (let i = 0; i < 6; i += 1) code += CODE_ALPHABET[Math.floor(random() * CODE_ALPHABET.length)];
+  return code;
+}
+
+/** Invite text to paste into a hostel group chat. Contains only the code and the campus name. */
+export function inviteMessage(code: string, campusName: string): string {
+  return `Ordering on campus just got easier with Swiggy Campus. Use my code ${code} at ${campusName}. Pilot campuses get free delivery.`;
+}

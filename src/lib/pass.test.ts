@@ -46,3 +46,21 @@ describe('dayKey', () => {
     expect(dayKey(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05');
   });
 });
+
+import { inviteMessage, makeReferralCode } from './pass';
+
+describe('referral code', () => {
+  it('is CG plus six characters from the unambiguous alphabet', () => {
+    const code = makeReferralCode(() => 0.5);
+    expect(code).toMatch(/^CG[A-HJ-NP-Z2-9]{6}$/);
+  });
+  it('differs for different random draws', () => {
+    expect(makeReferralCode(() => 0)).not.toBe(makeReferralCode(() => 0.99));
+  });
+  it('invite message carries the code and campus and nothing personal', () => {
+    const msg = inviteMessage('CGABC234', 'Lakeview Campus');
+    expect(msg).toContain('CGABC234');
+    expect(msg).toContain('Lakeview Campus');
+    expect(msg).not.toMatch(/@/);
+  });
+});

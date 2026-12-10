@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { RESTAURANTS, DISHES, PRODUCTS } from './data/repository';
+import { makeReferralCode } from './lib/pass';
 
 export type CartLine = {
   id: string;            // line key: dish id, plus a suffix when size or add-ons differ
@@ -69,6 +70,8 @@ type State = {
   /** Days (YYYY-MM-DD) on which the student chose to order rather than cook. Feeds the Campus Pass streak. */
   passChoices: string[];
   recordPassChoice: (day: string) => void;
+  /** Invite code for this device, shown on Profile. Random, not tied to the student's identity. */
+  referralCode: string;
   /** Restaurant ids saved by the student. */
   favourites: string[];
   toggleFavourite: (restaurantId: string) => void;
@@ -122,6 +125,7 @@ export const useStore = create<State>()(
       dismissed: {},
       dismiss: (key) => set((s) => ({ dismissed: { ...s.dismissed, [key]: true } })),
       memory: { diet: 'any', budget: null },
+      referralCode: makeReferralCode(),
       setMemory: (m) => set((s) => ({ memory: { ...s.memory, ...m } })),
       forgetMe: () => set({ memory: { diet: 'any', budget: null } }),
       passChoices: [],
