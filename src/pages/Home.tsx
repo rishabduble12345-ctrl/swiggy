@@ -6,6 +6,7 @@ import { imageUrl } from '../data/images';
 import { useStore } from '../store';
 import { rankRestaurants, inr } from '../lib/logic';
 import { cookOrOrderNudge, greeting } from '../lib/nudge';
+import { dayKey } from '../lib/pass';
 import RestaurantCard from '../components/RestaurantCard';
 import { FoodImage } from '../components/FoodImage';
 import { Button, Card, SectionTitle } from '../components/ui';
@@ -67,6 +68,7 @@ export default function Home() {
   const examWeek = useStore((s) => s.examWeek);
   const dismissed = useStore((s) => s.dismissed);
   const dismiss = useStore((s) => s.dismiss);
+  const recordPassChoice = useStore((s) => s.recordPassChoice);
   const orders = useStore((s) => s.orders);
   const name = useStore((s) => s.memberName);
   const campus = getCampus(campusId) ?? CAMPUSES[0];
@@ -107,7 +109,7 @@ export default function Home() {
             <p className="mt-1 font-bold">{nudge.body}</p>
           </div>
           <div className="flex gap-2">
-            <Link to={nudge.href}><Button>Start a group order</Button></Link>
+            <Link to={nudge.href} onClick={() => recordPassChoice(dayKey(now))}><Button>Start a group order</Button></Link>
             <Button variant="ghost" onClick={() => dismiss(nudge.key)} aria-label="Dismiss this suggestion">Not now</Button>
           </div>
         </Card>

@@ -1,6 +1,7 @@
 import { CAMPUSES, getCampus } from '../data/repository';
 import { useStore } from '../store';
 import { inr } from '../lib/logic';
+import { dayKey, passStatus } from '../lib/pass';
 import { Button, Card, Pill, SectionTitle, Stat } from '../components/ui';
 
 export default function Profile() {
@@ -15,6 +16,8 @@ export default function Profile() {
   const campusId = useStore((s) => s.campusId);
   const setCampus = useStore((s) => s.setCampus);
   const campus = getCampus(campusId) ?? CAMPUSES[0];
+  const passChoices = useStore((s) => s.passChoices);
+  const pass = passStatus(campusId, passChoices, dayKey(new Date()));
   const memory = useStore((s) => s.memory);
   const setMemory = useStore((s) => s.setMemory);
   const forgetMe = useStore((s) => s.forgetMe);
@@ -100,6 +103,20 @@ export default function Profile() {
             </div>
           </fieldset>
           <p className="text-xs text-ink-muted">"Forget me" clears these preferences, your name and your hostel on this device. Order history and wallet are kept.</p>
+        </Card>
+        <Card className="space-y-4 p-5" aria-labelledby="pass-title">
+          <div>
+            <h2 id="pass-title" className="font-extrabold">Campus Pass</h2>
+            <p className="mt-1 text-sm text-ink-muted">Pilot campuses get free delivery. Choose to order on a late night and your streak grows.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Pill tone={pass.pilot ? 'ok' : 'neutral'}>{pass.pilot ? 'Pilot campus: free delivery' : 'Not a pilot campus yet'}</Pill>
+            {pass.badge && <Pill tone="brand">{pass.badge.label}</Pill>}
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Stat label="Streak" value={`${pass.streak} day${pass.streak === 1 ? '' : 's'}`} hint={pass.nextBadge ? `Next badge: ${pass.nextBadge.label} at ${pass.nextBadge.min} days` : 'Top badge earned'} />
+            <Stat label="Order choices" value={String(passChoices.length)} hint="Days you chose a group order over cooking" />
+          </div>
         </Card>
         <Card className="p-5">
           <h2 className="font-extrabold">Order history</h2>

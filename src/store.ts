@@ -66,6 +66,9 @@ type State = {
   memory: { diet: 'any' | 'veg'; budget: number | null };
   setMemory: (m: Partial<State['memory']>) => void;
   forgetMe: () => void;
+  /** Days (YYYY-MM-DD) on which the student chose to order rather than cook. Feeds the Campus Pass streak. */
+  passChoices: string[];
+  recordPassChoice: (day: string) => void;
   /** Returns false, and adds nothing, if the cart already holds another restaurant's dishes. */
   addToCart: (line: CartInput) => boolean;
   setQty: (id: string, qty: number) => void;
@@ -118,6 +121,8 @@ export const useStore = create<State>()(
       memory: { diet: 'any', budget: null },
       setMemory: (m) => set((s) => ({ memory: { ...s.memory, ...m } })),
       forgetMe: () => set({ memory: { diet: 'any', budget: null } }),
+      passChoices: [],
+      recordPassChoice: (day) => set((s) => (s.passChoices.includes(day) ? s : { passChoices: [...s.passChoices, day] })),
       addToCart: (line) => {
         const others = Object.values(get().cart).some((l) => l.restaurantId && line.restaurantId && l.restaurantId !== line.restaurantId);
         if (others) return false;
