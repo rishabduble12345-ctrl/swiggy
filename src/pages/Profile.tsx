@@ -1,4 +1,5 @@
-import { CAMPUSES, getCampus } from '../data/repository';
+import { Link } from 'react-router-dom';
+import { CAMPUSES, getCampus, getRestaurant, listRestaurantsFor } from '../data/repository';
 import { useStore } from '../store';
 import { inr } from '../lib/logic';
 import { dayKey, passStatus } from '../lib/pass';
@@ -16,6 +17,9 @@ export default function Profile() {
   const campusId = useStore((s) => s.campusId);
   const setCampus = useStore((s) => s.setCampus);
   const campus = getCampus(campusId) ?? CAMPUSES[0];
+  const favourites = useStore((s) => s.favourites);
+  const toggleFavourite = useStore((s) => s.toggleFavourite);
+  const campusRestaurantIds = new Set(listRestaurantsFor(campusId).map((r) => r.id));
   const passChoices = useStore((s) => s.passChoices);
   const pass = passStatus(campusId, passChoices, dayKey(new Date()));
   const memory = useStore((s) => s.memory);
@@ -117,6 +121,30 @@ export default function Profile() {
             <Stat label="Streak" value={`${pass.streak} day${pass.streak === 1 ? '' : 's'}`} hint={pass.nextBadge ? `Next badge: ${pass.nextBadge.label} at ${pass.nextBadge.min} days` : 'Top badge earned'} />
             <Stat label="Order choices" value={String(passChoices.length)} hint="Days you chose a group order over cooking" />
           </div>
+        </Card>
+        <Card className="p-5" aria-labelledby="fav-title">
+          <h2 id="fav-title" className="font-extrabold">Favourites</h2>
+          {favourites.length === 0 ? (
+            <p className="mt-3 text-sm text-ink-muted">No favourites yet. Open a restaurant and tap "Save to favourites".</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-black/5">
+              {favourites.map((id) => {
+                const r = getRestaurant(id);
+                if (!r) return null;
+                const delivers = campusRestaurantIds.has(id);
+                return (
+                  <li key={id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                    <div className="min-w-0">
+                      <Link to={`/restaurant/${id}`} className="font-bold hover:text-brand-dark">{r.name}</Link>
+                      <p className="text-ink-muted">{r.cuisine} · ★ {r.rating.toFixed(1)}</p>
+                      {!delivers && <p className="text-xs font-bold text-late">Does not deliver to {campus.name} yet</p>}
+                    </div>
+                    <Button variant="ghost" onClick={() => toggleFavourite(id)} aria-label={`Remove ${r.name} from favourites`}>Remove</Button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </Card>
         <Card className="p-5">
           <h2 className="font-extrabold">Order history</h2>

@@ -23,6 +23,8 @@ export default function Restaurant() {
   const orders = useStore((s) => s.orders);
   const addToCart = useStore((s) => s.addToCart);
   const clearCart = useStore((s) => s.clearCart);
+  const favourites = useStore((s) => s.favourites);
+  const toggleFavourite = useStore((s) => s.toggleFavourite);
   const [tab, setTab] = useState<Tab>('all');
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -104,6 +106,14 @@ export default function Restaurant() {
           <Pill tone="ok">★ {r.rating.toFixed(1)} · {r.ratingCount.toLocaleString('en-IN')} ratings</Pill>
           <Pill>Cost for two {inr(r.costForTwo)}</Pill>
           <Pill>{r.etaMinutes} min to campus</Pill>
+          <button
+            type="button"
+            aria-pressed={favourites.includes(r.id)}
+            onClick={() => toggleFavourite(r.id)}
+            className={`ml-auto min-h-[44px] rounded-full border px-4 text-sm font-bold ${favourites.includes(r.id) ? 'border-brand bg-brand-soft text-brand-dark' : 'border-black/10 bg-white hover:border-brand'}`}
+          >
+            {favourites.includes(r.id) ? '♥ Saved to favourites' : '♡ Save to favourites'}
+          </button>
           {r.offer && <Pill tone="brand">{r.offer}</Pill>}
         </div>
         <p className="px-4 pb-4 text-sm text-ink-muted">Why this rank: {whyThisRank(r)}.</p>
