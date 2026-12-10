@@ -7,6 +7,7 @@ import { useGroup } from '../lib/useGroup';
 import { arrivalWindow, groupDiscount, groupDiscountRate, inr } from '../lib/logic';
 import { evaluateCoupon, summarise } from '../lib/cart';
 import { Button, Card, Pill, SectionTitle } from '../components/ui';
+import { DishThumb } from '../components/Thumb';
 
 const clock = (ms: number) => new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
 
@@ -28,7 +29,7 @@ export default function Checkout() {
 
   // Build the order: the shared group if the user is in one, otherwise their own cart.
   const useGroupOrder = Boolean(group && memberId);
-  let lines: { name: string; qty: number; price: number }[] = [];
+  let lines: { dishId: string; name: string; qty: number; price: number }[] = [];
   let restaurantId: string | undefined;
   let members = 1;
   if (useGroupOrder && group) {
@@ -36,10 +37,10 @@ export default function Checkout() {
     members = group.totals.members;
     const agg: Record<string, number> = {};
     group.members.forEach((m) => Object.entries(m.items).forEach(([d, q]) => (agg[d] = (agg[d] ?? 0) + q)));
-    lines = Object.entries(agg).map(([d, q]) => ({ name: DISHES.find((x) => x.id === d)?.name ?? d, qty: q, price: DISHES.find((x) => x.id === d)?.price ?? 0 }));
+    lines = Object.entries(agg).map(([d, q]) => ({ dishId: d, name: DISHES.find((x) => x.id === d)?.name ?? d, qty: q, price: DISHES.find((x) => x.id === d)?.price ?? 0 }));
   } else {
     const cartLines = Object.values(cart);
-    lines = cartLines.map((l) => ({ name: l.optionText ? `${l.name} (${l.optionText})` : l.name, qty: l.qty, price: l.price }));
+    lines = cartLines.map((l) => ({ dishId: l.dishId, name: l.optionText ? `${l.name} (${l.optionText})` : l.name, qty: l.qty, price: l.price }));
     restaurantId = cartLines.find((l) => l.restaurantId)?.restaurantId;
   }
   const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
@@ -90,8 +91,8 @@ export default function Checkout() {
 
         <Card className="divide-y divide-black/5">
           {lines.map((l) => (
-            <div key={l.name} className="flex justify-between gap-3 p-4">
-              <span>{l.qty} × {l.name}</span>
+            <div key={l.name} className="flex items-center justify-between gap-3 p-4">
+              <span className="flex min-w-0 items-center gap-3"><DishThumb dishId={l.dishId} restaurantId={restaurantId} size="sm" /><span>{l.qty} × {l.name}</span></span>
               <span className="tabular-nums">{inr(l.price * l.qty)}</span>
             </div>
           ))}

@@ -5,6 +5,7 @@ import { useStore } from '../store';
 import { inr } from '../lib/logic';
 import { orderStatus, planReorder, refundState } from '../lib/orders';
 import { Button, Card, Pill, SectionTitle } from '../components/ui';
+import { RestaurantThumb, OrderItemThumb } from '../components/Thumb';
 import { RatingStars } from '../components/RatingStars';
 
 const when = (ms: number) => new Date(ms).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
@@ -97,10 +98,13 @@ export default function Orders() {
             <li key={o.id}>
               <Card className="space-y-4 p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">{o.id} · {when(o.placedAt)}</p>
-                    <h2 className="text-lg font-black">{o.restaurantName}</h2>
-                    <p className="text-sm text-ink-muted">{items}</p>
+                  <div className="flex min-w-0 items-start gap-3">
+                    {o.restaurantId && <RestaurantThumb restaurantId={o.restaurantId} />}
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">{o.id} · {when(o.placedAt)}</p>
+                      <h2 className="text-lg font-black">{o.restaurantName}</h2>
+                      <p className="text-sm text-ink-muted">{items}</p>
+                    </div>
                   </div>
                   <div className="text-right">
                     <p className="font-black tabular-nums">{inr(o.total)}</p>

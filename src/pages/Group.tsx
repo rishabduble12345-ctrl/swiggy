@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 import { useGroup, type GroupView } from '../lib/useGroup';
 import { formatClock, groupDiscount, groupDiscountRate, inr, nextGroupTier, savingsProgress, splitGroup } from '../lib/logic';
 import { Button, Card, Pill, Progress, SectionTitle } from '../components/ui';
+import { DishThumb } from '../components/Thumb';
 import { GroupSkeleton } from '../components/Skeleton';
 
 function fmtTime(ms: number) {
@@ -182,6 +183,7 @@ function GroupDetail({ id }: { id: string }) {
               const mine = me?.items[d.id] ?? 0;
               return (
                 <li key={d.id} className="flex items-center gap-3 p-4">
+                  <DishThumb dishId={d.id} restaurantId={group.restaurantId} size="sm" />
                   <span className={`h-3.5 w-3.5 shrink-0 rounded-sm border-2 ${d.veg === 'veg' ? 'border-ok' : 'border-late'}`} role="img" aria-label={d.veg === 'veg' ? 'Veg' : 'Non-veg'} />
                   <div className="min-w-0 flex-1"><p className="font-bold">{d.name}</p><p className="text-sm text-ink-muted tabular-nums">{inr(d.price)}</p></div>
                   {memberId && !closed ? (

@@ -5,6 +5,7 @@ import { useStore } from '../store';
 import { inr } from '../lib/logic';
 import { dayKey, passStatus } from '../lib/pass';
 import { Button, Card, Pill, SectionTitle, Stat } from '../components/ui';
+import { RestaurantThumb } from '../components/Thumb';
 
 export default function Profile() {
   const referralCode = useStore((s) => s.referralCode);
@@ -137,10 +138,13 @@ export default function Profile() {
                 const delivers = campusRestaurantIds.has(id);
                 return (
                   <li key={id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-                    <div className="min-w-0">
-                      <Link to={`/restaurant/${id}`} className="font-bold hover:text-brand-dark">{r.name}</Link>
-                      <p className="text-ink-muted">{r.cuisine} · ★ {r.rating.toFixed(1)}</p>
-                      {!delivers && <p className="text-xs font-bold text-late">Does not deliver to {campus.name} yet</p>}
+                    <div className="flex min-w-0 items-center gap-3">
+                      <RestaurantThumb restaurantId={id} size="sm" />
+                      <div className="min-w-0">
+                        <Link to={`/restaurant/${id}`} className="font-bold hover:text-brand-dark">{r.name}</Link>
+                        <p className="text-ink-muted">{r.cuisine} · ★ {r.rating.toFixed(1)}</p>
+                        {!delivers && <p className="text-xs font-bold text-late">Does not deliver to {campus.name} yet</p>}
+                      </div>
                     </div>
                     <Button variant="ghost" onClick={() => toggleFavourite(id)} aria-label={`Remove ${r.name} from favourites`}>Remove</Button>
                   </li>

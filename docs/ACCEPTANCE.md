@@ -4,7 +4,7 @@ Checked on 10 Dec 2026 against a local production build (`npm run build && npm s
 
 | # | Requirement | Result |
 | --- | --- | --- |
-| 1 | Every page shows images and check-assets passes | **Partial** |
+| 1 | Every page shows images and check-assets passes | **Pass** |
 | 2 | Browse: 60+ restaurants with working filters, sort and paging | **Pass** |
 | 3 | Assistant completes 8+ tool tasks with confirmation, with and without `AI_API_KEY` | **Pass** (live model call not verified) |
 | 4 | Group order, cut-off, savings and automatic credit survive a reload | **Pass, with a caveat** |
@@ -13,12 +13,13 @@ Checked on 10 Dec 2026 against a local production build (`npm run build && npm s
 | 7 | No external API calls except the opt-in model call | **Pass, with one flag** |
 | 8 | Type check, unit tests, build and route smoke test | **Pass** |
 
-## 1. Images: partial
+## 1. Images: pass
 
 - `npm run build` runs check-assets: 1,012 image references OK in `dist/`. It fails the build on a missing, empty, invalid or hot-linked image.
 - `npm run smoke` opens 20 routes at phone and laptop width: no broken images, and no `/images/` response that is not an image.
 - Real photos: 22 of 50 planned photo types are bundled. They cover 403 of 429 dishes and 66 of 71 restaurants. The rest show a drawn illustration. Authors and licences are at `/photo-credits`.
-- **Gap:** only Home, Discover, Restaurant, Dineout and Occasions show pictures. Group, Cart, Checkout, Track, Orders and Profile list dishes and restaurants as text only.
+- Every page that lists food shows pictures: Home, Discover, Restaurant, Dineout and Occasions, plus Cart, Checkout, Group (dish list), Orders (restaurant), Track (each item) and Profile (favourites). Checked at phone width with a filled cart, an order, favourites and a group: every picture loaded, no sideways scroll.
+- Pages with no food on them (Help, Insights, Validate, Pilot, Price check, Campus Pass, Assistant) have no pictures by design, and an empty cart or orders list shows none.
 - To finish: `NODE_USE_ENV_PROXY=1 node scripts/fetch-photos.mjs` (resumes; Wikimedia rate-limited it to about one photo every few minutes in this environment).
 
 ## 2. Browse: pass
@@ -95,7 +96,6 @@ Home, Discover with campus scoping, restaurant menus with customisation, group o
 
 ## Still open
 
-- Thumbnails on Group, Cart, Checkout, Track, Orders and Profile (item 1).
 - The 28 photo types not yet downloaded.
 - Group orders in server memory (item 4).
 - Real model call, voice input, Hindi review (item 3).

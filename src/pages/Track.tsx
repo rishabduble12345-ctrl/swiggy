@@ -5,6 +5,7 @@ import { useStore } from '../store';
 import { arrivalWindow, autoCredit, inr } from '../lib/logic';
 import { orderStages, orderStatus, partnerFor, planReorder, refundState } from '../lib/orders';
 import { Button, Card, Pill, SectionTitle } from '../components/ui';
+import { OrderItemThumb } from '../components/Thumb';
 import { RatingStars } from '../components/RatingStars';
 
 const plural = (n: number, word: string) => `${n} ${n === 1 ? word : word + 's'}`;
@@ -135,7 +136,7 @@ export default function Track() {
         <Card className="p-5">
           <h2 className="font-extrabold">Bill</h2>
           <div className="mt-3 space-y-1 text-sm">
-            {order.items.map((i) => <div key={i.name} className="flex justify-between gap-2"><span>{i.qty} × {i.name}</span><span className="tabular-nums">{inr(i.price * i.qty)}</span></div>)}
+            {order.items.map((i) => <div key={i.name} className="flex items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-2"><OrderItemThumb name={i.name} restaurantId={order.restaurantId} restaurantName={order.restaurantName} /><span>{i.qty} × {i.name}</span></span><span className="tabular-nums">{inr(i.price * i.qty)}</span></div>)}
             {order.discount > 0 && <div className="flex justify-between text-ok"><span>Discounts</span><span className="tabular-nums">−{inr(order.discount)}</span></div>}
             <div className="flex justify-between"><span>Delivery</span><span>{order.deliveryFee === 0 ? 'Free' : inr(order.deliveryFee)}</span></div>
             {order.tip ? <div className="flex justify-between"><span>Tip</span><span className="tabular-nums">{inr(order.tip)}</span></div> : null}

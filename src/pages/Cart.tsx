@@ -6,6 +6,7 @@ import { PILOT_CAMPUS_IDS } from '../lib/pass';
 import { COUPONS, evaluateCoupon, freeDeliveryNote, summarise, TIP_OPTIONS } from '../lib/cart';
 import { inr } from '../lib/logic';
 import { Button, Card, Pill, SectionTitle } from '../components/ui';
+import { DishThumb } from '../components/Thumb';
 
 export default function Cart() {
   const cart = useStore((s) => s.cart);
@@ -66,10 +67,13 @@ export default function Cart() {
         <Card className="divide-y divide-black/5">
           {lines.map((l) => (
             <div key={l.id} className="flex flex-wrap items-center gap-3 p-4">
-              <div className="min-w-0 flex-1">
-                <p className="font-bold">{l.name}</p>
-                {l.optionText && <p className="text-sm text-ink-muted">{l.optionText}</p>}
-                <p className="text-sm tabular-nums text-ink-muted">{inr(l.price)} each</p>
+              <div className="flex min-w-0 basis-full items-center gap-3 sm:basis-0 sm:flex-1">
+                <DishThumb dishId={l.dishId} restaurantId={l.restaurantId} />
+                <div className="min-w-0">
+                  <p className="font-bold">{l.name}</p>
+                  {l.optionText && <p className="text-sm text-ink-muted">{l.optionText}</p>}
+                  <p className="text-sm tabular-nums text-ink-muted">{inr(l.price)} each</p>
+                </div>
               </div>
               <div className="flex items-center rounded-xl border-2 border-brand" role="group" aria-label={`Quantity of ${l.name}`}>
                 <button type="button" className="h-11 w-11 font-black text-brand-dark" onClick={() => setQty(l.id, l.qty - 1)} aria-label={`Remove one ${l.name}`}>−</button>
