@@ -82,5 +82,26 @@
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
     "source": "https://commons.wikimedia.org/wiki/File:Mutton_Curry_(44786).jpg"
+  },
+  "egg-curry": {
+    "title": "Spicy Anda Curry.jpg",
+    "author": "https://onlybestrecipes.com/egg-curry-recipeegg-curry-recipe/",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Spicy_Anda_Curry.jpg"
+  },
+  "momos": {
+    "title": "Steamed Momos - KOLKATA.jpg",
+    "author": "TAPAS KUMAR HALDER",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Steamed_Momos_-_KOLKATA.jpg"
+  },
+  "noodles": {
+    "title": "Tasty hakka noodles image.jpg",
+    "author": "SGUae",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Tasty_hakka_noodles_image.jpg"
   }
 }
