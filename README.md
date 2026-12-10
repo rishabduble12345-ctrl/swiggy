@@ -41,6 +41,15 @@ npm test
 
 `npm run build` also runs the asset check (below), so a missing image fails the build.
 
+The smoke test opens every page at phone and laptop width and fails on console errors, failed requests, broken images or sideways scrolling. Start the app, then run it:
+
+```bash
+npm start
+BASE_URL=http://localhost:3000 npm run smoke
+```
+
+It needs Playwright with a Chromium browser. Set `CHROME_PATH` if the browser is not at `/opt/pw-browsers/chromium`.
+
 ## How it is put together
 
 - **One data layer.** All reads go through `src/data/repository.ts`. Pages and the server never import the raw data files.
