@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   groupDiscountRate, groupDiscount, savingsProgress, nextGroupTier, deliveryFee,
-  arrivalWindow, evaluateArrival, autoCredit, rankRestaurants, projectPilot, PILOT_BASELINE, inr, formatClock,
+  arrivalWindow, evaluateArrival, autoCredit, rankRestaurants, projectPilot, PILOT_BASELINE, inr, formatClock, creditCostPer100, splitGroup,
 } from './logic';
 import { RESTAURANTS } from '../data/repository';
 
@@ -98,10 +98,47 @@ describe('pilot projections', () => {
     expect(on.supportPer100).toBeLessThan(off.supportPer100);
     expect(on.refundRate).toBeLessThan(off.refundRate);
   });
+  it('a wider arrival window raises the on-time rate and a tighter one lowers it', () => {
+    const at = (windowMinutes: number) => projectPilot(PILOT_BASELINE, { discountPercent: 10, cutoffHour: 20.5, windowMinutes, creditAmount: 50 }).onTimeRate;
+    expect(at(60)).toBeGreaterThan(at(30));
+    expect(at(15)).toBeLessThan(at(30));
+    expect(at(35) - at(30)).toBeCloseTo(0.01);
+  });
+  it('a bigger credit cuts refunds more, with a floor', () => {
+    const at = (creditAmount: number) => projectPilot(PILOT_BASELINE, { discountPercent: 10, cutoffHour: 20.5, windowMinutes: 30, creditAmount }).refundRate;
+    expect(at(100)).toBeLessThan(at(50));
+    expect(at(150)).toBeCloseTo(PILOT_BASELINE.refundRate * 0.2);
+    expect(at(50)).toBeCloseTo(PILOT_BASELINE.refundRate * 0.6);
+  });
+  it('a half-hour cut-off after 8 pm costs no group share', () => {
+    const a = projectPilot(PILOT_BASELINE, { discountPercent: 10, cutoffHour: 20.5, windowMinutes: 30, creditAmount: 50 });
+    const b = projectPilot(PILOT_BASELINE, { discountPercent: 10, cutoffHour: 20, windowMinutes: 30, creditAmount: 50 });
+    expect(a.groupShare).toBeCloseTo(b.groupShare);
+  });
   it('earlier cut-off lowers group share', () => {
     const late = projectPilot(PILOT_BASELINE, { discountPercent: 10, cutoffHour: 22, windowMinutes: 30, creditAmount: 50 });
     const early = projectPilot(PILOT_BASELINE, { discountPercent: 10, cutoffHour: 18, windowMinutes: 30, creditAmount: 50 });
     expect(early.groupShare).toBeLessThan(late.groupShare);
+  });
+});
+
+describe('credit cost and group split', () => {
+  it('prices automatic credits per 100 orders', () => {
+    expect(creditCostPer100(0.72, 50)).toBe(1400);
+    expect(creditCostPer100(1, 50)).toBe(0);
+    expect(creditCostPer100(0.72, 0)).toBe(0);
+  });
+  it('splits the discount in proportion and the shares add up exactly', () => {
+    const shares = splitGroup([300, 200, 100], 60);
+    expect(shares.reduce((a, b) => a + b, 0)).toBe(540);
+    expect(shares).toEqual([270, 180, 90]);
+    const odd = splitGroup([100, 100, 100], 10);
+    expect(odd.reduce((a, b) => a + b, 0)).toBe(290);
+    expect(Math.max(...odd) - Math.min(...odd)).toBeLessThanOrEqual(1);
+  });
+  it('handles an empty group', () => {
+    expect(splitGroup([0, 0], 0)).toEqual([0, 0]);
+    expect(splitGroup([], 0)).toEqual([]);
   });
 });
 

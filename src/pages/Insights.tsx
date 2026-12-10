@@ -12,7 +12,7 @@ export default function Insights() {
         <Card className="mt-5 border-brand/40 bg-brand-soft/60 p-4 text-sm"><b>Hypothesis to validate.</b> {REPORT_LIMITS}</Card>
       </section>
 
-      <section aria-labelledby="pp">
+      <section aria-label="Pain points, ranked">
         <SectionTitle title="Pain points, ranked" sub="Ranked by how often the sources raised them. This is not a validated survey." />
         <div className="space-y-3">
           {PAIN_POINTS.map((p) => (
@@ -30,7 +30,7 @@ export default function Insights() {
         </div>
       </section>
 
-      <section aria-labelledby="ins">
+      <section aria-label="Ten insights">
         <SectionTitle title="Ten insights" sub="What the evidence says, and what it means for Swiggy." />
         <div className="grid gap-4 md:grid-cols-2">
           {INSIGHTS.map((i) => (
@@ -43,7 +43,7 @@ export default function Insights() {
         </div>
       </section>
 
-      <section aria-labelledby="oq">
+      <section aria-label="Open questions and next steps">
         <SectionTitle title="Open questions and next steps" />
         <Card className="p-5">
           <ul className="space-y-3">

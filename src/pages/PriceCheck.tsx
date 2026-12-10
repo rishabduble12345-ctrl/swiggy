@@ -15,7 +15,7 @@ export default function PriceCheck() {
   return (
     <div className="min-w-0 space-y-6">
       <SectionTitle title="Campus price check" page sub="Eight common dishes, compared with three anonymised rivals (Rival A, B, C). Gap is ours minus the cheapest rival, per dish." />
-      <Card className="border-brand/30 bg-brand-soft/60 p-4 text-sm"><b>{PRICE_CHECK.note}</b> Labelled campus sample data. Real market prices need a live feed, which we will add once access is granted.</Card>
+      <Card className="border-brand/30 bg-brand-soft/60 p-4 text-sm"><b>{PRICE_CHECK.note}</b> These are labelled sample figures. Real market prices would need a live source.</Card>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label="Dishes above cheapest rival" value={`${above} of ${rows.length}`} />

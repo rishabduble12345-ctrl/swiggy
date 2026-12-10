@@ -76,7 +76,8 @@ export default function Validate() {
               return (
                 <Card key={q.key} className="p-4">
                   <h3 className="text-sm font-extrabold">{q.label}</h3>
-                  <div className="h-44 w-full">
+                  <p className="sr-only">{counts.map((c) => `${c.name}: ${c.count}`).join('. ')}.</p>
+                  <div className="h-44 w-full" aria-hidden="true">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={counts} layout="vertical" margin={{ left: 8, right: 16 }}>
                         <CartesianGrid horizontal={false} stroke="#00000010" />

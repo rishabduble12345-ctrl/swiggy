@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { DISHES, RESTAURANTS, RULES } from '../data/repository';
+import { DISHES, RESTAURANTS, RULES, getCampus, listRestaurantsFor } from '../data/repository';
 import { useStore } from '../store';
 import { api } from '../lib/api';
 import { useGroup, type GroupView } from '../lib/useGroup';
-import { formatClock, groupDiscount, groupDiscountRate, inr, nextGroupTier, savingsProgress } from '../lib/logic';
+import { formatClock, groupDiscount, groupDiscountRate, inr, nextGroupTier, savingsProgress, splitGroup } from '../lib/logic';
 import { Button, Card, Pill, Progress, SectionTitle } from '../components/ui';
 import { GroupSkeleton } from '../components/Skeleton';
 
 function fmtTime(ms: number) {
-  return new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
+  return new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }) + ' IST';
 }
 function countdown(ms: number) {
   if (ms <= 0) return 'Closed';
@@ -29,7 +29,9 @@ function CreateGroup() {
   const memberName = useStore((s) => s.memberName);
   const setMemberName = useStore((s) => s.setMemberName);
   const [host, setHost] = useState(memberName);
-  const [restaurantId, setRestaurantId] = useState(RESTAURANTS[0].id);
+  const campusId = useStore((s) => s.campusId);
+  const options = [...listRestaurantsFor(campusId)].sort((a, b) => a.name.localeCompare(b.name));
+  const [restaurantId, setRestaurantId] = useState(options[0]?.id ?? '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -54,13 +56,13 @@ function CreateGroup() {
             <input value={host} onChange={(e) => setHost(e.target.value)} maxLength={40} required className="mt-1 w-full rounded-xl border border-black/10 px-4 py-3 outline-none focus:border-brand" />
           </label>
           <label className="block">
-            <span className="text-sm font-bold">Restaurant</span>
+            <span className="text-sm font-bold">Restaurant that delivers to {getCampus(campusId)?.name ?? "your campus"}</span>
             <select value={restaurantId} onChange={(e) => setRestaurantId(e.target.value)} className="mt-1 w-full rounded-xl border border-black/10 bg-white px-4 py-3 outline-none focus:border-brand">
-              {RESTAURANTS.map((r) => <option key={r.id} value={r.id}>{r.name} · ★ {r.rating.toFixed(1)}</option>)}
+              {options.map((r) => <option key={r.id} value={r.id}>{r.name} · ★ {r.rating.toFixed(1)}</option>)}
             </select>
           </label>
           {err && <p role="alert" className="text-sm font-semibold text-late">{err}</p>}
-          <Button type="submit" disabled={busy || !host.trim()}>{busy ? 'Creating…' : 'Create group'}</Button>
+          <Button type="submit" disabled={busy || !host.trim() || !restaurantId}>{busy ? 'Creating…' : 'Create group'}</Button>
         </form>
       </Card>
       <Card className="h-fit p-6">
@@ -119,6 +121,8 @@ function GroupDetail({ id }: { id: string }) {
   const discount = groupDiscount(subtotal, members);
   const closed = now >= group.cutoffAt;
   const tier = nextGroupTier(members);
+  const amountOf = (items: Record<string, number>) => Object.entries(items).reduce((sum, [d, q]) => sum + (DISHES.find((x) => x.id === d)?.price ?? 0) * q, 0);
+  const shares = splitGroup(group.members.map((m) => amountOf(m.items)), discount);
 
   const change = async (dishId: string, delta: number) => {
     if (!memberId) return;
@@ -171,9 +175,9 @@ function GroupDetail({ id }: { id: string }) {
       {err && <p role="alert" className="text-sm font-semibold text-late">{err}</p>}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <section aria-labelledby="menu-h">
+        <section aria-label="Menu">
           <SectionTitle title="Add to the group" sub={memberId ? `Adding as ${me?.name ?? 'you'}` : 'Join the group to add dishes.'} />
-          <ul className="divide-y divide-black/5 overflow-hidden rounded-2xl border border-black/5 bg-white shadow-card" id="menu-h">
+          <ul className="divide-y divide-black/5 overflow-hidden rounded-2xl border border-black/5 bg-white shadow-card">
             {dishes.map((d) => {
               const mine = me?.items[d.id] ?? 0;
               return (
@@ -193,19 +197,24 @@ function GroupDetail({ id }: { id: string }) {
           </ul>
         </section>
 
-        <aside aria-labelledby="members-h">
-          <SectionTitle title="Members" />
+        <aside aria-label="Members and each person's share">
+          <SectionTitle title="Members" sub="Each share includes a proportional part of the group discount." />
           <Card className="divide-y divide-black/5">
-            {group.members.map((m) => {
-              const amount = Object.entries(m.items).reduce((s, [d, q]) => s + (DISHES.find((x) => x.id === d)?.price ?? 0) * q, 0);
-              const count = Object.values(m.items).reduce((s, q) => s + q, 0);
+            {group.members.map((m, i) => {
+              const amount = amountOf(m.items);
+              const lines = Object.entries(m.items).filter(([, q]) => q > 0).map(([d, q]) => `${q} × ${DISHES.find((x) => x.id === d)?.name ?? d}`);
               return (
-                <div key={m.id} className="flex items-center justify-between gap-3 p-4">
-                  <div>
+                <div key={m.id} className="flex items-start justify-between gap-3 p-4">
+                  <div className="min-w-0">
                     <p className="font-bold">{m.name}{m.id === memberId ? ' (you)' : ''}</p>
-                    <p className="text-sm text-ink-muted">{count} {count === 1 ? 'item' : 'items'}</p>
+                    {lines.length === 0 ? <p className="text-sm text-ink-muted">Nothing added yet</p> : (
+                      <ul className="mt-1 space-y-0.5 text-sm text-ink-muted">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
+                    )}
                   </div>
-                  <span className="font-extrabold tabular-nums">{inr(amount)}</span>
+                  <div className="shrink-0 text-right">
+                    <p className="font-extrabold tabular-nums">{inr(shares[i])}</p>
+                    {discount > 0 && amount > 0 && <p className="text-xs text-ink-muted tabular-nums">of {inr(amount)} before discount</p>}
+                  </div>
                 </div>
               );
             })}

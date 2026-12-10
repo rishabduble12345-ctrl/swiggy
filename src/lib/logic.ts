@@ -94,7 +94,7 @@ export type PilotBaseline = {
 };
 export type PilotAssumptions = {
   discountPercent: number;  // 0–20
-  cutoffHour: number;       // 18–22
+  cutoffHour: number;       // 18–22, in half hours (20.5 is 8:30 pm)
   windowMinutes: number;    // 15–60
   creditAmount: number;     // 0–150
 };
@@ -108,15 +108,15 @@ export function projectPilot(b: PilotBaseline, a: PilotAssumptions): PilotBaseli
   const discount = a.discountPercent / 100;
   // Each 1 point of discount lifts group share by 1.2 points, capped at 60%.
   const groupShare = clamp(b.groupShare + discount * 1.2, 0, 0.6);
-  // Narrower windows promise more; a 30-minute window is the baseline. Each 5 minutes tighter costs 1 point of on-time rate.
-  const onTimeRate = clamp(b.onTimeRate + (30 - a.windowMinutes) * 0.002, 0, 0.98);
+  // A wider arrival window is easier to meet; 30 minutes is the baseline. Each 5 minutes wider adds 1 point of on-time rate.
+  const onTimeRate = clamp(b.onTimeRate + (a.windowMinutes - 30) * 0.002, 0, 0.98);
   // Each 1 point of discount moves 0.5 points of cooking decisions to ordering.
   const cookToOrder = clamp(b.cookToOrder + discount * 0.5, 0, 1);
   // An earlier cut-off pools fewer orders: each hour before 20:00 cuts group share by 2 points.
   const cutoffPenalty = Math.max(0, 20 - a.cutoffHour) * 0.02;
   const groupShareAdjusted = clamp(groupShare - cutoffPenalty, 0, 0.6);
-  // Automatic credit at the baseline amount of ₹50 reduces refunds and support contacts by 40%.
-  const creditFactor = a.creditAmount > 0 ? 0.6 : 1;
+  // A credit of ₹50 cuts refunds and support contacts by 40%. Each ₹50 more cuts another 40 points, down to a floor of 20% left.
+  const creditFactor = clamp(1 - 0.4 * (a.creditAmount / 50), 0.2, 1);
   return {
     ...b,
     groupShare: groupShareAdjusted,
@@ -128,6 +128,26 @@ export function projectPilot(b: PilotBaseline, a: PilotAssumptions): PilotBaseli
     topRatedShare: b.topRatedShare,
     priceGap: b.priceGap,
   };
+}
+
+/** What automatic credits would cost per 100 orders: every order that misses its window gets the credit. */
+export function creditCostPer100(onTimeRate: number, creditAmount: number): number {
+  return Math.round((1 - onTimeRate) * 100 * creditAmount);
+}
+
+/**
+ * Splits a group discount across members in proportion to what each ordered.
+ * Amounts are whole rupees and always add up to subtotal - discount.
+ */
+export function splitGroup(amounts: number[], discount: number): number[] {
+  const subtotal = amounts.reduce((s, a) => s + a, 0);
+  if (subtotal <= 0) return amounts.map(() => 0);
+  const exact = amounts.map((a) => a - (discount * a) / subtotal);
+  const floors = exact.map(Math.floor);
+  let left = subtotal - discount - floors.reduce((s, f) => s + f, 0);
+  const order = exact.map((e, i) => ({ i, frac: e - Math.floor(e) })).sort((x, y) => y.frac - x.frac);
+  for (const { i } of order) { if (left <= 0) break; floors[i] += 1; left -= 1; }
+  return floors;
 }
 
 /** "8:30 pm" style label for the order cut-off. */
