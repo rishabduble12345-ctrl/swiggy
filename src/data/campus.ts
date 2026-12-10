@@ -1,21 +1,10 @@
 // Bundled campus dataset. All names, ratings and prices are fictional and illustrative.
 // Read only through src/data/repository.ts.
 
-export type Veg = 'veg' | 'nonveg';
-export type Dish = { id: string; name: string; price: number; veg: Veg; restaurantId: string };
-export type Restaurant = {
-  id: string;
-  name: string;
-  cuisine: string;
-  rating: number;        // illustrative
-  ratingCount: number;   // illustrative
-  etaMinutes: number;    // illustrative
-  priceBand: 1 | 2 | 3;  // 1 = ₹, 3 = ₹₹₹
-  veg: boolean;          // has veg options
-  campusPick: boolean;   // shown in Campus Picks (max 6 across the app)
-  colors: [string, string];
-  offer: string;
-};
+import type { Dish, Restaurant } from './types';
+
+// Restaurants as stored here. Repository adds the derived fields (cuisines, costForTwo, orderCount).
+export type RawRestaurant = Omit<Restaurant, 'cuisines' | 'costForTwo' | 'orderCount'>;
 
 export const CAMPUS = {
   name: 'Lakeview Campus',
@@ -24,7 +13,7 @@ export const CAMPUS = {
   hostels: ['Hostel A', 'Hostel B', 'Hostel C'],
 };
 
-export const RESTAURANTS: Restaurant[] = [
+export const RESTAURANTS: RawRestaurant[] = [
   { id: 'masala-lane', name: 'Masala Lane Biryani', cuisine: 'Biryani, Mughlai', rating: 4.5, ratingCount: 1820, etaMinutes: 30, priceBand: 2, veg: true, campusPick: true, colors: ['#F59F00', '#E8590C'], offer: 'Group of 3+ saves 10%' },
   { id: 'crust-co', name: 'Crust & Co. Pizza', cuisine: 'Pizza, Italian', rating: 4.3, ratingCount: 960, etaMinutes: 25, priceBand: 2, veg: true, campusPick: true, colors: ['#FFB400', '#D9480F'], offer: 'Free garlic bread on group orders' },
   { id: 'burger-yard', name: 'Burger Yard', cuisine: 'Burgers, Fast food', rating: 4.1, ratingCount: 740, etaMinutes: 20, priceBand: 1, veg: true, campusPick: true, colors: ['#94D82D', '#2B8A3E'], offer: 'Buy 1 get 1 fries' },
@@ -51,6 +40,16 @@ export const DISHES: Dish[] = [
   { id: 'd-sandwich', name: 'Veg Grilled Sandwich', price: 90, veg: 'veg', restaurantId: 'chai-corner' },
   { id: 'd-seekh', name: 'Chicken Seekh Kebab (4 pcs)', price: 260, veg: 'nonveg', restaurantId: 'grill-house' },
   { id: 'd-tikka', name: 'Paneer Tikka (6 pcs)', price: 240, veg: 'veg', restaurantId: 'grill-house' },
+  { id: 'd-yard-cheese-burger', name: 'Cheese Burger', price: 119, veg: 'veg', restaurantId: 'burger-yard' },
+  { id: 'd-yard-fries', name: 'Classic Fries', price: 89, veg: 'veg', restaurantId: 'burger-yard' },
+  { id: 'd-jn-rava-dosa', name: 'Rava Dosa', price: 120, veg: 'veg', restaurantId: 'dosa-junction' },
+  { id: 'd-jn-mysore-masala', name: 'Mysore Masala Dosa', price: 130, veg: 'veg', restaurantId: 'dosa-junction' },
+  { id: 'd-nw-schezwan', name: 'Schezwan Noodles', price: 160, veg: 'veg', restaurantId: 'noodle-works' },
+  { id: 'd-nw-spring-rolls', name: 'Veg Spring Rolls', price: 130, veg: 'veg', restaurantId: 'noodle-works' },
+  { id: 'd-cc-cheese-toast', name: 'Cheese Toast', price: 80, veg: 'veg', restaurantId: 'chai-corner' },
+  { id: 'd-cc-muffin', name: 'Blueberry Muffin', price: 110, veg: 'veg', restaurantId: 'chai-corner' },
+  { id: 'd-gh-malai', name: 'Malai Kebab', price: 270, veg: 'nonveg', restaurantId: 'grill-house' },
+  { id: 'd-gh-paneer-tikka', name: 'Paneer Tikka', price: 230, veg: 'veg', restaurantId: 'grill-house' },
 ];
 
 export const PRODUCTS = [

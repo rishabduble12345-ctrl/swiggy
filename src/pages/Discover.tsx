@@ -1,28 +1,71 @@
-import { useMemo, useState } from 'react';
-import { RESTAURANTS } from '../data/repository';
-import { rankRestaurants, type RankSort } from '../lib/logic';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { CAMPUS, DISHES, RESTAURANTS } from '../data/repository';
+import {
+  DEFAULT_FILTERS, PAGE_SIZE, SORTS, activeFilterCount, applyFilters, filtersToParams,
+  paramsToFilters, sortRestaurants, suggest, windowPage, type CostFilter, type DeliveryLimit, type Filters, type SortId,
+} from '../lib/browse';
 import RestaurantCard from '../components/RestaurantCard';
+import { SearchBox, type SearchItem } from '../components/SearchBox';
 import { Card, Pill, SectionTitle } from '../components/ui';
-import { CAMPUS } from '../data/repository';
 
-const sorts: { id: RankSort; label: string }[] = [
-  { id: 'top', label: 'Top rated' },
-  { id: 'eta', label: 'Fastest arrival' },
-  { id: 'price', label: 'Lowest price' },
+const ALL_CUISINES = Array.from(new Set(RESTAURANTS.flatMap((r) => r.cuisines))).sort();
+const COST: { id: CostFilter; label: string }[] = [
+  { id: 'any', label: 'Any' },
+  { id: 'under300', label: 'Under ₹300' },
+  { id: '300to600', label: '₹300–600' },
+  { id: 'over600', label: 'Over ₹600' },
 ];
+const TIME: { id: DeliveryLimit; label: string }[] = [
+  { id: 0, label: 'Any time' },
+  { id: 20, label: 'Within 20 min' },
+  { id: 30, label: 'Within 30 min' },
+  { id: 40, label: 'Within 40 min' },
+];
+const NAME_OF = new Map(RESTAURANTS.map((r) => [r.id, r.name]));
+
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`min-h-[44px] rounded-full border px-4 text-sm font-bold ${on ? 'border-brand bg-brand-soft text-brand-dark' : 'border-black/10 bg-white hover:border-brand'}`}
+    >
+      {children}
+    </button>
+  );
+}
 
 export default function Discover() {
-  const [q, setQ] = useState('');
-  const [veg, setVeg] = useState(false);
-  const [sort, setSort] = useState<RankSort>('top');
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const { filters, sort } = useMemo(() => paramsToFilters(params), [params]);
+  const [shown, setShown] = useState(PAGE_SIZE);
+  const paramKey = params.toString();
 
-  const list = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    const filtered = RESTAURANTS.filter(
-      (r) => (!term || r.name.toLowerCase().includes(term) || r.cuisine.toLowerCase().includes(term)) && (!veg || r.veg),
-    );
-    return rankRestaurants(filtered, sort);
-  }, [q, veg, sort]);
+  // Back on a new filter set starts again from the first page.
+  useEffect(() => setShown(PAGE_SIZE), [paramKey]);
+
+  const update = (next: Partial<Filters>, nextSort: SortId = sort) => {
+    setParams(filtersToParams({ ...filters, ...next }, nextSort), { replace: true });
+  };
+  const clearAll = () => setParams(filtersToParams(DEFAULT_FILTERS, 'top'), { replace: true });
+  const toggleCuisine = (c: string) =>
+    update({ cuisines: filters.cuisines.includes(c) ? filters.cuisines.filter((x) => x !== c) : [...filters.cuisines, c] });
+
+  const matched = useMemo(
+    () => sortRestaurants(applyFilters(RESTAURANTS, filters, DISHES), sort),
+    [filters, sort],
+  );
+  const view = windowPage(matched, shown);
+  const active = activeFilterCount(filters);
+
+  const suggestions = suggest(RESTAURANTS, DISHES, filters.query);
+  const items: SearchItem[] = [
+    ...suggestions.restaurants.map((r) => ({ key: `r-${r.id}`, label: r.name, sub: `${r.cuisine} · ★ ${r.rating.toFixed(1)}`, restaurantId: r.id })),
+    ...suggestions.dishes.map((d) => ({ key: `d-${d.id}`, label: d.name, sub: `Dish at ${NAME_OF.get(d.restaurantId) ?? ''}`, restaurantId: d.restaurantId })),
+  ];
 
   // Supply health: how many restaurants can reach the campus within 40 minutes.
   const reachable = RESTAURANTS.filter((r) => r.etaMinutes <= 40).length;
@@ -38,47 +81,78 @@ export default function Discover() {
         <Pill tone={health.tone}>{health.label} supply</Pill>
       </Card>
 
-      <div className="flex flex-col gap-3 md:flex-row md:items-center">
-        <label className="flex-1">
-          <span className="sr-only">Search restaurants or cuisines</span>
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search restaurants or cuisines"
-            className="w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-base outline-none focus:border-brand"
-          />
-        </label>
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filters">
-          <button
-            type="button"
-            aria-pressed={veg}
-            onClick={() => setVeg((v) => !v)}
-            className={`min-h-[44px] rounded-full border px-4 text-sm font-bold ${veg ? 'border-ok bg-green-50 text-ok' : 'border-black/10 bg-white'}`}
-          >
-            Veg options
-          </button>
-          {sorts.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              aria-pressed={sort === s.id}
-              onClick={() => setSort(s.id)}
-              className={`min-h-[44px] rounded-full border px-4 text-sm font-bold ${sort === s.id ? 'border-brand bg-brand-soft text-brand-dark' : 'border-black/10 bg-white'}`}
-            >
-              {s.label}
+      <SectionTitle title="Discover restaurants" page sub={`${RESTAURANTS.length} fictional restaurants near campus. Search, filter and sort below. Results and filters stay in the address bar, so you can share or reload them.`} />
+
+      <SearchBox
+        value={filters.query}
+        onChange={(q) => update({ query: q })}
+        items={items}
+        onPick={(id) => navigate(`/restaurant/${id}`)}
+      />
+
+      <div className="space-y-4 rounded-2xl border border-black/5 bg-white p-4 shadow-card" role="group" aria-label="Filters">
+        <div>
+          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">Cuisine (pick one or more)</p>
+          <div className="flex flex-wrap gap-2">
+            {ALL_CUISINES.map((c) => <Chip key={c} on={filters.cuisines.includes(c)} onClick={() => toggleCuisine(c)}>{c}</Chip>)}
+          </div>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">Cost for two</p>
+            <div className="flex flex-wrap gap-2">
+              {COST.map((c) => <Chip key={c.id} on={filters.cost === c.id} onClick={() => update({ cost: c.id })}>{c.label}</Chip>)}
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">Delivery time</p>
+            <div className="flex flex-wrap gap-2">
+              {TIME.map((t) => <Chip key={t.id} on={filters.maxMinutes === t.id} onClick={() => update({ maxMinutes: t.id })}>{t.label}</Chip>)}
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Chip on={filters.vegOnly} onClick={() => update({ vegOnly: !filters.vegOnly })}>Veg options</Chip>
+          <Chip on={filters.rating4} onClick={() => update({ rating4: !filters.rating4 })}>Rated 4.0+</Chip>
+          <Chip on={filters.offersOnly} onClick={() => update({ offersOnly: !filters.offersOnly })}>Has an offer</Chip>
+          <Chip on={filters.campusPicksOnly} onClick={() => update({ campusPicksOnly: !filters.campusPicksOnly })}>Campus Picks only</Chip>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/5 pt-4">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Sort">
+            {SORTS.map((s) => <Chip key={s.id} on={sort === s.id} onClick={() => update({}, s.id)}>{s.label}</Chip>)}
+          </div>
+          {active > 0 && (
+            <button type="button" onClick={clearAll} className="min-h-[44px] rounded-full px-4 text-sm font-bold text-brand-dark underline">
+              Clear {active} filter{active === 1 ? '' : 's'}
             </button>
-          ))}
+          )}
         </div>
       </div>
 
-      <SectionTitle title="Discover restaurants" page sub={`${list.length} restaurants · ranked by rating, then by number of reviews. Each card explains its rank.`} />
-      {list.length === 0 ? (
-        <Card className="p-8 text-center text-ink-muted">No restaurants match. Try another search or clear the veg filter.</Card>
+      <p className="text-sm text-ink-muted" aria-live="polite">
+        Showing {view.items.length} of {matched.length} matching restaurants
+        {matched.length !== RESTAURANTS.length && ` (out of ${RESTAURANTS.length})`}.
+      </p>
+
+      {matched.length === 0 ? (
+        <Card className="space-y-3 p-8 text-center">
+          <p className="font-bold">No restaurants match these filters.</p>
+          <p className="text-sm text-ink-muted">Try removing a filter, or search for a cuisine such as "South Indian".</p>
+          <button type="button" onClick={clearAll} className="min-h-[44px] rounded-full bg-brand px-5 font-bold text-white">Clear all filters</button>
+        </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {list.map((r) => <RestaurantCard key={r.id} r={r} />)}
-        </div>
+        <>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {view.items.map((r) => <RestaurantCard key={r.id} r={r} />)}
+          </div>
+          {view.hasMore && (
+            <div className="flex justify-center">
+              <button type="button" onClick={() => setShown((n) => n + PAGE_SIZE)} className="min-h-[44px] rounded-full border border-brand px-6 font-bold text-brand-dark hover:bg-brand-soft">
+                Load {Math.min(PAGE_SIZE, view.total - view.items.length)} more
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

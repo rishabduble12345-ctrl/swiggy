@@ -65,7 +65,7 @@ describe('ranking', () => {
   it('sorts quality first by default, then review count', () => {
     const sorted = rankRestaurants(RESTAURANTS, 'top');
     for (let i = 1; i < sorted.length; i++) expect(sorted[i - 1].rating).toBeGreaterThanOrEqual(sorted[i].rating);
-    expect(sorted[0].id).toBe('dosa-junction'); // highest rating in the dataset
+    expect(sorted[0].rating).toBe(Math.max(...RESTAURANTS.map((r) => r.rating))); // highest rating in the whole catalogue
   });
   it('sorts by ETA and by price band', () => {
     const eta = rankRestaurants(RESTAURANTS, 'eta');

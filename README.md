@@ -90,3 +90,10 @@ server/         Express server, assistant, group store
 docs/           AUDIT.md, walkthrough-script.md
 render.yaml     Render Blueprint
 ```
+
+## Data and images (regenerate after editing the seed)
+
+- `npm run seed` writes `src/data/seed.generated.ts` (64 fictional restaurants and their dishes). The output is deterministic.
+- `npm run images` writes one SVG per restaurant and dish into `public/images/`.
+- `npm run check-assets` fails if any image is missing, invalid, or loaded from another site. The build runs it before and after `vite build`.
+- Pages read catalogue data only through `src/data/repository.ts`.

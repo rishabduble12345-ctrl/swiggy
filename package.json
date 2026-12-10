@@ -14,7 +14,8 @@
     "build": "npm run images && npm run check-assets && vite build && tsx scripts/check-assets.ts --dist",
     "start": "tsx server/index.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
     "express": "^5.3.0",
