@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CAMPUS, DISHES, RESTAURANTS } from '../data/repository';
+import { DISHES, RESTAURANTS, getCampus, listRestaurantsFor, CAMPUSES } from '../data/repository';
 import {
   DEFAULT_FILTERS, PAGE_SIZE, SORTS, activeFilterCount, applyFilters, filtersToParams,
   paramsToFilters, sortRestaurants, suggest, windowPage, type CostFilter, type DeliveryLimit, type Filters, type SortId,
 } from '../lib/browse';
+import { useStore } from '../store';
 import RestaurantCard from '../components/RestaurantCard';
 import { SearchBox, type SearchItem } from '../components/SearchBox';
 import { Card, Pill, SectionTitle } from '../components/ui';
 
-const ALL_CUISINES = Array.from(new Set(RESTAURANTS.flatMap((r) => r.cuisines))).sort();
 const COST: { id: CostFilter; label: string }[] = [
   { id: 'any', label: 'Any' },
   { id: 'under300', label: 'Under ₹300' },
@@ -44,8 +44,14 @@ export default function Discover() {
   const [shown, setShown] = useState(PAGE_SIZE);
   const paramKey = params.toString();
 
+  // Restaurants that deliver to the selected campus only.
+  const campusId = useStore((s) => s.campusId);
+  const campus = getCampus(campusId) ?? CAMPUSES[0];
+  const scope = useMemo(() => listRestaurantsFor(campusId), [campusId]);
+  const allCuisines = useMemo(() => Array.from(new Set(scope.flatMap((r) => r.cuisines))).sort(), [scope]);
+
   // Back on a new filter set starts again from the first page.
-  useEffect(() => setShown(PAGE_SIZE), [paramKey]);
+  useEffect(() => setShown(PAGE_SIZE), [paramKey, campusId]);
 
   const update = (next: Partial<Filters>, nextSort: SortId = sort) => {
     setParams(filtersToParams({ ...filters, ...next }, nextSort), { replace: true });
@@ -55,33 +61,33 @@ export default function Discover() {
     update({ cuisines: filters.cuisines.includes(c) ? filters.cuisines.filter((x) => x !== c) : [...filters.cuisines, c] });
 
   const matched = useMemo(
-    () => sortRestaurants(applyFilters(RESTAURANTS, filters, DISHES), sort),
-    [filters, sort],
+    () => sortRestaurants(applyFilters(scope, filters, DISHES), sort),
+    [scope, filters, sort],
   );
   const view = windowPage(matched, shown);
   const active = activeFilterCount(filters);
 
-  const suggestions = suggest(RESTAURANTS, DISHES, filters.query);
+  const suggestions = suggest(scope, DISHES, filters.query);
   const items: SearchItem[] = [
     ...suggestions.restaurants.map((r) => ({ key: `r-${r.id}`, label: r.name, sub: `${r.cuisine} · ★ ${r.rating.toFixed(1)}`, restaurantId: r.id })),
     ...suggestions.dishes.map((d) => ({ key: `d-${d.id}`, label: d.name, sub: `Dish at ${NAME_OF.get(d.restaurantId) ?? ''}`, restaurantId: d.restaurantId })),
   ];
 
-  // Supply health: how many restaurants can reach the campus within 40 minutes.
-  const reachable = RESTAURANTS.filter((r) => r.etaMinutes <= 40).length;
+  // Supply health: how many campus restaurants can reach the campus within 40 minutes.
+  const reachable = scope.filter((r) => r.etaMinutes <= 40).length;
   const health = reachable >= 4 ? { tone: 'ok' as const, label: 'Healthy' } : reachable >= 2 ? { tone: 'brand' as const, label: 'Thin' } : { tone: 'late' as const, label: 'Low' };
 
   return (
     <div className="space-y-6">
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
-          <div className="text-xs font-bold uppercase tracking-wide text-ink-muted">Campus supply to {CAMPUS.deliveryPoint}</div>
-          <div className="mt-1 text-sm"><b>{reachable}</b> restaurants reach campus within 40 minutes. Group orders need at least four.</div>
+          <div className="text-xs font-bold uppercase tracking-wide text-ink-muted">Campus supply to {campus.deliveryPoint}</div>
+          <div className="mt-1 text-sm"><b>{reachable}</b> restaurants reach {campus.name} within 40 minutes. Group orders need at least four.</div>
         </div>
         <Pill tone={health.tone}>{health.label} supply</Pill>
       </Card>
 
-      <SectionTitle title="Discover restaurants" page sub={`${RESTAURANTS.length} fictional restaurants near campus. Search, filter and sort below. Results and filters stay in the address bar, so you can share or reload them.`} />
+      <SectionTitle title="Discover restaurants" page sub={`${scope.length} fictional restaurants deliver to ${campus.name}. Search, filter and sort below. Results and filters stay in the address bar, so you can share or reload them.`} />
 
       <SearchBox
         value={filters.query}
@@ -94,7 +100,7 @@ export default function Discover() {
         <div>
           <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">Cuisine (pick one or more)</p>
           <div className="flex flex-wrap gap-2">
-            {ALL_CUISINES.map((c) => <Chip key={c} on={filters.cuisines.includes(c)} onClick={() => toggleCuisine(c)}>{c}</Chip>)}
+            {allCuisines.map((c) => <Chip key={c} on={filters.cuisines.includes(c)} onClick={() => toggleCuisine(c)}>{c}</Chip>)}
           </div>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
@@ -131,7 +137,7 @@ export default function Discover() {
 
       <p className="text-sm text-ink-muted" aria-live="polite">
         Showing {view.items.length} of {matched.length} matching restaurants
-        {matched.length !== RESTAURANTS.length && ` (out of ${RESTAURANTS.length})`}.
+        {matched.length !== scope.length && ` (out of ${scope.length})`}.
       </p>
 
       {matched.length === 0 ? (

@@ -1,4 +1,4 @@
-import { CAMPUS } from '../data/repository';
+import { CAMPUSES, getCampus } from '../data/repository';
 import { useStore } from '../store';
 import { inr } from '../lib/logic';
 import { Button, Card, Pill, SectionTitle, Stat } from '../components/ui';
@@ -12,6 +12,9 @@ export default function Profile() {
   const setGroup = useStore((s) => s.setGroup);
   const hostel = useStore((s) => s.hostel);
   const setHostel = useStore((s) => s.setHostel);
+  const campusId = useStore((s) => s.campusId);
+  const setCampus = useStore((s) => s.setCampus);
+  const campus = getCampus(campusId) ?? CAMPUSES[0];
   const delivered = orders.filter((o) => o.arrivedAt !== null).length;
   const tier = orders.length >= 10 ? 'Gold' : orders.length >= 4 ? 'Silver' : 'Bronze';
 
@@ -27,17 +30,28 @@ export default function Profile() {
         <Card className="space-y-4 p-5">
           <h2 className="font-extrabold">Campus address</h2>
           <label className="block">
+            <span className="text-sm font-bold">Campus</span>
+            <select
+              value={campusId}
+              onChange={(e) => setCampus(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-black/10 bg-white px-4 py-3 outline-none focus:border-brand"
+            >
+              {CAMPUSES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+          <label className="block">
             <span className="text-sm font-bold">Your name</span>
             <input value={memberName} onChange={(e) => setMemberName(e.target.value)} maxLength={40} className="mt-1 w-full rounded-xl border border-black/10 px-4 py-3 outline-none focus:border-brand" />
           </label>
           <label className="block">
             <span className="text-sm font-bold">Hostel</span>
             <select value={hostel} onChange={(e) => setHostel(e.target.value)} className="mt-1 w-full rounded-xl border border-black/10 bg-white px-4 py-3 outline-none focus:border-brand">
-              {CAMPUS.hostels.map((h) => <option key={h}>{h}</option>)}
+              <option value="">Choose a hostel</option>
+              {campus.hostels.map((h) => <option key={h}>{h}</option>)}
               <option>Day scholar</option>
             </select>
           </label>
-          <p className="text-sm text-ink-muted">Delivering to <b className="text-ink">{CAMPUS.deliveryPoint}</b>, {CAMPUS.name}.</p>
+          <p className="text-sm text-ink-muted">Delivering to <b className="text-ink">{campus.deliveryPoint}</b>, {campus.name}. Restaurants on Discover are the ones that deliver here.</p>
           {groupId && <Button variant="outline" onClick={() => setGroup(null, null)}>Leave current group order</Button>}
         </Card>
         <Card className="p-5">
