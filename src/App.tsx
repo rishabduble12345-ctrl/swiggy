@@ -1,0 +1,41 @@
+import { Routes, Route } from 'react-router-dom';
+import Layout from './components/Layout';
+import Home from './pages/Home';
+import Discover from './pages/Discover';
+import Restaurant from './pages/Restaurant';
+import Group from './pages/Group';
+import Checkout from './pages/Checkout';
+import Track from './pages/Track';
+import Help from './pages/Help';
+import PriceCheck from './pages/PriceCheck';
+import Insights from './pages/Insights';
+import Validate from './pages/Validate';
+import Pilot from './pages/Pilot';
+import Assistant from './pages/Assistant';
+import Profile from './pages/Profile';
+import NotFound from './pages/NotFound';
+
+export default function App() {
+  return (
+    <Layout>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/discover" element={<Discover />} />
+        <Route path="/restaurant/:id" element={<Restaurant />} />
+        <Route path="/group/:id" element={<Group />} />
+        <Route path="/group" element={<Group />} />
+        <Route path="/checkout" element={<Checkout />} />
+        <Route path="/track/:orderId" element={<Track />} />
+        <Route path="/track" element={<Track />} />
+        <Route path="/help" element={<Help />} />
+        <Route path="/price-check" element={<PriceCheck />} />
+        <Route path="/insights" element={<Insights />} />
+        <Route path="/validate" element={<Validate />} />
+        <Route path="/pilot" element={<Pilot />} />
+        <Route path="/assistant" element={<Assistant />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Layout>
+  );
+}
