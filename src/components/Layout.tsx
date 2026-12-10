@@ -29,6 +29,7 @@ const navLinks = [
   { to: '/pilot', label: 'Pilot' },
   { to: '/validate', label: 'Validate' },
   { to: '/insights', label: 'Insights' },
+  { to: '/orders', label: 'Orders' },
   { to: '/profile', label: 'Profile' },
 ];
 

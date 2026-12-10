@@ -71,6 +71,7 @@ export default function Checkout() {
       discount: sum.couponDiscount + sum.groupDiscount,
       deliveryFee: sum.deliveryFee,
       restaurantName: restaurant?.name ?? 'Campus order',
+      restaurantId: restaurant?.id,
       items: lines,
       tip: sum.tip,
       couponCode: couponResult?.ok ? couponResult.coupon.code : null,

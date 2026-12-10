@@ -28,6 +28,8 @@ export type Order = {
   tip?: number;
   couponCode?: string | null;
   notes?: string;
+  restaurantId?: string;
+  rating?: number;      // 1-5, set by the customer after delivery
 };
 export type SurveyResponse = {
   id: string;
@@ -63,6 +65,7 @@ type State = {
   setInstructions: (text: string) => void;
   placeOrder: (o: Omit<Order, 'id' | 'placedAt' | 'arrivedAt' | 'credited' | 'creditFiled'>) => string;
   setArrival: (orderId: string, arrivedAt: number | null) => void;
+  rateOrder: (orderId: string, stars: number) => void;
   fileCredit: (orderId: string, amount: number) => void;
   addSurvey: (r: Omit<SurveyResponse, 'id' | 'at'>) => void;
   setGroup: (groupId: string | null, memberId: string | null, memberName?: string) => void;
@@ -128,6 +131,8 @@ export const useStore = create<State>()(
         }));
         return id;
       },
+      rateOrder: (orderId, stars) =>
+        set((s) => ({ orders: s.orders.map((o) => (o.id === orderId ? { ...o, rating: Math.min(5, Math.max(1, Math.round(stars))) } : o)) })),
       setArrival: (orderId, arrivedAt) =>
         set((s) => ({ orders: s.orders.map((o) => (o.id === orderId ? { ...o, arrivedAt } : o)) })),
       fileCredit: (orderId, amount) =>
