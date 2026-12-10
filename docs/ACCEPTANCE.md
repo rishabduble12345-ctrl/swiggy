@@ -17,10 +17,10 @@ Checked on 10 Dec 2026 against a local production build (`npm run build && npm s
 
 - `npm run build` runs check-assets: 1,012 image references OK in `dist/`. It fails the build on a missing, empty, invalid or hot-linked image.
 - `npm run smoke` opens 20 routes at phone and laptop width: no broken images, and no `/images/` response that is not an image.
-- Real photos: 22 of 50 planned photo types are bundled. They cover 403 of 429 dishes and 66 of 71 restaurants. The rest show a drawn illustration. Authors and licences are at `/photo-credits`.
+- Real photos: 26 of 50 planned photo types are bundled, and every one of the 429 dishes and 71 restaurants shows a real photo. Many dishes share the photo of their type (for example, all biryanis). Authors and licences are at `/photo-credits`. The drawn illustrations remain as the fallback.
 - Every page that lists food shows pictures: Home, Discover, Restaurant, Dineout and Occasions, plus Cart, Checkout, Group (dish list), Orders (restaurant), Track (each item) and Profile (favourites). Checked at phone width with a filled cart, an order, favourites and a group: every picture loaded, no sideways scroll.
 - Pages with no food on them (Help, Insights, Validate, Pilot, Price check, Campus Pass, Assistant) have no pictures by design, and an empty cart or orders list shows none.
-- To finish: `NODE_USE_ENV_PROXY=1 node scripts/fetch-photos.mjs` (resumes; Wikimedia rate-limited it to about one photo every few minutes in this environment).
+- The 24 photo types not downloaded (such as juice, ice cream, brownie, samosa, steak) would only make some dishes match their photo more closely. Wikimedia throttled this environment to about one photo every 9 minutes. On a normal connection, `node scripts/fetch-photos.mjs` finishes them in a few minutes and resumes where it stopped.
 
 ## 2. Browse: pass
 
@@ -96,7 +96,7 @@ Home, Discover with campus scoping, restaurant menus with customisation, group o
 
 ## Still open
 
-- The 28 photo types not yet downloaded.
+- 24 photo types not yet downloaded (every item already has a photo; these would make some more specific).
 - Group orders in server memory (item 4).
 - Real model call, voice input, Hindi review (item 3).
 - Referral codes are generated but invites are not tracked and no reward is paid.

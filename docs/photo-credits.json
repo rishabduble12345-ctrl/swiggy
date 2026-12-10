@@ -152,5 +152,33 @@
     "license": "Public domain",
     "licenseUrl": "",
     "source": "https://commons.wikimedia.org/wiki/File:Orange_juice_1_edit1.jpg"
+  },
+  "chai": {
+    "title": "Masala Chai.jpg",
+    "author": "Ganesh Mohan T",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Masala_Chai.jpg"
+  },
+  "pani-puri": {
+    "title": "Crispy Pani Puri.jpg",
+    "author": "Teena Sometimes",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Crispy_Pani_Puri.jpg"
+  },
+  "coffee": {
+    "title": "Cappuccino and cookie.jpg",
+    "author": "TricksterWildcat",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cappuccino_and_cookie.jpg"
+  },
+  "garlic-bread": {
+    "title": "Garlic bread baguettes 2.jpg",
+    "author": "Infrogmation",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Garlic_bread_baguettes_2.jpg"
   }
 }
