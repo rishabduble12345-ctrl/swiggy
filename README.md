@@ -27,7 +27,7 @@ Swiggy Campus covers three things in one app: Food Delivery, Instamart and Dine 
 - **Front end:** Vite, React, TypeScript, React Router, Tailwind CSS, Zustand (persisted to localStorage), Recharts, Framer Motion.
 - **Server:** Express in `server/`. Serves the built app, `/api/*` routes, and `/health`.
 - **Shared logic:** `src/lib/logic.ts` (group discount, arrival window, auto-credit, ranking, pilot projections). Covered by unit tests.
-- **Swiggy MCP:** `server/mcp.ts` is the only place that talks to the Swiggy MCP server. It reads the server's tool list at startup and falls back to the bundled campus dataset until a tool is mapped.
+- **Data:** `src/data/repository.ts` is the only module pages and the server read catalogue data through. The app runs on the bundled campus dataset and calls no external API.
 - **Assistant:** `server/assistant.ts`. With `AI_API_KEY` set, it runs a Claude tool-use loop. Without it, a deterministic rule-based planner runs the same tools. Tools that change state return proposals, and the browser applies them only after the user confirms.
 
 ## Run locally
@@ -62,7 +62,6 @@ Copy `.env.example` to `.env` for local use. Never commit real values.
 | `PORT` | Server port (Render sets this) |
 | `REDIRECT_URI` | Must match the callback registered with Builder Club |
 | `SWIGGY_CLIENT_ID`, `SWIGGY_CLIENT_SECRET`, `SWIGGY_TOKEN_URL` | OAuth credentials, given by Swiggy after approval |
-| `SWIGGY_MCP_URL` | Swiggy MCP server URL, given after approval |
 | `AI_API_KEY` | Enables the model-backed assistant. Optional. |
 | `AI_MODEL` | Model ID for the assistant (default `claude-sonnet-5-5`) |
 
@@ -79,7 +78,7 @@ Copy `.env.example` to `.env` for local use. Never commit real values.
 - **Group orders live in server memory.** They survive page reloads and other devices, but are cleared when the server restarts (and groups expire after 24 hours). A database is the next step.
 - **Carts, orders, wallet and survey responses live in each browser** (localStorage). The survey is per device, not a shared sample.
 - **Payments and delivery are simulated.** The track page has controls to simulate an on-time or late delivery until live courier tracking is connected.
-- **Swiggy MCP is not connected yet.** The app shows "Campus dataset" until a tool is mapped in `server/mcp.ts`. Nothing is guessed.
+- **No live data source.** The app runs fully on the bundled dataset by design. No external API or MCP server is used.
 - **Restaurants, prices, ratings and campus names are fictional.** The footer says so.
 - **Public sharing of the prototype and video needs Swiggy's approval** under the challenge rules.
 
@@ -87,7 +86,7 @@ Copy `.env.example` to `.env` for local use. Never commit real values.
 
 ```
 src/            front end (pages, components, store, logic, data)
-server/         Express server, MCP adapter, assistant, group store
+server/         Express server, assistant, group store
 docs/           AUDIT.md, walkthrough-script.md
 render.yaml     Render Blueprint
 ```

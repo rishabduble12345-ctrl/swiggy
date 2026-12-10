@@ -103,3 +103,62 @@ Not present: `src/`, `/server` folder, React/Vite/Tailwind, routing library, sta
 - Cart, orders, wallet and survey are per browser (localStorage).
 - Payment and delivery outcomes are simulated.
 - Restaurants, prices, ratings and campus names are fictional and labelled illustrative.
+
+---
+
+# Step 0: image bug (audit and fix, 2026-12-10)
+
+## Root cause
+
+Images never appeared because the app had **no image files at all**, and no code path could load one.
+
+- `public/` did not exist, so Vite had nothing to copy into `dist/`.
+- No `<img>` tag, CSS `background-image`, or image URL existed in `src/`, `server/` or `index.html`.
+- Every restaurant and dish was drawn as an **emoji on a CSS gradient** (`emoji` field in `src/data/campus.ts`, rendered in `RestaurantCard.tsx` and `Restaurant.tsx`). Emoji are text, not pictures, so the result looked like a placeholder everywhere.
+- Earlier attempts to download food photos from Wikimedia were blocked (403, then rate limits) and were never saved to the repo.
+- The server was not at fault: `server/index.ts` serves `dist/` correctly (`express.static`, SPA fallback). Verified below.
+
+## What was fixed
+
+| Change | Where |
+|---|---|
+| One SVG illustration per restaurant (7) and per dish (16), 800x500, local, deterministic, shows the restaurant or dish name on a colour card with a cuisine motif (pizza, burger, dosa, bowl, cup, skewer, plate). | `scripts/generate-illustrations.ts` writes `public/images/restaurants/*.svg` and `public/images/dishes/*.svg` (23 files). |
+| Image component: local `src`, `width`/`height` set (no layout shift), `loading="lazy"` (eager for hero), `decoding="async"`, colour gradient shown as the placeholder while the image fades in, text fallback if a file fails. | `src/components/FoodImage.tsx` |
+| All image URLs built in one place. | `src/data/images.ts` (`imageUrl(kind, id)`) |
+| Emoji tiles replaced on the restaurant card, the restaurant hero and every dish row. | `RestaurantCard.tsx`, `pages/Restaurant.tsx` |
+| **Asset check** fails the build if a catalogue entity has no image, a literal `/images/...` path in source is missing, an SVG is invalid or empty, or any image is loaded from another site. It runs on `public/` before Vite and again on `dist/` after it, so the deployed bundle is verified. | `scripts/check-assets.ts` |
+| Build chain: `images` -> `check-assets` -> `vite build` -> `check-assets --dist`. | `package.json` |
+| Data reads go through one module, so no page imports the raw dataset. | `src/data/repository.ts` |
+| MCP adapter removed (no external API or MCP code), along with the "Live via Swiggy MCP" badge, `/api/source`, `/api/mcp/status`, and the `SWIGGY_MCP_URL` setting in `render.yaml`, `.env.example`, `README.md` and `TODO.md`. | `server/mcp.ts` deleted; `server/index.ts`, `server/assistant.ts`, `Layout.tsx`, configs and docs |
+
+## How it was verified
+
+- `npm run check-assets`: 23 references OK in `public/`. `--dist`: 23 OK in `dist/`.
+- Negative test: deleting `public/images/restaurants/crust-co.svg` made the check exit 1 with `restaurant crust-co: missing ...`. Restored, it exits 0.
+- Server: `/images/restaurants/masala-lane.svg` and `/images/dishes/d-veg-biryani.svg` return 200 `image/svg+xml`; `/api/restaurants` returns 200 from the data layer; `/health` returns 200.
+- Browser (Chromium, 390 px and 1280 px): `/discover`, `/restaurant/masala-lane`, `/restaurant/chai-corner` each show their images, with 0 broken images after scrolling (lazy images load on scroll), 0 horizontal overflow and 0 console errors.
+- `npm run typecheck` exit 0. `npm test` 17 of 17 pass. `npm run build` exit 0.
+
+## Not done in this step (listed so nothing is hidden)
+
+- Images are illustrations, not food photos. Photos need either a local folder of user images (`public/images/` takes precedence over the generator) or `IMAGE_API_KEY` (not yet added; the generator would then fill gaps at build time). Neither is in place.
+- Campus banners, category tiles and the Campus Pass visuals do not exist yet. They come with the pages that use them, and each will be covered by `check-assets`.
+- Only 7 restaurants and 16 dishes exist, so the 60+ restaurant target is not met yet.
+
+## Keep / replace / remove (existing features)
+
+| Feature | Decision | Reason |
+|---|---|---|
+| Wordmark "Swiggy Campus" (text, #FC8019) | Keep | Matches the brief; text wordmark only, no logo |
+| Restaurant cards, restaurant page, dish rows | Keep, with images now | Structure works; visuals were the problem |
+| Emoji tiles | Replace (done) | Not images |
+| Home, Discover (filters, veg, sort, supply health) | Keep; extend in later steps | Works; needs pagination, filters, search, 60+ restaurants |
+| Group orders (`server/groups.ts`, `pages/Group.tsx`) | Keep | Lead feature; in-memory store moves to persistence later |
+| Cart, checkout, arrival window, auto-credit | Keep | Covered by unit tests |
+| Track page, Help | Keep | Works; refund tracker and one-step help come later |
+| Price check, Insights, Validate, Pilot | Keep | Content and sliders work; will be reviewed against the brief |
+| Assistant (rule-based planner, optional model) | Keep; move reads to data layer (done) | Needs typed tool schemas and confirmations |
+| Campus Gate / campus dataset labels | Keep | Fictional and labelled |
+| `/auth/callback` and OAuth env vars | Keep | Only runs if credentials are set; no MCP dependency |
+| `server/mcp.ts`, "Live via Swiggy MCP" badge, `/api/mcp/status` | Remove (done) | Brief says no external API or MCP |
+| `SWIGGY_MCP_URL` (render.yaml, .env, docs) | Remove (done) | Same |

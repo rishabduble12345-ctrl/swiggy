@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
 import { createGroup, getGroup, joinGroup, setItem, groupTotals } from './groups';
-import { discoverTools, getRestaurants, getMenu, sourceStatus, mcpDebug } from './mcp';
+import { listRestaurants, listDishes, getRestaurant } from '../src/data/repository';
 import { runAssistant, type OrderCtx } from './assistant';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -50,11 +50,12 @@ app.get('/auth/callback', async (req, res) => {
   }
 });
 
-// ---- Data source and catalog ----
-app.get('/api/source', (_req, res) => res.json({ source: sourceStatus() }));
-app.get('/api/mcp/status', (_req, res) => res.json(mcpDebug()));
-app.get('/api/restaurants', async (_req, res) => res.json(await getRestaurants()));
-app.get('/api/restaurants/:id/menu', async (req, res) => res.json(await getMenu(req.params.id)));
+// ---- Catalogue (bundled campus dataset, read through src/data/repository.ts) ----
+app.get('/api/restaurants', (_req, res) => res.json({ source: 'campus-dataset', data: listRestaurants() }));
+app.get('/api/restaurants/:id/menu', (req, res) => {
+  if (!getRestaurant(req.params.id)) return res.status(404).json({ error: 'Restaurant not found' });
+  res.json(listDishes(req.params.id));
+});
 
 // ---- Shared group orders ----
 const groupView = (g: NonNullable<ReturnType<typeof getGroup>>) => ({ ...g, totals: groupTotals(g) });
@@ -122,5 +123,4 @@ app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 
 app.listen(PORT, () => {
   console.log(`Swiggy Campus listening on port ${PORT}`);
-  void discoverTools();
 });

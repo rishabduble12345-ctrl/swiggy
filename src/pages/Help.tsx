@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { HELP_ISSUES } from '../data/campus';
+import { HELP_ISSUES } from '../data/repository';
 import { useStore } from '../store';
 import { autoCredit, arrivalWindow, evaluateArrival, inr } from '../lib/logic';
 import { Button, Card, Pill, SectionTitle } from '../components/ui';

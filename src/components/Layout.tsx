@@ -1,8 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useStore, cartCount } from '../store';
-import { api } from '../lib/api';
 
 export function Wordmark() {
   return (
@@ -10,22 +9,6 @@ export function Wordmark() {
       <span className="font-display text-2xl font-black tracking-tight text-brand">Swiggy</span>
       <span className="font-display text-base font-extrabold text-ink">Campus</span>
     </Link>
-  );
-}
-
-export function SourceBadge() {
-  const [source, setSource] = useState<'live' | 'dataset' | null>(null);
-  useEffect(() => {
-    api<{ source: 'live' | 'dataset' }>('/api/source')
-      .then((r) => setSource(r.source))
-      .catch(() => setSource('dataset'));
-  }, []);
-  if (!source) return null;
-  return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${source === 'live' ? 'bg-green-50 text-ok' : 'bg-black/5 text-ink-muted'}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${source === 'live' ? 'bg-ok' : 'bg-ink-muted'}`} aria-hidden="true" />
-      {source === 'live' ? 'Live via Swiggy MCP' : 'Campus dataset'}
-    </span>
   );
 }
 
@@ -63,7 +46,6 @@ export default function Layout({ children }: { children: ReactNode }) {
           <Wordmark />
           <span className="hidden text-sm text-ink-muted md:inline">Delivering to <b className="text-ink">Campus Gate 2</b></span>
           <div className="ml-auto flex items-center gap-2">
-            <SourceBadge />
             <Link to="/checkout" className="relative inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand px-4 font-bold text-white hover:bg-brand-dark" aria-label={`Cart, ${count} items`}>
               Cart
               <span className="rounded-full bg-white px-2 text-xs font-extrabold text-brand-dark tabular-nums">{count}</span>

@@ -1,4 +1,4 @@
-import { PRICE_CHECK } from '../data/campus';
+import { PRICE_CHECK } from '../data/repository';
 import { inr } from '../lib/logic';
 import { Card, Pill, SectionTitle, Stat } from '../components/ui';
 

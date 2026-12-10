@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { RESTAURANTS, RULES } from '../data/campus';
+import { RESTAURANTS, RULES } from '../data/repository';
 import { formatClock, groupDiscount, inr, rankRestaurants } from '../lib/logic';
 import RestaurantCard from '../components/RestaurantCard';
 import { Button, Card, SectionTitle } from '../components/ui';

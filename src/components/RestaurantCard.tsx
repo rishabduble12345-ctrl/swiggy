@@ -1,14 +1,14 @@
+import { FoodImage } from './FoodImage';
+import { imageUrl } from '../data/images';
 import { Link } from 'react-router-dom';
-import type { Restaurant } from '../data/campus';
+import type { Restaurant } from '../data/repository';
 import { whyThisRank } from '../lib/logic';
 import { Pill } from './ui';
 
 export default function RestaurantCard({ r, showWhy = true }: { r: Restaurant; showWhy?: boolean }) {
   return (
     <Link to={`/restaurant/${r.id}`} className="group block overflow-hidden rounded-2xl border border-black/5 bg-white shadow-card transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-brand">
-      <div className="flex h-32 items-center justify-center text-6xl" style={{ background: `linear-gradient(135deg, ${r.colors[0]}, ${r.colors[1]})` }} aria-hidden="true">
-        <span className="drop-shadow-sm transition group-hover:scale-110">{r.emoji}</span>
-      </div>
+      <FoodImage src={imageUrl('restaurants', r.id)} alt={r.name} colors={r.colors} className="h-32" />
       <div className="space-y-1.5 p-4">
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-base font-extrabold leading-tight">{r.name}</h3>

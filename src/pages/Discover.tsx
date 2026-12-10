@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { RESTAURANTS } from '../data/campus';
+import { RESTAURANTS } from '../data/repository';
 import { rankRestaurants, type RankSort } from '../lib/logic';
 import RestaurantCard from '../components/RestaurantCard';
 import { Card, Pill, SectionTitle } from '../components/ui';
-import { CAMPUS } from '../data/campus';
+import { CAMPUS } from '../data/repository';
 
 const sorts: { id: RankSort; label: string }[] = [
   { id: 'top', label: 'Top rated' },

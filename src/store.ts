@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { RESTAURANTS, DISHES, PRODUCTS } from './data/campus';
+import { RESTAURANTS, DISHES, PRODUCTS } from './data/repository';
 
 export type CartLine = { id: string; name: string; price: number; qty: number; restaurantId?: string };
 export type Order = {

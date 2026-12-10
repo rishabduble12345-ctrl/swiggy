@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { DISHES, RESTAURANTS, RULES } from '../data/campus';
+import { DISHES, RESTAURANTS, RULES } from '../data/repository';
 import { useStore } from '../store';
 import { api } from '../lib/api';
 import { useGroup, type GroupView } from '../lib/useGroup';

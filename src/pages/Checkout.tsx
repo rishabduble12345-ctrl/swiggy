@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { DISHES, RESTAURANTS, RULES } from '../data/campus';
+import { DISHES, RESTAURANTS, RULES } from '../data/repository';
 import { useStore, cartTotal, findItem } from '../store';
 import { useGroup } from '../lib/useGroup';
 import { amountToFreeDelivery, arrivalWindow, deliveryFee, groupDiscount, groupDiscountRate, inr } from '../lib/logic';

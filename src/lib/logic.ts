@@ -1,5 +1,5 @@
 // Pure business logic. Shared by the UI and the server. Covered by unit tests.
-import { RULES, type Restaurant } from '../data/campus';
+import { RULES, type Restaurant } from '../data/repository';
 
 export const inr = (n: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Math.round(n));

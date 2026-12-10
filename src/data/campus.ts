@@ -1,5 +1,5 @@
 // Bundled campus dataset. All names, ratings and prices are fictional and illustrative.
-// Used as the fallback when the Swiggy MCP server is unavailable.
+// Read only through src/data/repository.ts.
 
 export type Veg = 'veg' | 'nonveg';
 export type Dish = { id: string; name: string; price: number; veg: Veg; restaurantId: string };
@@ -13,7 +13,6 @@ export type Restaurant = {
   priceBand: 1 | 2 | 3;  // 1 = ₹, 3 = ₹₹₹
   veg: boolean;          // has veg options
   campusPick: boolean;   // shown in Campus Picks (max 6 across the app)
-  emoji: string;
   colors: [string, string];
   offer: string;
 };
@@ -26,13 +25,13 @@ export const CAMPUS = {
 };
 
 export const RESTAURANTS: Restaurant[] = [
-  { id: 'masala-lane', name: 'Masala Lane Biryani', cuisine: 'Biryani, Mughlai', rating: 4.5, ratingCount: 1820, etaMinutes: 30, priceBand: 2, veg: true, campusPick: true, emoji: '🍛', colors: ['#F59F00', '#E8590C'], offer: 'Group of 3+ saves 10%' },
-  { id: 'crust-co', name: 'Crust & Co. Pizza', cuisine: 'Pizza, Italian', rating: 4.3, ratingCount: 960, etaMinutes: 25, priceBand: 2, veg: true, campusPick: true, emoji: '🍕', colors: ['#FFB400', '#D9480F'], offer: 'Free garlic bread on group orders' },
-  { id: 'burger-yard', name: 'Burger Yard', cuisine: 'Burgers, Fast food', rating: 4.1, ratingCount: 740, etaMinutes: 20, priceBand: 1, veg: true, campusPick: true, emoji: '🍔', colors: ['#94D82D', '#2B8A3E'], offer: 'Buy 1 get 1 fries' },
-  { id: 'dosa-junction', name: 'Dosa Junction', cuisine: 'South Indian', rating: 4.6, ratingCount: 2210, etaMinutes: 35, priceBand: 1, veg: true, campusPick: true, emoji: '🥞', colors: ['#FCC419', '#A0522D'], offer: 'Flat ₹50 off over ₹400' },
-  { id: 'noodle-works', name: 'Noodle Works', cuisine: 'Chinese, Asian', rating: 3.9, ratingCount: 410, etaMinutes: 40, priceBand: 2, veg: true, campusPick: false, emoji: '🍜', colors: ['#F76707', '#862E9C'], offer: 'Free delivery over ₹500' },
-  { id: 'chai-corner', name: 'Chai Corner', cuisine: 'Snacks, Beverages', rating: 4.4, ratingCount: 1350, etaMinutes: 15, priceBand: 1, veg: true, campusPick: true, emoji: '🥪', colors: ['#A97C50', '#5D4037'], offer: 'Chai at ₹20' },
-  { id: 'grill-house', name: 'Grill House', cuisine: 'BBQ, Kebabs', rating: 4.2, ratingCount: 520, etaMinutes: 45, priceBand: 3, veg: false, campusPick: false, emoji: '🍗', colors: ['#E03131', '#862E2E'], offer: '10% off on 5+ items' },
+  { id: 'masala-lane', name: 'Masala Lane Biryani', cuisine: 'Biryani, Mughlai', rating: 4.5, ratingCount: 1820, etaMinutes: 30, priceBand: 2, veg: true, campusPick: true, colors: ['#F59F00', '#E8590C'], offer: 'Group of 3+ saves 10%' },
+  { id: 'crust-co', name: 'Crust & Co. Pizza', cuisine: 'Pizza, Italian', rating: 4.3, ratingCount: 960, etaMinutes: 25, priceBand: 2, veg: true, campusPick: true, colors: ['#FFB400', '#D9480F'], offer: 'Free garlic bread on group orders' },
+  { id: 'burger-yard', name: 'Burger Yard', cuisine: 'Burgers, Fast food', rating: 4.1, ratingCount: 740, etaMinutes: 20, priceBand: 1, veg: true, campusPick: true, colors: ['#94D82D', '#2B8A3E'], offer: 'Buy 1 get 1 fries' },
+  { id: 'dosa-junction', name: 'Dosa Junction', cuisine: 'South Indian', rating: 4.6, ratingCount: 2210, etaMinutes: 35, priceBand: 1, veg: true, campusPick: true, colors: ['#FCC419', '#A0522D'], offer: 'Flat ₹50 off over ₹400' },
+  { id: 'noodle-works', name: 'Noodle Works', cuisine: 'Chinese, Asian', rating: 3.9, ratingCount: 410, etaMinutes: 40, priceBand: 2, veg: true, campusPick: false, colors: ['#F76707', '#862E9C'], offer: 'Free delivery over ₹500' },
+  { id: 'chai-corner', name: 'Chai Corner', cuisine: 'Snacks, Beverages', rating: 4.4, ratingCount: 1350, etaMinutes: 15, priceBand: 1, veg: true, campusPick: true, colors: ['#A97C50', '#5D4037'], offer: 'Chai at ₹20' },
+  { id: 'grill-house', name: 'Grill House', cuisine: 'BBQ, Kebabs', rating: 4.2, ratingCount: 520, etaMinutes: 45, priceBand: 3, veg: false, campusPick: false, colors: ['#E03131', '#862E2E'], offer: '10% off on 5+ items' },
 ];
 
 export const DISHES: Dish[] = [
@@ -55,17 +54,17 @@ export const DISHES: Dish[] = [
 ];
 
 export const PRODUCTS = [
-  { id: 'p-bananas', name: 'Bananas', qty: '6 pcs', price: 45, category: 'Fruits & Veg', emoji: '🍌' },
-  { id: 'p-tomatoes', name: 'Tomatoes', qty: '1 kg', price: 38, category: 'Fruits & Veg', emoji: '🍅' },
-  { id: 'p-apples', name: 'Apples', qty: '1 kg', price: 160, category: 'Fruits & Veg', emoji: '🍎' },
-  { id: 'p-milk', name: 'Toned Milk', qty: '1 L', price: 68, category: 'Dairy', emoji: '🥛' },
-  { id: 'p-paneer', name: 'Paneer', qty: '200 g', price: 90, category: 'Dairy', emoji: '🧀' },
-  { id: 'p-eggs', name: 'Eggs', qty: '12 pcs', price: 84, category: 'Dairy', emoji: '🥚' },
-  { id: 'p-chips', name: 'Potato Chips', qty: '90 g', price: 20, category: 'Snacks', emoji: '🍟' },
-  { id: 'p-noodles', name: 'Instant Noodles', qty: '4 pack', price: 56, category: 'Snacks', emoji: '🍜' },
-  { id: 'p-cola', name: 'Cola', qty: '750 ml', price: 45, category: 'Beverages', emoji: '🥤' },
-  { id: 'p-juice', name: 'Orange Juice', qty: '1 L', price: 110, category: 'Beverages', emoji: '🧃' },
-  { id: 'p-bread', name: 'Brown Bread', qty: '400 g', price: 50, category: 'Bakery', emoji: '🍞' },
+  { id: 'p-bananas', name: 'Bananas', qty: '6 pcs', price: 45, category: 'Fruits & Veg' },
+  { id: 'p-tomatoes', name: 'Tomatoes', qty: '1 kg', price: 38, category: 'Fruits & Veg' },
+  { id: 'p-apples', name: 'Apples', qty: '1 kg', price: 160, category: 'Fruits & Veg' },
+  { id: 'p-milk', name: 'Toned Milk', qty: '1 L', price: 68, category: 'Dairy' },
+  { id: 'p-paneer', name: 'Paneer', qty: '200 g', price: 90, category: 'Dairy' },
+  { id: 'p-eggs', name: 'Eggs', qty: '12 pcs', price: 84, category: 'Dairy' },
+  { id: 'p-chips', name: 'Potato Chips', qty: '90 g', price: 20, category: 'Snacks' },
+  { id: 'p-noodles', name: 'Instant Noodles', qty: '4 pack', price: 56, category: 'Snacks' },
+  { id: 'p-cola', name: 'Cola', qty: '750 ml', price: 45, category: 'Beverages' },
+  { id: 'p-juice', name: 'Orange Juice', qty: '1 L', price: 110, category: 'Beverages' },
+  { id: 'p-bread', name: 'Brown Bread', qty: '400 g', price: 50, category: 'Bakery' },
 ];
 
 // Price check: 8 common dishes, compared with three anonymised rivals (illustrative sample data).

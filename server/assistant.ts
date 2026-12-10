@@ -1,9 +1,8 @@
 // Agentic assistant. Tools run on the server against the catalog and the order context sent by the browser.
 // Anything that changes state (add to cart, file a credit, navigate) is returned as a proposal.
 // The browser applies a proposal only after the user confirms it.
-import { DISHES, PRICE_CHECK, RESTAURANTS, RULES } from '../src/data/campus';
+import { DISHES, PRICE_CHECK, RESTAURANTS, RULES, listDishes, listRestaurants } from '../src/data/repository';
 import { arrivalWindow, autoCredit, evaluateArrival, groupDiscount, groupDiscountRate, inr, nextGroupTier } from '../src/lib/logic';
-import { getMenu, getRestaurants } from './mcp';
 
 export type OrderCtx = { id: string; placedAt: number; etaMinutes: number; windowMinutes: number; total: number; arrivedAt: number | null; creditFiled: boolean };
 export type Proposal = { id: string; type: 'add_to_cart' | 'file_credit' | 'navigate'; label: string; payload: Record<string, unknown> };
@@ -29,14 +28,14 @@ const TOOLS = [
 async function runTool(name: string, input: any, ctx: Ctx, proposals: Proposal[]): Promise<unknown> {
   switch (name) {
     case 'search_restaurants': {
-      const { data } = await getRestaurants();
+      const data = listRestaurants();
       const q = String(input?.query ?? '').toLowerCase();
-      return (data as typeof RESTAURANTS).filter((r) => !q || r.name.toLowerCase().includes(q) || r.cuisine.toLowerCase().includes(q))
+      return data.filter((r) => !q || r.name.toLowerCase().includes(q) || r.cuisine.toLowerCase().includes(q))
         .map((r) => ({ id: r.id, name: r.name, rating: r.rating, eta: r.etaMinutes, priceBand: r.priceBand }));
     }
     case 'get_menu': {
-      const { data } = await getMenu(String(input.restaurant_id));
-      return (data as typeof DISHES).map((d) => ({ id: d.id, name: d.name, price: d.price, veg: d.veg === 'veg' }));
+      const data = listDishes(String(input.restaurant_id));
+      return data.map((d) => ({ id: d.id, name: d.name, price: d.price, veg: d.veg === 'veg' }));
     }
     case 'best_group_discount': {
       const subtotal = Number(input.subtotal) || 0;

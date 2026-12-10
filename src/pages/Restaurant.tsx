@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { DISHES, RESTAURANTS, RULES } from '../data/campus';
+import { DISHES, RESTAURANTS, RULES } from '../data/repository';
 import { useStore } from '../store';
 import { inr } from '../lib/logic';
+import { FoodImage } from '../components/FoodImage';
+import { imageUrl } from '../data/images';
 import { Button, Card, Pill } from '../components/ui';
 
 export default function Restaurant() {
@@ -22,9 +24,9 @@ export default function Restaurant() {
   return (
     <div className="space-y-6">
       <Card className="overflow-hidden">
-        <div className="flex items-center gap-5 p-6" style={{ background: `linear-gradient(135deg, ${r.colors[0]}, ${r.colors[1]})` }}>
-          <span className="text-7xl drop-shadow" aria-hidden="true">{r.emoji}</span>
-          <div className="text-white">
+        <div className="relative">
+          <FoodImage src={imageUrl('restaurants', r.id)} alt={r.name} colors={r.colors} className="h-56 w-full sm:h-72" eager />
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-5 text-white">
             <h1 className="text-2xl font-black sm:text-3xl">{r.name}</h1>
             <p className="text-white/90">{r.cuisine} · {'₹'.repeat(r.priceBand)}</p>
           </div>
@@ -53,6 +55,7 @@ export default function Restaurant() {
           return (
             <li key={d.id} className="flex items-center gap-4 p-4">
               <span className={`h-3.5 w-3.5 shrink-0 rounded-sm border-2 ${d.veg === 'veg' ? 'border-ok' : 'border-late'}`} role="img" aria-label={d.veg === 'veg' ? 'Veg' : 'Non-veg'} />
+              <FoodImage src={imageUrl('dishes', d.id)} alt={d.name} colors={r.colors} className="h-14 w-14 shrink-0 rounded-xl" />
               <div className="min-w-0 flex-1">
                 <p className="font-bold">{d.name}</p>
                 <p className="text-sm text-ink-muted tabular-nums">{inr(d.price)}</p>

@@ -24,7 +24,5 @@ services:
         sync: false
       - key: SWIGGY_TOKEN_URL
         sync: false
-      - key: SWIGGY_MCP_URL
-        sync: false
       - key: AI_API_KEY
         sync: false

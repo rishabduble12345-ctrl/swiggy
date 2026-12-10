@@ -1,4 +1,4 @@
-import { CAMPUS } from '../data/campus';
+import { CAMPUS } from '../data/repository';
 import { useStore } from '../store';
 import { inr } from '../lib/logic';
 import { Button, Card, Pill, SectionTitle, Stat } from '../components/ui';

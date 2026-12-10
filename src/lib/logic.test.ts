@@ -3,7 +3,7 @@ import {
   groupDiscountRate, groupDiscount, savingsProgress, nextGroupTier, deliveryFee,
   arrivalWindow, evaluateArrival, autoCredit, rankRestaurants, projectPilot, PILOT_BASELINE, inr, formatClock,
 } from './logic';
-import { RESTAURANTS } from '../data/campus';
+import { RESTAURANTS } from '../data/repository';
 
 describe('group discount', () => {
   it('uses tiers by member count', () => {
