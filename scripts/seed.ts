@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Dish, PriceBand, Restaurant, Veg } from '../src/data/types';
 import { RESTAURANTS as CAMPUS_RESTAURANTS } from '../src/data/campus';
+import { CAMPUSES } from '../src/data/content';
 
 const SEED = 20261205;
 const RESTAURANT_COUNT = 64;
@@ -82,6 +83,7 @@ names.forEach((name, i) => {
     campusPick: rand() < 0.25,
     colors: PALETTE[i % PALETTE.length],
     offer: pick(OFFERS),
+    campusIds: CAMPUSES.map((c) => c.id).filter((c) => c !== (rand() < 0.3 ? pick(CAMPUSES.slice(1)).id : '')),
   };
   restaurants.push(restaurant);
 

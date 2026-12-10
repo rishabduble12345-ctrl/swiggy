@@ -4,7 +4,7 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DISHES, listRestaurants } from '../src/data/repository';
+import { imageEntities } from '../src/data/images';
 
 type Motif = 'plate' | 'bowl' | 'pizza' | 'burger' | 'dosa' | 'cup' | 'skewer';
 
@@ -65,27 +65,13 @@ ${MOTIFS[motif]}
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'public', 'images');
 
-const restaurants = listRestaurants();
-const byId = new Map(restaurants.map((r) => [r.id, r]));
-const files: Record<string, string> = {};
-
-for (const r of restaurants) {
-  files[`restaurants/${r.id}.svg`] = illustration(r.name, motifFor(r.cuisine), r.colors);
-}
-for (const d of DISHES) {
-  const r = byId.get(d.restaurantId);
-  if (!r) throw new Error(`Dish ${d.id} points to unknown restaurant ${d.restaurantId}`);
-  const byDish = motifFor(d.name);
-  const motif = byDish === 'plate' ? motifFor(r.cuisine) : byDish;
-  files[`dishes/${d.id}.svg`] = illustration(d.name, motif, r.colors);
-}
-
-// Regenerate from scratch so removed entries do not leave stale files behind.
-rmSync(path.join(OUT, 'restaurants'), { recursive: true, force: true });
-rmSync(path.join(OUT, 'dishes'), { recursive: true, force: true });
-for (const [rel, body] of Object.entries(files)) {
-  const file = path.join(OUT, rel);
+const entities = imageEntities();
+const kinds = Array.from(new Set(entities.map((e) => e.kind)));
+for (const kind of kinds) rmSync(path.join(OUT, kind), { recursive: true, force: true });
+for (const e of entities) {
+  const motif = motifFor(e.hint) !== 'plate' || !e.fallbackHint ? motifFor(e.hint) : motifFor(e.fallbackHint);
+  const file = path.join(OUT, e.kind, `${e.id}.svg`);
   mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, body);
+  writeFileSync(file, illustration(e.title, motif, e.colors));
 }
-console.log(`generate-illustrations: wrote ${Object.keys(files).length} SVG files to public/images`);
+console.log(`generate-illustrations: wrote ${entities.length} SVG files to public/images (${kinds.join(', ')})`);

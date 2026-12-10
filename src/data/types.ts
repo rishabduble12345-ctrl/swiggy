@@ -28,4 +28,29 @@ export type Restaurant = {
   campusPick: boolean;    // shown in Campus Picks
   colors: [string, string];
   offer: string;          // empty string means no offer
+  campusIds: string[];    // campuses this restaurant delivers to
 };
+
+export type Campus = {
+  id: string;
+  name: string;
+  deliveryPoint: string;
+  hostels: string[];
+  colors: [string, string];
+};
+
+export type Category = { id: string; name: string; href: string; colors: [string, string] };
+export type Banner = { id: string; title: string; body: string; href: string; colors: [string, string] };
+export type Cafe = {
+  id: string;
+  name: string;
+  cuisine: string;
+  rating: number;
+  ratingCount: number;
+  costForTwo: number;
+  campusId: string;
+  slots: string[];        // 24-hour start times, e.g. "19:30"
+  deals: string[];        // pre-book deals shown on the booking card
+  colors: [string, string];
+};
+export type Occasion = { id: string; title: string; body: string; suggestion: string; href: string; colors: [string, string] };

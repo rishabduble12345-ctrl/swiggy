@@ -4,7 +4,10 @@
 // No external API is called from here.
 import { CAMPUS as CAMPUS_INFO, DISHES as CAMPUS_DISHES, RESTAURANTS as CAMPUS_RESTAURANTS, type RawRestaurant } from './campus';
 import { SEED_DISHES, SEED_RESTAURANTS } from './seed.generated';
-import type { Dish, PriceBand, Restaurant } from './types';
+import type { Campus, Dish, PriceBand, Restaurant } from './types';
+import { BANNERS, CAFES, CAMPUSES, CATEGORIES, OCCASIONS } from './content';
+
+export { BANNERS, CAFES, CAMPUSES, CATEGORIES, OCCASIONS };
 
 export * from './types';
 export { PRODUCTS, PRICE_CHECK, HELP_ISSUES, RULES } from './campus';
@@ -16,6 +19,7 @@ const fromCampus = (r: RawRestaurant): Restaurant => ({
   cuisines: r.cuisine.split(',').map((c) => c.trim()),
   costForTwo: COST_BY_BAND[r.priceBand],
   orderCount: Math.round(r.ratingCount * 2.2),
+  campusIds: CAMPUSES.map((c) => c.id),
 });
 
 export const RESTAURANTS: Restaurant[] = [...CAMPUS_RESTAURANTS.map(fromCampus), ...SEED_RESTAURANTS];
@@ -31,4 +35,13 @@ export function getRestaurant(id: string): Restaurant | undefined {
 
 export function listDishes(restaurantId: string): Dish[] {
   return DISHES.filter((d) => d.restaurantId === restaurantId);
+}
+
+export const DEFAULT_CAMPUS_ID = 'lakeview';
+export function getCampus(id: string): Campus | undefined {
+  return CAMPUSES.find((c) => c.id === id);
+}
+/** Restaurants that deliver to a campus. Lakeview (the default) lists every restaurant. */
+export function listRestaurantsFor(campusId: string): Restaurant[] {
+  return RESTAURANTS.filter((r) => r.campusIds.includes(campusId));
 }

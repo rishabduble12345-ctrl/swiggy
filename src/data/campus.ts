@@ -4,7 +4,7 @@
 import type { Dish, Restaurant } from './types';
 
 // Restaurants as stored here. Repository adds the derived fields (cuisines, costForTwo, orderCount).
-export type RawRestaurant = Omit<Restaurant, 'cuisines' | 'costForTwo' | 'orderCount'>;
+export type RawRestaurant = Omit<Restaurant, 'cuisines' | 'costForTwo' | 'orderCount' | 'campusIds'>;
 
 export const CAMPUS = {
   name: 'Lakeview Campus',

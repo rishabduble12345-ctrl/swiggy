@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DISHES, listRestaurants } from '../src/data/repository';
+import { imageEntities } from '../src/data/images';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHECK_DIST = process.argv.includes('--dist');
@@ -26,9 +26,8 @@ function checkFile(urlPath: string, where: string) {
   }
 }
 
-// 1. Every restaurant and dish in the catalogue has its illustration.
-for (const r of listRestaurants()) checkFile(`/images/restaurants/${r.id}.svg`, `restaurant ${r.id}`);
-for (const d of DISHES) checkFile(`/images/dishes/${d.id}.svg`, `dish ${d.id}`);
+// 1. Every entity the app draws (restaurants, dishes, campuses, categories, banners, cafés, occasions) has its file.
+for (const e of imageEntities()) checkFile(`/images/${e.kind}/${e.id}.svg`, `${e.kind} ${e.id}`);
 
 // 2. Every literal image path in source exists, and no image is hotlinked.
 function collect(p: string, out: string[]): string[] {

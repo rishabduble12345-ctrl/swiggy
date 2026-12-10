@@ -9,7 +9,7 @@ Audited on 2026-12-10, before any code changes.
 | `index.html` (27 KB) | The whole front end: one HTML file with inline CSS and JS | Sample restaurants, products and dine-out data hard-coded. Routes are hash-based (`#food`, `#instamart`, `#dineout`, `#builders`). |
 | `server.js` (3.5 KB) | Node `http` server | Routes: `/` (serves index.html), `/health`, `/auth/callback`. |
 | `package.json` | `"start": "node server.js"`, Node >= 18 | **No dependencies.** No build step, no test script. |
-| `README.md` | Short description | Describes the demo. Out of date. |
+| `README.md` | Short description | Described the earlier single-file version. Out of date. |
 | `TODO.md` | Checklist from our earlier session | Still accurate. |
 | `.gitignore` | `node_modules/`, `.env` | Fine. |
 

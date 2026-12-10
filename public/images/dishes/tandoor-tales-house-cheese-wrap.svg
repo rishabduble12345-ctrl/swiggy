@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="Cheese Wrap">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94D82D"/><stop offset="1" stop-color="#2B8A3E"/></linearGradient></defs>
+<rect width="800" height="500" fill="url(#bg)"/>
+<circle cx="640" cy="90" r="150" fill="#fff" fill-opacity=".12"/>
+<path d="M250 190 Q400 100 550 190 Z" fill="#F59F00"/><rect x="246" y="200" width="308" height="28" rx="10" fill="#5D4037"/><rect x="246" y="232" width="308" height="16" rx="8" fill="#2B8A3E"/><path d="M250 252 H550 Q550 300 520 300 H280 Q250 300 250 252 Z" fill="#F59F00"/>
+<rect y="400" width="800" height="100" fill="#000" fill-opacity=".3"/>
+<text x="36" y="464" font-family="Nunito, Arial, sans-serif" font-size="40" font-weight="800" fill="#fff">Cheese Wrap</text>
+</svg>

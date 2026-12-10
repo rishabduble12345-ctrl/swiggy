@@ -55,6 +55,17 @@ type State = {
   memberName: string;
   hostel: string;
   setHostel: (h: string) => void;
+  campusId: string;
+  setCampus: (id: string) => void;
+  examWeek: boolean;
+  setExamWeek: (on: boolean) => void;
+  /** Suggestions the user dismissed, keyed by day and kind, so they stay dismissed for the day. */
+  dismissed: Record<string, true>;
+  dismiss: (key: string) => void;
+  /** Dietary preferences and budget the assistant may remember. Cleared by "forget me". */
+  memory: { diet: 'any' | 'veg'; budget: number | null };
+  setMemory: (m: Partial<State['memory']>) => void;
+  forgetMe: () => void;
   /** Returns false, and adds nothing, if the cart already holds another restaurant's dishes. */
   addToCart: (line: CartInput) => boolean;
   setQty: (id: string, qty: number) => void;
@@ -98,6 +109,15 @@ export const useStore = create<State>()(
       memberName: '',
       hostel: 'Hostel A',
       setHostel: (h) => set({ hostel: h }),
+      campusId: 'lakeview',
+      setCampus: (id) => set({ campusId: id, hostel: '' }),
+      examWeek: false,
+      setExamWeek: (on) => set({ examWeek: on }),
+      dismissed: {},
+      dismiss: (key) => set((s) => ({ dismissed: { ...s.dismissed, [key]: true } })),
+      memory: { diet: 'any', budget: null },
+      setMemory: (m) => set((s) => ({ memory: { ...s.memory, ...m } })),
+      forgetMe: () => set({ memory: { diet: 'any', budget: null } }),
       addToCart: (line) => {
         const others = Object.values(get().cart).some((l) => l.restaurantId && line.restaurantId && l.restaurantId !== line.restaurantId);
         if (others) return false;

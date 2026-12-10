@@ -80,7 +80,7 @@ Copy `.env.example` to `.env` for local use. Never commit real values.
 - **Payments and delivery are simulated.** The track page has controls to simulate an on-time or late delivery until live courier tracking is connected.
 - **No live data source.** The app runs fully on the bundled dataset by design. No external API or MCP server is used.
 - **Restaurants, prices, ratings and campus names are fictional.** The footer says so.
-- **Public sharing of the prototype and video needs Swiggy's approval** under the challenge rules.
+- **Public sharing of the app and video needs Swiggy's approval** under the challenge rules.
 
 ## Repository layout
 
