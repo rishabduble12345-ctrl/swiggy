@@ -43,6 +43,13 @@ export type TableBooking = {
   fee: number;         // booking fee charged after the student waiver
   createdAt: number;
 };
+export type HelpCase = {
+  id: string;            // 'HC' + 6 digits
+  issue: string;         // HelpIssueId
+  orderId: string | null;
+  text: string;
+  at: number;
+};
 export type SurveyResponse = {
   id: string;
   at: number;
@@ -83,6 +90,9 @@ type State = {
   recordPassChoice: (day: string) => void;
   /** Invite code for this device, shown on Profile. Random, not tied to the student's identity. */
   referralCode: string;
+  /** Help cases recorded on this device. Nothing is sent from this build. */
+  helpCases: HelpCase[];
+  addHelpCase: (c: Omit<HelpCase, 'id' | 'at'>) => HelpCase;
   /** Table bookings made on Dineout, newest first. Stored on this device. */
   bookings: TableBooking[];
   addBooking: (b: Omit<TableBooking, 'id' | 'createdAt'>) => TableBooking;
@@ -144,6 +154,12 @@ export const useStore = create<State>()(
       forgetMe: () => set({ memory: { diet: 'any', budget: null } }),
       passChoices: [],
       recordPassChoice: (day) => set((s) => (s.passChoices.includes(day) ? s : { passChoices: [...s.passChoices, day] })),
+      helpCases: [],
+      addHelpCase: (c) => {
+        const item: HelpCase = { ...c, id: 'HC' + String(Math.floor(100000 + Math.random() * 900000)), at: Date.now() };
+        set((s) => ({ helpCases: [item, ...s.helpCases] }));
+        return item;
+      },
       bookings: [],
       addBooking: (b) => {
         const booking: TableBooking = {

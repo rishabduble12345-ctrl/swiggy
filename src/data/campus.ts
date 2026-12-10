@@ -82,13 +82,6 @@ export const PRICE_CHECK = {
 };
 
 // Support issue types. Each resolves in one step with an automatic action.
-export const HELP_ISSUES = [
-  { id: 'late', title: 'My delivery was late', action: 'Automatic credit when the arrival window is missed.', time: 'Applied at once, no ticket needed', auto: true },
-  { id: 'wrong', title: 'Wrong or missing item', action: 'Credit for the missing item, applied to your wallet.', time: 'Usually within 1 hour', auto: true },
-  { id: 'refund', title: 'Refund not received', action: 'Refund status is shown on the order page, with the bank reference.', time: 'Banks can take 5–7 working days', auto: false },
-  { id: 'payment', title: 'Payment failed or charged twice', action: 'The duplicate charge is reversed automatically.', time: 'Within 24 hours', auto: true },
-];
-
 // Subscription and offer rules, stated before the user reaches them.
 export const RULES = {
   freeDeliveryAbove: 500,

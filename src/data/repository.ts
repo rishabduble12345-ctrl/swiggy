@@ -10,7 +10,7 @@ import { BANNERS, CAFES, CAMPUSES, CATEGORIES, OCCASIONS } from './content';
 export { BANNERS, CAFES, CAMPUSES, CATEGORIES, OCCASIONS };
 
 export * from './types';
-export { PRODUCTS, PRICE_CHECK, HELP_ISSUES, RULES } from './campus';
+export { PRODUCTS, PRICE_CHECK, RULES } from './campus';
 export const CAMPUS = CAMPUS_INFO;
 
 const COST_BY_BAND: Record<PriceBand, number> = { 1: 200, 2: 400, 3: 700 };
