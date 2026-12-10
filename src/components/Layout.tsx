@@ -30,6 +30,7 @@ const navLinks = [
   { to: '/validate', label: 'Validate' },
   { to: '/insights', label: 'Insights' },
   { to: '/dineout', label: 'Dineout' },
+  { to: '/occasions', label: 'Occasions' },
   { to: '/orders', label: 'Orders' },
   { to: '/profile', label: 'Profile' },
 ];
