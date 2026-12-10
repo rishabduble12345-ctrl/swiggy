@@ -15,6 +15,9 @@ export default function Profile() {
   const campusId = useStore((s) => s.campusId);
   const setCampus = useStore((s) => s.setCampus);
   const campus = getCampus(campusId) ?? CAMPUSES[0];
+  const memory = useStore((s) => s.memory);
+  const setMemory = useStore((s) => s.setMemory);
+  const forgetMe = useStore((s) => s.forgetMe);
   const delivered = orders.filter((o) => o.arrivedAt !== null).length;
   const tier = orders.length >= 10 ? 'Gold' : orders.length >= 4 ? 'Silver' : 'Bronze';
 
@@ -53,6 +56,50 @@ export default function Profile() {
           </label>
           <p className="text-sm text-ink-muted">Delivering to <b className="text-ink">{campus.deliveryPoint}</b>, {campus.name}. Restaurants on Discover are the ones that deliver here.</p>
           {groupId && <Button variant="outline" onClick={() => setGroup(null, null)}>Leave current group order</Button>}
+        </Card>
+        <Card className="space-y-5 p-5 lg:col-span-2" aria-labelledby="prefs-title">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 id="prefs-title" className="font-extrabold">Preferences</h2>
+              <p className="mt-1 text-sm text-ink-muted">Used to suggest dishes and restaurants. Stored only on this device.</p>
+            </div>
+            <Button variant="ghost" onClick={() => { forgetMe(); setMemberName(''); setHostel(''); }}>Forget me</Button>
+          </div>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-bold">Diet</legend>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Diet">
+              {([['any', 'Any food'], ['veg', 'Vegetarian only']] as const).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={memory.diet === id}
+                  onClick={() => setMemory({ diet: id })}
+                  className={`min-h-[44px] rounded-full border px-4 text-sm font-bold ${memory.diet === id ? 'border-brand bg-brand-soft text-brand-dark' : 'border-black/10 bg-white hover:border-brand'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-bold">Budget per person</legend>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Budget per person">
+              {([[null, 'No limit'], [200, 'Up to ₹200'], [300, 'Up to ₹300'], [500, 'Up to ₹500']] as const).map(([value, label]) => (
+                <button
+                  key={label}
+                  type="button"
+                  role="radio"
+                  aria-checked={memory.budget === value}
+                  onClick={() => setMemory({ budget: value })}
+                  className={`min-h-[44px] rounded-full border px-4 text-sm font-bold ${memory.budget === value ? 'border-brand bg-brand-soft text-brand-dark' : 'border-black/10 bg-white hover:border-brand'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <p className="text-xs text-ink-muted">"Forget me" clears these preferences, your name and your hostel on this device. Order history and wallet are kept.</p>
         </Card>
         <Card className="p-5">
           <h2 className="font-extrabold">Order history</h2>
