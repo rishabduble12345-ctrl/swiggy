@@ -1,24 +1,21 @@
-# Campus Go: TODO
+# Swiggy Campus: TODO
 
-Status: prototype live on Render; callback route in place; waiting on Swiggy MCP access.
+Status (2026-12-10): full app rebuilt. Runs locally and passes unit tests and a browser flow test. Waiting on Swiggy access for live data.
 
 ## Waiting on Swiggy
 - [ ] Builder Club application submitted with callback `https://swiggy-campus-go.onrender.com/auth/callback`
-- [ ] Swiggy approval and credentials (client ID, client secret, token URL)
-- [ ] Set `SWIGGY_CLIENT_ID`, `SWIGGY_CLIENT_SECRET`, `SWIGGY_TOKEN_URL` in Render
+- [ ] Swiggy approval and credentials (client ID, client secret, token URL, MCP URL)
+- [ ] Set `SWIGGY_CLIENT_ID`, `SWIGGY_CLIENT_SECRET`, `SWIGGY_TOKEN_URL`, `SWIGGY_MCP_URL` in Render
+- [ ] Map the real MCP tool names in `server/mcp.ts` (`TOOL_MAP`) after reading the server's tool list
 
-## Backend (after access)
-- [ ] Store the token per session after the callback (Step 8)
-- [ ] "Connect Swiggy" button and sign-in redirect
-- [ ] Read-only MCP tools first: restaurants, menus, Instamart products
-- [ ] Cart and order tools, then Dine Out booking
+## Before submitting
+- [ ] Set the Render service build command to `npm ci && npm run build`, start to `npm start`, health check to `/health`
+- [ ] Set `AI_API_KEY` if the model-backed assistant should run
+- [ ] Check every route on phone and desktop on the live URL
+- [ ] Confirm with the organisers before publicly sharing the prototype or video (consent rule)
 
-## Frontend
-- [ ] Replace sample restaurants, products and bookings with live data
-- [ ] Own color palette (not Swiggy's exact palette or look)
-- [ ] Real food photos: licensed images (Wikimedia Commons with credit) or user-supplied photos
-- [ ] Group order: shared cart, split bill, one delivery point
-- [ ] Better chat assistant (tied to MCP tools)
-
-## Checks before sharing
-- [ ] Confirm with organizers before publicly sharing the prototype or video (consent rule)
+## After access
+- [ ] Replace sample restaurants and menus with live MCP data
+- [ ] Real food photos: licensed images (with credit) or supplied photos
+- [ ] Group orders in a database instead of memory
+- [ ] Record the 3-minute walkthrough from `docs/walkthrough-script.md`

@@ -1,0 +1,30 @@
+# Render Blueprint: one web service serving the built app and the /api routes.
+# Set the secret values in the Render dashboard (sync: false keeps them out of the repo).
+services:
+  - type: web
+    name: swiggy-campus-go
+    runtime: node
+    plan: free
+    region: oregon
+    branch: campus-go-demo
+    autoDeploy: true
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: AI_MODEL
+        value: claude-sonnet-5-5
+      - key: REDIRECT_URI
+        sync: false
+      - key: SWIGGY_CLIENT_ID
+        sync: false
+      - key: SWIGGY_CLIENT_SECRET
+        sync: false
+      - key: SWIGGY_TOKEN_URL
+        sync: false
+      - key: SWIGGY_MCP_URL
+        sync: false
+      - key: AI_API_KEY
+        sync: false

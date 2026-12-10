@@ -68,3 +68,38 @@ Not present: `src/`, `/server` folder, React/Vite/Tailwind, routing library, sta
 3. **The `frontend-design` skill** named in the spec is not in this session's skill list. I'll apply the design requirements directly.
 4. **The AI key** (`AI_API_KEY`) does not exist yet. The rule-based planner runs without it, per the spec.
 5. **The MCP URL and credentials** are not available. The adapter can be built with fallback only; it cannot be tested against Swiggy until access is granted.
+
+---
+
+# Rebuild (2026-12-10)
+
+## What changed
+- Front end: single HTML file replaced by a Vite + React + TypeScript app in `src/`, with 13 real routes.
+- Server: `server.js` replaced by `server/index.ts` (Express). Keeps `/health` and `/auth/callback`.
+- Build: `npm run build` produces `dist/`, which the server serves.
+- Tests: Vitest unit tests for discount, arrival window, auto-credit, ranking, pilot projections, cut-off formatting.
+- Deployment: `render.yaml` added. Existing Render service must match it (build `npm ci && npm run build`, start `npm start`, health check `/health`).
+- Swiggy MCP: adapter in `server/mcp.ts`. No tool names are mapped yet, so every call uses the campus dataset.
+
+## Removed
+- `index.html` (single-file demo, ~27 KB). Still in git history at commit `0b4e945`.
+- `server.js` (old callback-only server). Replaced by `server/index.ts`, which keeps the same callback behaviour.
+- The old `package.json` with no dependencies. Replaced with the project's dependency list.
+
+## Kept
+- Git history, the `campus-go-demo` branch, the Render service, `TODO.md` (updated), `.gitignore`.
+- Callback logic from the previous `server.js`.
+- Sample restaurant, menu and dine-out data (renamed and expanded in `src/data/campus.ts`).
+
+## Not done in this pass (and why)
+- `frontend-design` skill: not in this session's skill list. The design follows the spec directly (warm off-white, orange accent, Indian digit grouping, mobile-first).
+- Food photographs: Wikimedia Commons was rate-limited. Emoji tiles are still used.
+- Live Swiggy data, Swiggy login, Swiggy payment: need access from Swiggy.
+- Model-backed assistant: needs `AI_API_KEY`. The rule-based planner runs without it.
+- Shared group state across server restarts: needs a database.
+
+## Known limits
+- Groups are in memory and expire after 24 hours.
+- Cart, orders, wallet and survey are per browser (localStorage).
+- Payment and delivery outcomes are simulated.
+- Restaurants, prices, ratings and campus names are fictional and labelled illustrative.
