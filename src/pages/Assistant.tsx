@@ -56,7 +56,13 @@ export default function Assistant() {
   const confirm = (p: Proposal) => {
     if (p.type === 'add_to_cart') {
       const item = findItem(p.payload.dishId);
-      if (item) for (let i = 0; i < p.payload.qty; i++) addToCart(p.payload.dishId, item.name, item.price, item.restaurantId);
+      if (item) {
+        let ok = true;
+        for (let i = 0; i < p.payload.qty; i++) {
+          ok = addToCart({ id: p.payload.dishId, dishId: p.payload.dishId, name: item.name, price: item.price, restaurantId: item.restaurantId }) && ok;
+        }
+        if (!ok) setMsgs((m) => [...m, { from: 'bot', text: 'Your cart already has dishes from another restaurant. Clear it on the cart page first.' }]);
+      }
     } else if (p.type === 'file_credit') {
       fileCredit(p.payload.orderId, p.payload.amount);
     } else if (p.type === 'navigate') {

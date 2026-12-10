@@ -4,6 +4,7 @@ import Home from './pages/Home';
 import Discover from './pages/Discover';
 import Restaurant from './pages/Restaurant';
 import Group from './pages/Group';
+import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
 import Track from './pages/Track';
 import Help from './pages/Help';
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="/restaurant/:id" element={<Restaurant />} />
         <Route path="/group/:id" element={<Group />} />
         <Route path="/group" element={<Group />} />
+        <Route path="/cart" element={<Cart />} />
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/track/:orderId" element={<Track />} />
         <Route path="/track" element={<Track />} />

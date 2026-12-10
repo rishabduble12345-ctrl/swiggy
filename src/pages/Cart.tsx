@@ -1,0 +1,164 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { getRestaurant, RULES } from '../data/repository';
+import { useStore } from '../store';
+import { COUPONS, evaluateCoupon, freeDeliveryNote, summarise, TIP_OPTIONS } from '../lib/cart';
+import { inr } from '../lib/logic';
+import { Button, Card, Pill, SectionTitle } from '../components/ui';
+
+export default function Cart() {
+  const cart = useStore((s) => s.cart);
+  const coupon = useStore((s) => s.coupon);
+  const tip = useStore((s) => s.tip);
+  const cutlery = useStore((s) => s.cutlery);
+  const instructions = useStore((s) => s.instructions);
+  const setQty = useStore((s) => s.setQty);
+  const applyCoupon = useStore((s) => s.applyCoupon);
+  const setTip = useStore((s) => s.setTip);
+  const setCutlery = useStore((s) => s.setCutlery);
+  const setInstructions = useStore((s) => s.setInstructions);
+  const clearCart = useStore((s) => s.clearCart);
+  const [code, setCode] = useState('');
+  const [error, setError] = useState('');
+
+  const lines = Object.values(cart);
+  const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
+  const couponResult = evaluateCoupon(coupon, subtotal);
+  const summary = summarise(subtotal, { coupon: couponResult, tip });
+  const restaurantId = lines.find((l) => l.restaurantId)?.restaurantId;
+  const restaurant = restaurantId ? getRestaurant(restaurantId) : undefined;
+
+  if (lines.length === 0) {
+    return (
+      <Card className="mx-auto max-w-md p-8 text-center">
+        <h1 className="text-xl font-black">Your cart is empty</h1>
+        <p className="mt-2 text-ink-muted">Add dishes from a restaurant. A cart holds one restaurant at a time.</p>
+        <Link to="/discover" className="mt-4 inline-block"><Button>Browse restaurants</Button></Link>
+      </Card>
+    );
+  }
+
+  const apply = () => {
+    const c = code.trim().toUpperCase();
+    if (!c) return;
+    const result = evaluateCoupon(c, subtotal);
+    if (result && !result.ok) { setError(result.reason); return; }
+    applyCoupon(c);
+    setCode('');
+    setError('');
+  };
+
+  const afterDiscounts = Math.max(0, subtotal - summary.couponDiscount);
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="space-y-6">
+        <div>
+          <SectionTitle title="Your cart" page sub="A cart holds one restaurant at a time." />
+          {restaurant && (
+            <p className="-mt-2 text-sm">From <Link className="font-bold text-brand-dark" to={`/restaurant/${restaurant.id}`}>{restaurant.name}</Link></p>
+          )}
+        </div>
+
+        <Card className="divide-y divide-black/5">
+          {lines.map((l) => (
+            <div key={l.id} className="flex flex-wrap items-center gap-3 p-4">
+              <div className="min-w-0 flex-1">
+                <p className="font-bold">{l.name}</p>
+                {l.optionText && <p className="text-sm text-ink-muted">{l.optionText}</p>}
+                <p className="text-sm tabular-nums text-ink-muted">{inr(l.price)} each</p>
+              </div>
+              <div className="flex items-center rounded-xl border-2 border-brand" role="group" aria-label={`Quantity of ${l.name}`}>
+                <button type="button" className="h-11 w-11 font-black text-brand-dark" onClick={() => setQty(l.id, l.qty - 1)} aria-label={`Remove one ${l.name}`}>−</button>
+                <span className="w-8 text-center font-extrabold tabular-nums" aria-live="polite">{l.qty}</span>
+                <button type="button" className="h-11 w-11 font-black text-brand-dark" onClick={() => setQty(l.id, l.qty + 1)} aria-label={`Add one ${l.name}`}>+</button>
+              </div>
+              <p className="w-20 text-right font-bold tabular-nums">{inr(l.price * l.qty)}</p>
+              <button type="button" onClick={() => setQty(l.id, 0)} className="min-h-[44px] text-sm font-bold text-late underline">Remove</button>
+            </div>
+          ))}
+        </Card>
+
+        <Card className="space-y-3 p-5">
+          <h2 className="font-extrabold">Campus codes</h2>
+          <div className="flex flex-wrap gap-2">
+            <label className="min-w-[180px] flex-1">
+              <span className="sr-only">Campus code</span>
+              <input
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } }}
+                placeholder="Enter a code"
+                autoCapitalize="characters"
+                className="min-h-[44px] w-full rounded-xl border border-black/10 px-3 text-base uppercase outline-none focus:border-brand"
+              />
+            </label>
+            <Button variant="outline" onClick={apply}>Apply</Button>
+          </div>
+          {error && <p className="text-sm font-bold text-late" role="alert">{error}</p>}
+          {coupon && couponResult?.ok && (
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+              <Pill tone="ok">{couponResult.coupon.code} applied</Pill>
+              <span className="text-ink-muted">{couponResult.coupon.label}</span>
+              <button type="button" onClick={() => applyCoupon(null)} className="font-bold text-brand-dark underline">Remove</button>
+            </p>
+          )}
+          {coupon && couponResult && !couponResult.ok && (
+            <p className="text-sm text-ink-muted">{couponResult.reason} The code is not applied.</p>
+          )}
+          <p className="text-xs text-ink-muted">Try: {COUPONS.map((c) => c.code).join(', ')}. One code at a time.</p>
+        </Card>
+
+        <Card className="space-y-4 p-5">
+          <div>
+            <p className="mb-2 font-extrabold">Tip for the delivery partner</p>
+            <div className="flex flex-wrap gap-2">
+              {TIP_OPTIONS.map((t) => (
+                <button key={t} type="button" aria-pressed={tip === t} onClick={() => setTip(t)} className={`min-h-[44px] rounded-full border px-4 text-sm font-bold ${tip === t ? 'border-brand bg-brand-soft text-brand-dark' : 'border-black/10 bg-white'}`}>
+                  {t === 0 ? 'No tip' : inr(t)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="flex min-h-[44px] items-center gap-3 font-bold">
+            <input type="checkbox" checked={cutlery} onChange={(e) => setCutlery(e.target.checked)} className="h-5 w-5 accent-brand" />
+            Add cutlery
+          </label>
+          <label className="block">
+            <span className="mb-1 block font-extrabold">Delivery instructions <span className="font-normal text-ink-muted">({instructions.length}/140)</span></span>
+            <textarea
+              value={instructions}
+              onChange={(e) => setInstructions(e.target.value)}
+              maxLength={140}
+              rows={2}
+              placeholder="Gate, hostel floor, or a landmark"
+              className="w-full rounded-xl border border-black/10 p-3 text-base outline-none focus:border-brand"
+            />
+          </label>
+        </Card>
+      </div>
+
+      <aside className="space-y-4 lg:sticky lg:top-28 lg:h-fit">
+        <Card className="space-y-2 p-5">
+          <h2 className="font-extrabold">Savings and total</h2>
+          <div className="flex justify-between text-sm"><span>Items total</span><span className="tabular-nums">{inr(subtotal)}</span></div>
+          {summary.couponDiscount > 0 && (
+            <div className="flex justify-between text-sm text-ok"><span>{couponResult?.ok && couponResult.coupon.code}</span><span className="tabular-nums">−{inr(summary.couponDiscount)}</span></div>
+          )}
+          <div className="flex justify-between text-sm">
+            <span>Delivery fee</span>
+            <span className="tabular-nums">{summary.deliveryFee === 0 ? 'Free' : inr(summary.deliveryFee)}</span>
+          </div>
+          <p className="text-xs text-ink-muted">{freeDeliveryNote(afterDiscounts)} Free delivery from {inr(RULES.freeDeliveryAbove)}.</p>
+          {summary.tip > 0 && <div className="flex justify-between text-sm"><span>Tip</span><span className="tabular-nums">{inr(summary.tip)}</span></div>}
+          <div className="mt-2 flex justify-between border-t border-black/10 pt-3 text-lg font-black"><span>To pay</span><span className="tabular-nums">{inr(summary.total)}</span></div>
+          <p className="pt-2 text-xs text-ink-muted">Want a group discount? Start a group order from the Group page. Group discounts and campus codes do not stack.</p>
+        </Card>
+        <Card className="space-y-3 p-5">
+          <Link to="/checkout"><Button className="w-full">Continue to checkout</Button></Link>
+          <Button variant="ghost" className="w-full" onClick={() => clearCart()}>Empty cart</Button>
+        </Card>
+      </aside>
+    </div>
+  );
+}

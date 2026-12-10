@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { DISHES, RESTAURANTS, RULES } from '../data/repository';
-import { useStore, cartTotal, findItem } from '../store';
+import { useStore } from '../store';
 import { useGroup } from '../lib/useGroup';
-import { amountToFreeDelivery, arrivalWindow, deliveryFee, groupDiscount, groupDiscountRate, inr } from '../lib/logic';
+import { arrivalWindow, groupDiscount, groupDiscountRate, inr } from '../lib/logic';
+import { evaluateCoupon, summarise } from '../lib/cart';
 import { Button, Card, Pill, SectionTitle } from '../components/ui';
 
 const clock = (ms: number) => new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
@@ -11,6 +12,10 @@ const clock = (ms: number) => new Date(ms).toLocaleTimeString('en-IN', { hour: '
 export default function Checkout() {
   const navigate = useNavigate();
   const cart = useStore((s) => s.cart);
+  const coupon = useStore((s) => s.coupon);
+  const tip = useStore((s) => s.tip);
+  const cutlery = useStore((s) => s.cutlery);
+  const instructions = useStore((s) => s.instructions);
   const groupId = useStore((s) => s.groupId);
   const memberId = useStore((s) => s.memberId);
   const placeOrder = useStore((s) => s.placeOrder);
@@ -33,17 +38,19 @@ export default function Checkout() {
     lines = Object.entries(agg).map(([d, q]) => ({ name: DISHES.find((x) => x.id === d)?.name ?? d, qty: q, price: DISHES.find((x) => x.id === d)?.price ?? 0 }));
   } else {
     const cartLines = Object.values(cart);
-    lines = cartLines.map((l) => ({ name: l.name, qty: l.qty, price: l.price }));
+    lines = cartLines.map((l) => ({ name: l.optionText ? `${l.name} (${l.optionText})` : l.name, qty: l.qty, price: l.price }));
     restaurantId = cartLines.find((l) => l.restaurantId)?.restaurantId;
   }
   const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
-  const discount = useGroupOrder ? groupDiscount(subtotal, members) : 0;
-  const fee = deliveryFee(subtotal - discount);
-  const total = subtotal - discount + fee;
+
+  // A group order uses the group discount. A solo cart can use a campus code and a tip.
+  const groupDisc = useGroupOrder ? groupDiscount(subtotal, members) : 0;
+  const couponResult = useGroupOrder ? null : evaluateCoupon(coupon, subtotal);
+  const sum = summarise(subtotal, { coupon: couponResult, groupDiscount: groupDisc, tip: useGroupOrder ? 0 : tip });
   const restaurant = RESTAURANTS.find((r) => r.id === restaurantId);
   const eta = restaurant?.etaMinutes ?? 30;
   const window = arrivalWindow(now, eta, RULES.windowMinutes);
-  const toFree = amountToFreeDelivery(subtotal - discount);
+  const notes = [useGroupOrder ? '' : instructions.trim(), !useGroupOrder && cutlery ? 'Cutlery requested.' : ''].filter(Boolean).join(' ');
 
   if (lines.length === 0) {
     return (
@@ -60,11 +67,14 @@ export default function Checkout() {
     const id = placeOrder({
       etaMinutes: eta,
       windowMinutes: RULES.windowMinutes,
-      total,
-      discount,
-      deliveryFee: fee,
+      total: sum.total,
+      discount: sum.couponDiscount + sum.groupDiscount,
+      deliveryFee: sum.deliveryFee,
       restaurantName: restaurant?.name ?? 'Campus order',
       items: lines,
+      tip: sum.tip,
+      couponCode: couponResult?.ok ? couponResult.coupon.code : null,
+      notes,
     });
     navigate(`/track/${id}`);
   };
@@ -89,18 +99,29 @@ export default function Checkout() {
           {useGroupOrder ? (
             <div className="flex justify-between text-sm">
               <span>Group discount ({Math.round(groupDiscountRate(members) * 100)}% for {members} {members === 1 ? 'person' : 'people'}, capped at {inr(150)})</span>
-              <span className="tabular-nums text-ok">−{inr(discount)}</span>
+              <span className="tabular-nums text-ok">−{inr(groupDisc)}</span>
             </div>
           ) : (
             <p className="text-sm text-ink-muted">No group discount on your own cart. <Link to="/group" className="font-bold text-brand-dark">Start a group order</Link> to unlock 5% for two people, or 10% for three to four.</p>
           )}
+          {sum.couponDiscount > 0 && (
+            <div className="flex justify-between text-sm">
+              <span>Campus code {couponResult?.ok && <Pill tone="ok">{couponResult.coupon.code}</Pill>}</span>
+              <span className="tabular-nums text-ok">−{inr(sum.couponDiscount)}</span>
+            </div>
+          )}
+          {!useGroupOrder && coupon && couponResult && !couponResult.ok && (
+            <p className="text-sm text-ink-muted">{couponResult.reason} It is not applied.</p>
+          )}
           <div className="flex justify-between text-sm">
             <span>Delivery fee</span>
-            <span className="tabular-nums">{fee === 0 ? 'Free' : inr(fee)}</span>
+            <span className="tabular-nums">{sum.deliveryFee === 0 ? 'Free' : inr(sum.deliveryFee)}</span>
           </div>
-          <p className="text-xs text-ink-muted">Delivery is free on orders of {inr(RULES.freeDeliveryAbove)} or more. {toFree > 0 ? `You are ${inr(toFree)} away.` : 'You have unlocked free delivery.'}</p>
-          <div className="mt-2 flex justify-between border-t border-black/10 pt-3 text-lg font-black"><span>To pay</span><span className="tabular-nums">{inr(total)}</span></div>
-          {useGroupOrder && <p className="text-xs text-ink-muted">Split across members: about {inr(Math.round(total / members))} each, before rounding.</p>}
+          <p className="text-xs text-ink-muted">Delivery is free on orders of {inr(RULES.freeDeliveryAbove)} or more, after discounts.</p>
+          {sum.tip > 0 && <div className="flex justify-between text-sm"><span>Tip</span><span className="tabular-nums">{inr(sum.tip)}</span></div>}
+          <div className="mt-2 flex justify-between border-t border-black/10 pt-3 text-lg font-black"><span>To pay</span><span className="tabular-nums">{inr(sum.total)}</span></div>
+          {useGroupOrder && <p className="text-xs text-ink-muted">Split across members: about {inr(Math.round(sum.total / members))} each, before rounding.</p>}
+          {notes && <p className="text-xs text-ink-muted">Notes for the rider: {notes}</p>}
         </Card>
       </div>
 
@@ -111,9 +132,10 @@ export default function Checkout() {
           <p className="text-sm text-ink-muted">Arrives in this window, or a {inr(RULES.lateCreditAmount)} credit is added to your wallet automatically. No ticket needed.</p>
         </Card>
         <Card className="space-y-3 p-5">
-          <p className="text-sm text-ink-muted">Pay {inr(total)} to place this order. Payment is simulated in this build, so no money is taken.</p>
-          <Button className="w-full" onClick={place} disabled={busy}>{busy ? 'Placing…' : `Place order · ${inr(total)}`}</Button>
+          <p className="text-sm text-ink-muted">Pay {inr(sum.total)} to place this order. Payment is simulated in this build, so no money is taken.</p>
+          <Button className="w-full" onClick={place} disabled={busy}>{busy ? 'Placing…' : `Place order · ${inr(sum.total)}`}</Button>
           {!useGroupOrder && <Button variant="ghost" className="w-full" onClick={() => clearCart()}>Clear cart</Button>}
+          {!useGroupOrder && <Link to="/cart" className="block text-center text-sm font-bold text-brand-dark">Edit cart</Link>}
         </Card>
       </aside>
     </div>

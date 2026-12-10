@@ -2,7 +2,16 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { RESTAURANTS, DISHES, PRODUCTS } from './data/repository';
 
-export type CartLine = { id: string; name: string; price: number; qty: number; restaurantId?: string };
+export type CartLine = {
+  id: string;            // line key: dish id, plus a suffix when size or add-ons differ
+  dishId: string;
+  name: string;
+  price: number;         // unit price including size and add-ons
+  qty: number;
+  restaurantId?: string;
+  optionText?: string;   // e.g. "Large · Extra portion"
+};
+export type CartInput = Omit<CartLine, 'qty'>;
 export type Order = {
   id: string;
   placedAt: number;
@@ -16,6 +25,9 @@ export type Order = {
   arrivedAt: number | null;
   credited: number;
   creditFiled: boolean;
+  tip?: number;
+  couponCode?: string | null;
+  notes?: string;
 };
 export type SurveyResponse = {
   id: string;
@@ -29,6 +41,10 @@ export type SurveyResponse = {
 
 type State = {
   cart: Record<string, CartLine>;
+  coupon: string | null;
+  tip: number;
+  cutlery: boolean;
+  instructions: string;
   orders: Order[];
   wallet: number;
   survey: SurveyResponse[];
@@ -37,9 +53,14 @@ type State = {
   memberName: string;
   hostel: string;
   setHostel: (h: string) => void;
-  addToCart: (id: string, name: string, price: number, restaurantId?: string) => void;
+  /** Returns false, and adds nothing, if the cart already holds another restaurant's dishes. */
+  addToCart: (line: CartInput) => boolean;
   setQty: (id: string, qty: number) => void;
   clearCart: () => void;
+  applyCoupon: (code: string | null) => void;
+  setTip: (amount: number) => void;
+  setCutlery: (on: boolean) => void;
+  setInstructions: (text: string) => void;
   placeOrder: (o: Omit<Order, 'id' | 'placedAt' | 'arrivedAt' | 'credited' | 'creditFiled'>) => string;
   setArrival: (orderId: string, arrivedAt: number | null) => void;
   fileCredit: (orderId: string, amount: number) => void;
@@ -62,6 +83,10 @@ export const useStore = create<State>()(
   persist(
     (set, get) => ({
       cart: {},
+      coupon: null,
+      tip: 0,
+      cutlery: false,
+      instructions: '',
       orders: [],
       wallet: 0,
       survey: [],
@@ -70,11 +95,15 @@ export const useStore = create<State>()(
       memberName: '',
       hostel: 'Hostel A',
       setHostel: (h) => set({ hostel: h }),
-      addToCart: (id, name, price, restaurantId) =>
+      addToCart: (line) => {
+        const others = Object.values(get().cart).some((l) => l.restaurantId && line.restaurantId && l.restaurantId !== line.restaurantId);
+        if (others) return false;
         set((s) => {
-          const cur = s.cart[id];
-          return { cart: { ...s.cart, [id]: { id, name, price, restaurantId, qty: (cur?.qty ?? 0) + 1 } } };
-        }),
+          const cur = s.cart[line.id];
+          return { cart: { ...s.cart, [line.id]: { ...line, qty: (cur?.qty ?? 0) + 1 } } };
+        });
+        return true;
+      },
       setQty: (id, qty) =>
         set((s) => {
           const next = { ...s.cart };
@@ -82,12 +111,20 @@ export const useStore = create<State>()(
           else if (next[id]) next[id] = { ...next[id], qty };
           return { cart: next };
         }),
-      clearCart: () => set({ cart: {} }),
+      clearCart: () => set({ cart: {}, coupon: null }),
+      applyCoupon: (code) => set({ coupon: code }),
+      setTip: (amount) => set({ tip: amount }),
+      setCutlery: (on) => set({ cutlery: on }),
+      setInstructions: (text) => set({ instructions: text.slice(0, 140) }),
       placeOrder: (o) => {
         const id = 'CG' + Math.floor(100000 + Math.random() * 899999);
         set((s) => ({
           orders: [{ ...o, id, placedAt: Date.now(), arrivedAt: null, credited: 0, creditFiled: false }, ...s.orders],
           cart: {},
+          coupon: null,
+          tip: 0,
+          cutlery: false,
+          instructions: '',
         }));
         return id;
       },

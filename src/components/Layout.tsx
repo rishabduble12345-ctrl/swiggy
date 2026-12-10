@@ -46,7 +46,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <Wordmark />
           <span className="hidden text-sm text-ink-muted md:inline">Delivering to <b className="text-ink">Campus Gate 2</b></span>
           <div className="ml-auto flex items-center gap-2">
-            <Link to="/checkout" className="relative inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand px-4 font-bold text-white hover:bg-brand-dark" aria-label={`Cart, ${count} items`}>
+            <Link to="/cart" className="relative inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand px-4 font-bold text-white hover:bg-brand-dark" aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`}>
               Cart
               <span className="rounded-full bg-white px-2 text-xs font-extrabold text-brand-dark tabular-nums">{count}</span>
             </Link>
