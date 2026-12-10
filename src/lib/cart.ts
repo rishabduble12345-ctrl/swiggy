@@ -84,13 +84,13 @@ export type Summary = {
 };
 
 /** The one place the order total is worked out: items, discounts, delivery fee, tip. */
-export function summarise(subtotal: number, opts: { coupon?: CouponResult | null; groupDiscount?: number; tip?: number } = {}): Summary {
+export function summarise(subtotal: number, opts: { coupon?: CouponResult | null; groupDiscount?: number; tip?: number; passFreeDelivery?: boolean } = {}): Summary {
   const couponDiscount = opts.coupon?.ok ? opts.coupon.discount : 0;
   const waived = opts.coupon?.ok ? opts.coupon.deliveryWaived : false;
   const groupDiscount = opts.groupDiscount ?? 0;
   const tip = opts.tip ?? 0;
   const afterDiscounts = Math.max(0, subtotal - couponDiscount - groupDiscount);
-  const fee = waived ? 0 : deliveryFee(afterDiscounts);
+  const fee = waived || opts.passFreeDelivery ? 0 : deliveryFee(afterDiscounts);
   return { subtotal, couponDiscount, groupDiscount, deliveryFee: fee, tip, total: afterDiscounts + fee + tip };
 }
 

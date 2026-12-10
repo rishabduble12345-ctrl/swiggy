@@ -17,6 +17,7 @@ import Assistant from './pages/Assistant';
 import Profile from './pages/Profile';
 import Dineout from './pages/Dineout';
 import Occasions from './pages/Occasions';
+import CampusPass from './pages/CampusPass';
 import NotFound from './pages/NotFound';
 
 export default function App() {
@@ -41,6 +42,7 @@ export default function App() {
         <Route path="/assistant" element={<Assistant />} />
         <Route path="/dineout" element={<Dineout />} />
         <Route path="/occasions" element={<Occasions />} />
+        <Route path="/campus-pass" element={<CampusPass />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

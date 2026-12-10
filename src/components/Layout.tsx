@@ -31,6 +31,7 @@ const navLinks = [
   { to: '/insights', label: 'Insights' },
   { to: '/dineout', label: 'Dineout' },
   { to: '/occasions', label: 'Occasions' },
+  { to: '/campus-pass', label: 'Campus Pass' },
   { to: '/orders', label: 'Orders' },
   { to: '/profile', label: 'Profile' },
 ];

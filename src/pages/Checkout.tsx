@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { DISHES, RESTAURANTS, RULES } from '../data/repository';
 import { useStore } from '../store';
+import { PILOT_CAMPUS_IDS } from '../lib/pass';
 import { useGroup } from '../lib/useGroup';
 import { arrivalWindow, groupDiscount, groupDiscountRate, inr } from '../lib/logic';
 import { evaluateCoupon, summarise } from '../lib/cart';
@@ -46,7 +47,9 @@ export default function Checkout() {
   // A group order uses the group discount. A solo cart can use a campus code and a tip.
   const groupDisc = useGroupOrder ? groupDiscount(subtotal, members) : 0;
   const couponResult = useGroupOrder ? null : evaluateCoupon(coupon, subtotal);
-  const sum = summarise(subtotal, { coupon: couponResult, groupDiscount: groupDisc, tip: useGroupOrder ? 0 : tip });
+  const campusId = useStore((s) => s.campusId);
+  const pilotFree = PILOT_CAMPUS_IDS.includes(campusId);
+  const sum = summarise(subtotal, { coupon: couponResult, groupDiscount: groupDisc, tip: useGroupOrder ? 0 : tip, passFreeDelivery: pilotFree });
   const restaurant = RESTAURANTS.find((r) => r.id === restaurantId);
   const eta = restaurant?.etaMinutes ?? 30;
   const window = arrivalWindow(now, eta, RULES.windowMinutes);

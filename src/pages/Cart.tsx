@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getRestaurant, RULES } from '../data/repository';
 import { useStore } from '../store';
+import { PILOT_CAMPUS_IDS } from '../lib/pass';
 import { COUPONS, evaluateCoupon, freeDeliveryNote, summarise, TIP_OPTIONS } from '../lib/cart';
 import { inr } from '../lib/logic';
 import { Button, Card, Pill, SectionTitle } from '../components/ui';
@@ -24,7 +25,9 @@ export default function Cart() {
   const lines = Object.values(cart);
   const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
   const couponResult = evaluateCoupon(coupon, subtotal);
-  const summary = summarise(subtotal, { coupon: couponResult, tip });
+  const campusId = useStore((s) => s.campusId);
+  const pilotFree = PILOT_CAMPUS_IDS.includes(campusId);
+  const summary = summarise(subtotal, { coupon: couponResult, tip, passFreeDelivery: pilotFree });
   const restaurantId = lines.find((l) => l.restaurantId)?.restaurantId;
   const restaurant = restaurantId ? getRestaurant(restaurantId) : undefined;
 
@@ -149,7 +152,7 @@ export default function Cart() {
             <span>Delivery fee</span>
             <span className="tabular-nums">{summary.deliveryFee === 0 ? 'Free' : inr(summary.deliveryFee)}</span>
           </div>
-          <p className="text-xs text-ink-muted">{freeDeliveryNote(afterDiscounts)} Free delivery from {inr(RULES.freeDeliveryAbove)}.</p>
+          <p className="text-xs text-ink-muted">{pilotFree ? 'Free delivery with Campus Pass on pilot campuses.' : `${freeDeliveryNote(afterDiscounts)} Free delivery from ${inr(RULES.freeDeliveryAbove)}.`}</p>
           {summary.tip > 0 && <div className="flex justify-between text-sm"><span>Tip</span><span className="tabular-nums">{inr(summary.tip)}</span></div>}
           <div className="mt-2 flex justify-between border-t border-black/10 pt-3 text-lg font-black"><span>To pay</span><span className="tabular-nums">{inr(summary.total)}</span></div>
           <p className="pt-2 text-xs text-ink-muted">Want a group discount? Start a group order from the Group page. Group discounts and campus codes do not stack.</p>
