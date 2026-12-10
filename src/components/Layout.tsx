@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useStore, cartCount } from '../store';
+import { AssistantWidget } from './AssistantWidget';
 
 export function Wordmark() {
   return (
@@ -85,6 +86,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           ))}
         </div>
       </nav>
+      <AssistantWidget />
     </div>
   );
 }
