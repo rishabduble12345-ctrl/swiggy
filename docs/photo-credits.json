@@ -103,5 +103,47 @@
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
     "source": "https://commons.wikimedia.org/wiki/File:Tasty_hakka_noodles_image.jpg"
+  },
+  "roll": {
+    "title": "Chicken-kathi-roll-recipe.jpg",
+    "author": "Vivekpat30",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Chicken-kathi-roll-recipe.jpg"
+  },
+  "sandwich": {
+    "title": "Club-sandwich.jpg",
+    "author": "Memm",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Club-sandwich.jpg"
+  },
+  "cake": {
+    "title": "Piece of chocolate cake on a white plate decorated with chocolate sauce.jpg",
+    "author": "Daria YakovlevaMinor edits made by Subsidiary account",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Piece_of_chocolate_cake_on_a_white_plate_decorated_with_chocolate_sauce.jpg"
+  },
+  "salad": {
+    "title": "Salad Bowl MET DP258642.jpg",
+    "author": "Unknown",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Salad_Bowl_MET_DP258642.jpg"
+  },
+  "thali": {
+    "title": "Gujarati Thali - Ahmedabad.jpg",
+    "author": "Nittu Gogoi",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Gujarati_Thali_-_Ahmedabad.jpg"
+  },
+  "pasta": {
+    "title": "Chicken fettuccine alfredo.JPG",
+    "author": "Dllu",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Chicken_fettuccine_alfredo.JPG"
   }
 }
