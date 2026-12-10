@@ -69,7 +69,6 @@ export default function Restaurant() {
       return;
     }
     addToCart(lineFor(d, c));
-    setNotice(`Added ${d.name}.`);
     toast(`Added ${d.name} to your cart`);
   };
 
@@ -87,7 +86,7 @@ export default function Restaurant() {
       for (let i = 0; i < it.qty; i++) if (addToCart(lineFor(d, DEFAULT_CHOICE))) added++;
     }
     toast(`Added ${added} item${added === 1 ? '' : 's'} from your last order`);
-    setNotice(`Added ${added} item${added === 1 ? '' : 's'} from your last order.${missing.length ? ` No longer on the menu: ${missing.join(', ')}.` : ''}`);
+    if (missing.length) setNotice(`No longer on the menu: ${missing.join(', ')}.`);
   };
 
   const q = query.trim().toLowerCase();
