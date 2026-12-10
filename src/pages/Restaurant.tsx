@@ -7,6 +7,7 @@ import { DEFAULT_CHOICE, describeChoice, lineKey, optionsFor, priceFor, type Cho
 import { FoodImage } from '../components/FoodImage';
 import { imageUrl } from '../data/images';
 import { Button, Card, Pill } from '../components/ui';
+import { useToast } from '../components/Toast';
 
 type Tab = 'all' | 'bestseller' | 'veg' | 'nonveg';
 const TABS: { id: Tab; label: string }[] = [
@@ -22,6 +23,7 @@ export default function Restaurant() {
   const cart = useStore((s) => s.cart);
   const orders = useStore((s) => s.orders);
   const addToCart = useStore((s) => s.addToCart);
+  const toast = useToast();
   const clearCart = useStore((s) => s.clearCart);
   const favourites = useStore((s) => s.favourites);
   const toggleFavourite = useStore((s) => s.toggleFavourite);
@@ -68,6 +70,7 @@ export default function Restaurant() {
     }
     addToCart(lineFor(d, c));
     setNotice(`Added ${d.name}.`);
+    toast(`Added ${d.name} to your cart`);
   };
 
   const repeatLast = () => {
@@ -83,6 +86,7 @@ export default function Restaurant() {
       if (!d) { missing.push(it.name); continue; }
       for (let i = 0; i < it.qty; i++) if (addToCart(lineFor(d, DEFAULT_CHOICE))) added++;
     }
+    toast(`Added ${added} item${added === 1 ? '' : 's'} from your last order`);
     setNotice(`Added ${added} item${added === 1 ? '' : 's'} from your last order.${missing.length ? ` No longer on the menu: ${missing.join(', ')}.` : ''}`);
   };
 

@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 import { useGroup, type GroupView } from '../lib/useGroup';
 import { formatClock, groupDiscount, groupDiscountRate, inr, nextGroupTier, savingsProgress } from '../lib/logic';
 import { Button, Card, Pill, Progress, SectionTitle } from '../components/ui';
+import { GroupSkeleton } from '../components/Skeleton';
 
 function fmtTime(ms: number) {
   return new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
@@ -108,7 +109,7 @@ function GroupDetail({ id }: { id: string }) {
   const [err, setErr] = useState<string | null>(null);
 
   if (!group) {
-    return error ? <Card className="p-8 text-center"><p>{error}</p><Link className="mt-3 inline-block font-bold text-brand-dark" to="/group">Start a new group</Link></Card> : <p className="text-ink-muted">Loading group…</p>;
+    return error ? <Card className="p-8 text-center"><p>{error}</p><Link className="mt-3 inline-block font-bold text-brand-dark" to="/group">Start a new group</Link></Card> : <GroupSkeleton />;
   }
 
   const restaurant = RESTAURANTS.find((r) => r.id === group.restaurantId);

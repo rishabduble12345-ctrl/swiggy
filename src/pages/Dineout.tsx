@@ -9,6 +9,7 @@ import { BOOKING_FEE, MAX_GUESTS, availableSlots, bookableDates, bookingFee, val
 import { dayKey } from '../lib/pass';
 import { FoodImage } from '../components/FoodImage';
 import { Button, Card, Pill, SectionTitle } from '../components/ui';
+import { useToast } from '../components/Toast';
 
 /** Dineout is for students, so the booking-fee waiver applies to every booking in this build. */
 const IS_STUDENT = true;
@@ -29,6 +30,7 @@ function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; c
 
 function BookingPanel({ cafe, now }: { cafe: Cafe; now: Date }) {
   const addBooking = useStore((s) => s.addBooking);
+  const toast = useToast();
   const dates = bookableDates(now);
   const [dateKey, setDateKey] = useState(dates[0].key);
   const slots = availableSlots(cafe, dateKey, now);
@@ -44,6 +46,7 @@ function BookingPanel({ cafe, now }: { cafe: Cafe; now: Date }) {
     const check = validateBooking({ cafe, dateKey, time: chosen, guests, deal }, now);
     if (!check.ok) { setError(check.reason); setDone(null); return; }
     const b = addBooking({ cafeId: cafe.id, cafeName: cafe.name, dateKey, time: chosen, guests, deal, fee });
+    toast(`Table booked at ${cafe.name}, ${chosen}`);
     setError('');
     setDone(`Booked ${cafe.name} for ${guests} at ${chosen}. Reference ${b.id}. See it in Orders.`);
     setTime(null);

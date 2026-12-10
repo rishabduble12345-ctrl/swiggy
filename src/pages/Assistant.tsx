@@ -10,6 +10,7 @@ import { applyProposal, type ApplyDeps, type ApplyResult } from '../lib/agent/ap
 import { detectLang, type Lang } from '../lib/agent/i18n';
 import type { AgentContext, AgentResponse, Proposal, TraceStep } from '../lib/agent/types';
 import { Button, Card, Pill, SectionTitle } from '../components/ui';
+import { useToast } from '../components/Toast';
 
 type Entry =
   | { id: number; role: 'user'; text: string }
@@ -22,6 +23,7 @@ const SpeechRecognitionCtor = (): (new () => any) | null => {
 
 export default function Assistant() {
   const navigate = useNavigate();
+  const toast = useToast();
   const store = useStore();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [text, setText] = useState('');
@@ -135,6 +137,7 @@ export default function Assistant() {
     setEntries((list) => list.map((en) => (en.id === entryId && en.role === 'assistant'
       ? { ...en, proposalState: { ...en.proposalState, [index]: { status: 'done', message: result.message } } }
       : en)));
+    toast(result.message, result.ok ? 'ok' : 'error');
     return result;
   };
 
