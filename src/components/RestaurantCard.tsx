@@ -9,7 +9,7 @@ import { DealChips } from './JugaadPanel';
 
 export default function RestaurantCard({ r, showWhy = true, deal, pinned = false }: { r: Restaurant; showWhy?: boolean; deal?: Deal; pinned?: boolean }) {
   return (
-    <Link to={`/restaurant/${r.id}`} className={`group block overflow-hidden rounded-2xl border bg-white ${pinned ? 'border-brand ring-2 ring-brand/30' : 'border-black/5'} shadow-card transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-brand`}>
+    <Link to={`/restaurant/${r.id}`} className={`group block overflow-hidden rounded-2xl border bg-white ${pinned ? 'border-brand ring-2 ring-brand/30' : 'border-black/5'} shadow-card lift focus-visible:outline-brand`}>
       <FoodImage src={imageUrl('restaurants', r.id)} alt={r.name} colors={r.colors} className="h-32" />
       <div className="space-y-1.5 p-4">
         <div className="flex items-start justify-between gap-2">

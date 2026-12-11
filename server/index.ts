@@ -11,6 +11,7 @@ import { modelFromEnv } from './agent/model';
 import * as support from './support';
 import * as saath from './saath';
 import * as duels from './duels';
+import * as picks from './picks';
 import { parseDataUrl, readFoodPhoto, MAX_IMAGE_CHARS } from './vision';
 import { randomBytes } from 'node:crypto';
 
@@ -193,6 +194,17 @@ app.post('/api/saath/signals', (req, res) => {
   saathWindow.push(now);
   try { res.status(201).json(saath.createSignal(req.body ?? {})); } catch (e) { res.status(400).json({ error: (e as Error).message }); }
 });
+// ---- Rare Take (daily question) ----
+let pickWindow: number[] = [];
+app.get('/api/picks/today', (req, res) => res.json({ result: picks.peek(req.query.device) }));
+app.post('/api/picks/vote', (req, res) => {
+  const now = Date.now();
+  pickWindow = pickWindow.filter((t) => now - t < 60_000);
+  if (pickWindow.length >= 600) return res.status(429).json({ error: 'Voting is very busy. Try again in a minute.' });
+  pickWindow.push(now);
+  try { res.json({ result: picks.vote(req.body?.device, req.body?.option) }); } catch (e) { fail(res, e); }
+});
+
 // ---- Head-to-head challenges ----
 let duelWindow: number[] = [];
 const duelToken = (req: express.Request) => req.header('x-duel-token');

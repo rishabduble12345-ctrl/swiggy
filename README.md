@@ -128,12 +128,24 @@ Kitchens that want to sell to students apply at `/kitchen`. Applications are hel
 ### Database (optional)
 Set `DATABASE_URL` to a Postgres connection string and kitchen applications (and the apply rate limit) are stored there; tables are created on first use. Without it the app keeps them in memory. The connection stays on the server.
 
-## Shabaash (goals and rewards)
+## Aura (goals, games and rewards)
 
-`/shabaash` (name set in `src/lib/brand.ts`) lets a student pledge a goal (a run, an exam score, winning a contest, study hours, a daily habit or their own), pick a stretch level (Chill ₹30, Solid ₹60, Beast ₹100 off) and a deadline within 30 days. After it has been locked for 30 minutes they close it with the number they reached and a proof photo. A win unlocks a personal `SHAB-XXXXX` coupon that shows up in the cart and is used up by the order. Up to 3 goals run at once and up to 2 rewards are paid a week. Goals also show under the **Shabaash** tab inside the assistant. Rules live in `src/lib/goals.ts` with tests.
+`/aura` (name set in `src/lib/brand.ts`; the old `/shabaash` link redirects) lets a student pledge a goal (a run, an exam score, winning a contest, study hours, a daily habit or their own), pick a stretch level (Chill ₹30, Solid ₹60, Beast ₹100 off) and a deadline within 30 days. After it has been locked for 30 minutes they close it with the number they reached and a proof photo. A win unlocks a personal `AURA-XXXXX` coupon that shows up in the cart and is used up by the order. Up to 3 goals run at once and up to 2 rewards are paid a week. Goals also show under the **Aura** tab inside the assistant. Rules live in `src/lib/goals.ts` with tests.
 
 Goals, proof photos (shrunk to small JPEGs) and rewards are stored in the browser only, and rewards are trust-based: nothing checks a proof photo.
 
 ### Head-to-head challenges
 
-The **Head-to-head** tab on `/shabaash` lets two students challenge each other on a run, exam score, study hours or daily habit. One creates a challenge and shares a 6-character code or invite link; the other accepts. Each sees only the other's made-up nickname. Both submit a number, and the other player's number stays hidden until you have submitted yours. The higher number wins. The loser can confirm ("GG") or dispute within 60 minutes; a dispute cancels the prize, a tie has no winner, and a challenge that ends with a missing result has no winner. The winner claims a Shabaash reward coupon (counted in the 2-a-week limit). Challenges live in server memory (`server/duels.ts`, 30-day cap, rate limited) and a restart clears them; results are self-reported.
+The **Head-to-head** tab on `/aura` lets two students challenge each other on a run, exam score, study hours or daily habit. One creates a challenge and shares a 6-character code or invite link; the other accepts. Each sees only the other's made-up nickname. Both submit a number, and the other player's number stays hidden until you have submitted yours. The higher number wins. The loser can confirm ("GG") or dispute within 60 minutes; a dispute cancels the prize, a tie has no winner, and a challenge that ends with a missing result has no winner. The winner claims an Aura reward coupon (counted in the 2-a-week limit). Challenges live in server memory (`server/duels.ts`, 30-day cap, rate limited) and a restart clears them; results are self-reported.
+
+### Aura points, daily games, Green Flag and Explorer
+
+Aura points are the currency. They are earned and spent on `/aura` and kept on the device (`auraLog` in the store, rules in `src/lib/aura.ts`). Playing a game on consecutive days builds a daily streak that boosts each award by up to 50%. Points can be redeemed for coupons (300, 700 or 1500 Aura for ₹30, ₹60 or ₹100 off); self-reported rewards share the 2-a-week limit.
+
+- **Daily games** (`src/lib/games.ts`): *Foodle* (a daily food word, 6 tries, any 5 letters accepted), *Mix & Match* (sort 16 foods into 4 groups, 4 lives) and *Rare Take* (one daily question; the rarer your answer, the more Aura, 25 to 125). Everyone gets the same puzzle on the same India-time day. Rare Take votes are counted on the server (`server/picks.ts`, in memory, one vote per device per day); shares start from an opening estimate and move as real votes arrive.
+- **Green Flag** (`src/lib/greenflag.ts`): a daily check-in of 4 habits; 3 of 4 is a healthy day. Pick a 3, 5 or 7 day streak goal; finishing it pays Aura and a reward. An order from a Healthy or Salads restaurant ticks the first habit automatically. Habits are self-reported.
+- **Explorer** (`src/lib/explorer.ts`): Restaurant Explorer and Dineout Explorer passports counted from real orders and table bookings on the device. Milestones at 3, 6 and 10 places pay Aura and a reward. There are 12 Dineout cafés, so 10 is reachable.
+
+### Look and feel
+
+The orange palette is unchanged. The header is frosted glass with a sliding highlight, the home page has a dark hero with drifting glows and a tile grid for the extra features, cards lift on hover and tiles have a pointer spotlight. Motion respects the reduced-motion setting. Feature names live in `src/lib/brand.ts` (`GOALS_NAME`, `TIFFIN_NAME`, `MAP_NAME`).

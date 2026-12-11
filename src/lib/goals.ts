@@ -1,4 +1,4 @@
-// Shabaash: a student pledges a goal, proves it later and earns a food reward. Pure rules; dates are India time.
+// Aura: a student pledges a goal, proves it later and earns a food reward. Pure rules; dates are India time.
 import type { Coupon } from './cart';
 import { addDays, todayIST } from './tiffin';
 
@@ -71,9 +71,9 @@ export const rewardsInLastWeek = (goals: Goal[], now = Date.now()) => goals.filt
 export function makeReward(goalId: string, tier: Tier): Reward {
   const t = tierInfo(tier);
   const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let h = hash(`shabaash:${goalId}`), code = '';
+  let h = hash(`aura:${goalId}`), code = '';
   for (let i = 0; i < 5; i++) { code += letters[h % letters.length]; h = Math.floor(h / letters.length) || hash(code + i); }
-  return { code: `SHAB-${code}`, value: t.value, minOrder: t.minOrder, usedOn: null };
+  return { code: `AURA-${code}`, value: t.value, minOrder: t.minOrder, usedOn: null };
 }
 
 /** Closes a goal. A win needs the target met and a proof photo; the reward is limited per week so it stays fair. */
@@ -88,10 +88,10 @@ export function closeGoal(g: Goal, achieved: number, hasProof: boolean, allGoals
   if (rewardsInLastWeek(allGoals, now) >= MAX_REWARDS_PER_WEEK) {
     return { ok: true, won: true, reward: null, message: `Win logged! You have already earned ${MAX_REWARDS_PER_WEEK} rewards this week, so the next coupon opens up in a few days.` };
   }
-  return { ok: true, won: true, reward: makeReward(g.id, g.tier), message: 'Shabaash! You did it.' };
+  return { ok: true, won: true, reward: makeReward(g.id, g.tier), message: 'Aura +100. You did it.' };
 }
 
-export const rewardCoupon = (r: Reward): Coupon => ({ code: r.code, label: `₹${r.value} off orders of ₹${r.minOrder}+ (your Shabaash reward)`, minSubtotal: r.minOrder, kind: 'flat', value: r.value, cap: r.value });
+export const rewardCoupon = (r: Reward): Coupon => ({ code: r.code, label: `₹${r.value} off orders of ₹${r.minOrder}+ (your Aura reward)`, minSubtotal: r.minOrder, kind: 'flat', value: r.value, cap: r.value });
 
 export const openRewards = (goals: Goal[]): Reward[] => goals.flatMap((g) => (g.reward && !g.reward.usedOn ? [g.reward] : []));
 
@@ -111,7 +111,7 @@ export function stats(goals: Goal[], now = Date.now()): Stats {
   };
 }
 
-const WIN = ['Absolute scenes. Shabaash!', 'Told you. Main character energy.', 'That is a W. Go eat something good.', 'Topper behaviour. We are cheering for you.', 'Pledged it, did it. Legend.'];
+const WIN = ['Absolute scenes. Aura maxxed.', 'Told you. Main character energy.', 'That is a W. Go eat something good.', 'Topper behaviour. We are cheering for you.', 'Pledged it, did it. Legend.'];
 const MISS = ['Missed this one. Set the next one.', 'Plot twist: you try again. We are still here.', 'Not today. Tomorrow has another goal.'];
 export const cheerLine = (g: Goal, won: boolean) => { const list = won ? WIN : MISS; return list[hash(g.id) % list.length]; };
 

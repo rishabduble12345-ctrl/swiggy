@@ -4,6 +4,15 @@ import { persist } from 'zustand/middleware';
 import { RESTAURANTS, DISHES, PRODUCTS } from './data/repository';
 import { makeReferralCode } from './lib/pass';
 import type { Goal } from './lib/goals';
+import { dayStreak, withBoost, type AuraEntry } from './lib/aura';
+import type { FlagDay, FlagGoal } from './lib/greenflag';
+
+export type GameDay = {
+  foodle?: { guesses: string[]; done: boolean; solved: boolean };
+  mix?: { found: number[]; mistakes: number; done: boolean };
+  take?: { choice: number; points: number; shares: number[]; votes: number; done: true };
+};
+export type GameKey = keyof GameDay;
 
 export type CartLine = {
   id: string;            // line key: dish id, plus a suffix when size or add-ons differ
@@ -100,7 +109,7 @@ type State = {
   toggleTiffinSkip: (id: string, date: string) => void;
   pauseTiffin: (id: string, until: string | null) => void;
   cancelTiffin: (id: string) => void;
-  /** Shabaash goals: pledged, proved and rewarded. Proof photos stay in this browser. */
+  /** Aura goals: pledged, proved and rewarded. Proof photos stay in this browser. */
   goals: Goal[];
   addGoal: (g: Goal) => void;
   updateGoal: (id: string, patch: Partial<Goal>) => void;
@@ -109,6 +118,18 @@ type State = {
   duels: { code: string; token: string }[];
   addDuel: (d: { code: string; token: string }) => void;
   removeDuel: (code: string) => void;
+  /** Aura points ledger (earned and spent), daily game progress and healthy-eating days. Stored on this device. */
+  auraLog: AuraEntry[];
+  addAura: (pts: number, why: string) => void;
+  gameDays: string[];
+  games: Record<string, GameDay>;
+  saveGame: <K extends GameKey>(day: string, game: K, state: NonNullable<GameDay[K]>) => void;
+  finishGame: <K extends GameKey>(day: string, game: K, state: NonNullable<GameDay[K]>, basePts: number, why: string) => number;
+  flagDays: Record<string, FlagDay>;
+  flagGoal: FlagGoal | null;
+  setFlagDay: (day: string, d: FlagDay) => void;
+  setFlagGoal: (g: FlagGoal | null) => void;
+  deviceId: string;
   examWeek: boolean;
   setExamWeek: (on: boolean) => void;
   /** Suggestions the user dismissed, keyed by day and kind, so they stay dismissed for the day. */
@@ -187,6 +208,25 @@ export const useStore = create<State>()(
       setMySaath: (v) => set({ mySaath: v }),
       tiffinSubs: [],
       goals: [],
+      auraLog: [],
+      addAura: (pts, why) => set((st) => ({ auraLog: [{ id: Math.random().toString(36).slice(2, 9), at: Date.now(), pts, why }, ...(st.auraLog ?? [])].slice(0, 300) })),
+      gameDays: [],
+      games: {},
+      saveGame: (day, game, state) => set((st) => ({ games: { ...(st.games ?? {}), [day]: { ...(st.games?.[day] ?? {}), [game]: state } } })),
+      finishGame: (day, game, state, basePts, why) => {
+        const st = get();
+        if ((st.games?.[day] as Record<string, { done?: boolean }> | undefined)?.[game]?.done) return 0;
+        const days = [...new Set([...(st.gameDays ?? []), day])];
+        const pts = withBoost(basePts, dayStreak(days, day));
+        const keep = Object.fromEntries(Object.entries({ ...(st.games ?? {}), [day]: { ...(st.games?.[day] ?? {}), [game]: state } }).sort().slice(-14));
+        set({ games: keep, gameDays: days.sort().slice(-60), auraLog: [{ id: Math.random().toString(36).slice(2, 9), at: Date.now(), pts, why }, ...(st.auraLog ?? [])].slice(0, 300) });
+        return pts;
+      },
+      flagDays: {},
+      flagGoal: null,
+      setFlagDay: (day, d) => set((st) => ({ flagDays: Object.fromEntries(Object.entries({ ...(st.flagDays ?? {}), [day]: d }).sort().slice(-60)) })),
+      setFlagGoal: (g) => set({ flagGoal: g }),
+      deviceId: Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12),
       duels: [],
       addDuel: (d) => set((st) => ({ duels: [d, ...(st.duels ?? []).filter((x) => x.code !== d.code)].slice(0, 20) })),
       removeDuel: (code) => set((st) => ({ duels: (st.duels ?? []).filter((x) => x.code !== code) })),

@@ -4,5 +4,9 @@ export const ASSISTANT_TAGLINE = 'Your campus food bestie';
 /** The feature that lets neighbours on one campus club their orders. */
 export const SAATH_NAME = 'Saath Mein';
 /** The goals feature: students pledge a goal, prove it, and earn a reward. Change the name here. */
-export const GOALS_NAME = 'Shabaash';
-export const GOALS_TAGLINE = 'Bet on yourself. We cheer.';
+export const GOALS_NAME = 'Aura';
+export const GOALS_TAGLINE = 'Farm your aura. Eat the rewards.';
+/** Names of the extra features. Change them here and the menus, headings and tiles follow. */
+export const TIFFIN_NAME = 'Dabba Club';
+export const MAP_NAME = 'Bhookh Radar';
+export const GAMES_NAME = 'Daily Drops';

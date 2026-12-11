@@ -1,9 +1,10 @@
+import { MAP_NAME } from '../lib/brand';
 import { Link } from 'react-router-dom';
 
 const ACTIONS = [
   { to: '/support', icon: '🎧', label: 'Talk to a person', hint: 'Real customer team' },
   { to: '/snap', icon: '📸', label: 'Snap & Eat', hint: 'Find food from a photo' },
-  { to: '/map', icon: '🗺️', label: 'Food map', hint: 'What is hot near you' },
+  { to: '/map', icon: '🗺️', label: MAP_NAME, hint: 'What is hot near you' },
 ];
 
 /** Things Zing can hand you to, shown inside the assistant so nothing crowds the top bar. */

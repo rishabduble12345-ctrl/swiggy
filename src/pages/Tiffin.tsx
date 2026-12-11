@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useStore, type TiffinSub } from '../store';
+import { TIFFIN_NAME } from '../lib/brand';
 import { MEAL_EMOJI, MEAL_LABEL, findPlan, kitchensFor, type MealType } from '../data/tiffin';
 import { getCampus } from '../data/repository';
 import { MONTHLY_DISCOUNT_PCT, SKIP_NOTICE_HOURS, addDays, skipCredit, slotLabel, todayIST, upcoming } from '../lib/tiffin';
@@ -81,7 +82,7 @@ export default function Tiffin() {
 
   return (
     <div className="space-y-6">
-      <SectionTitle page title="🍱 Tiffin plans" sub={`Monthly meals from small kitchens near ${campus?.name ?? 'campus'}, delivered to your hostel in the time slot you pick. Plans save ${MONTHLY_DISCOUNT_PCT}% over daily prices.`} />
+      <SectionTitle page title={`🍱 ${TIFFIN_NAME}`} sub={`Monthly meals from small kitchens near ${campus?.name ?? 'campus'}, delivered to your hostel in the time slot you pick. Plans save ${MONTHLY_DISCOUNT_PCT}% over daily prices.`} />
       <div role="tablist" aria-label="Tiffin" className="flex flex-wrap gap-2">{tabBtn('find', 'Find a plan')}{tabBtn('mine', `My plans${active.length ? ` (${active.length})` : ''}`)}
         <Link to="/kitchen" className="ml-auto inline-flex min-h-[44px] items-center rounded-full border border-brand px-4 text-sm font-extrabold text-brand-dark hover:bg-brand-soft">Run a kitchen? Sell to students →</Link></div>
 
@@ -103,7 +104,7 @@ export default function Tiffin() {
                 const plans = k.plans.filter((p) => (meal === 'any' || p.meal === meal) && (!vegOnly || p.veg));
                 const from = Math.min(...plans.map((p) => p.pricePerMeal));
                 return (
-                  <Link key={k.id} to={`/tiffin/${k.id}`} className="group overflow-hidden rounded-2xl border border-black/5 bg-white shadow-card transition hover:-translate-y-0.5 hover:shadow-lg">
+                  <Link key={k.id} to={`/tiffin/${k.id}`} className="group overflow-hidden rounded-2xl border border-black/5 bg-white shadow-card lift">
                     <div className="flex items-center gap-3 p-4 text-white" style={{ background: `linear-gradient(120deg, ${k.colors[0]}, ${k.colors[1]})` }}>
                       <span className="text-4xl" aria-hidden="true">{k.emoji}</span>
                       <div className="min-w-0"><h2 className="truncate text-lg font-black">{k.name}</h2><p className="truncate text-sm text-white/90">{k.tagline}</p></div>

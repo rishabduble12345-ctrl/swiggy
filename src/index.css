@@ -34,3 +34,38 @@ h1, h2, h3 { font-family: Nunito, "Nunito Sans", system-ui, sans-serif; text-wra
 
 @keyframes saath-in { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
 .saath-in { animation: saath-in 0.35s ease-out both; }
+
+/* ---- Look and feel: warm glow background, glass header, lift on hover, spotlight tiles ---- */
+html { scroll-behavior: smooth; }
+body {
+  background:
+    radial-gradient(900px 480px at 8% -8%, rgba(252, 128, 25, 0.14), transparent 62%),
+    radial-gradient(760px 420px at 100% 4%, rgba(255, 193, 7, 0.12), transparent 58%),
+    radial-gradient(700px 500px at 50% 105%, rgba(252, 128, 25, 0.07), transparent 60%),
+    #FBF8F4;
+  background-attachment: fixed;
+}
+::selection { background: rgba(252, 128, 25, 0.28); }
+.glass { background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(16px) saturate(1.5); -webkit-backdrop-filter: blur(16px) saturate(1.5); }
+.lift { transition: transform 0.25s cubic-bezier(.2,.8,.2,1), box-shadow 0.25s ease, border-color 0.25s ease; }
+.lift:hover { transform: translateY(-4px); box-shadow: 0 18px 38px rgba(252, 128, 25, 0.18), 0 3px 8px rgba(28, 28, 28, 0.06); border-color: rgba(252, 128, 25, 0.35); }
+.btn-primary { background-image: linear-gradient(135deg, #FF9A3D 0%, #FC8019 45%, #EE6A0C 100%); box-shadow: 0 6px 16px rgba(252, 128, 25, 0.32), inset 0 1px 0 rgba(255,255,255,.35); }
+.btn-primary:hover:not(:disabled) { box-shadow: 0 10px 24px rgba(252, 128, 25, 0.42), inset 0 1px 0 rgba(255,255,255,.4); transform: translateY(-1px); }
+.grad-text { background: linear-gradient(100deg, #FFB067 0%, #FC8019 40%, #FFD166 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Spotlight that follows the pointer (set --mx / --my from script). */
+.spot { position: relative; isolation: isolate; }
+.spot::before { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: -1; opacity: 0; transition: opacity 0.25s;
+  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.34), transparent 62%); }
+.spot:hover::before { opacity: 1; }
+
+/* Hero: slow drifting glow blobs and floating emoji. */
+@keyframes drift-a { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(40px,24px,0) scale(1.12); } }
+@keyframes drift-b { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(-36px,-20px,0) scale(1.08); } }
+@keyframes floaty { 0%,100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-14px) rotate(calc(var(--r, 0deg) + 6deg)); } }
+@keyframes shimmer { from { background-position: 0 0; } to { background-position: 200% 0; } }
+.blob-a { animation: drift-a 14s ease-in-out infinite; }
+.blob-b { animation: drift-b 17s ease-in-out infinite; }
+.floaty { animation: floaty 6s ease-in-out infinite; }
+.shimmer-text { background-image: linear-gradient(100deg, #fff 0%, #FFD9B0 30%, #fff 55%, #FFD9B0 80%, #fff 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 6s linear infinite; }
+.dot-grid { background-image: radial-gradient(rgba(255,255,255,0.14) 1px, transparent 1px); background-size: 22px 22px; }

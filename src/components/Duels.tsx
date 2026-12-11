@@ -52,10 +52,10 @@ function DuelCard({ code, token, view, reload }: { code: string; token: string; 
     const id = `D${d.code}`;
     const g: Goal = { id, kind: d.kind, title: `Duel: ${d.title}`, target: 0, tier: d.tier, createdAt: Date.now() - 3600_000, deadline: d.deadline, status: 'won', achieved: d.me.result ?? 0, proof: null, completedAt: Date.now(), reward: capped ? null : makeReward(id, d.tier), note: capped ? `You already earned ${MAX_REWARDS_PER_WEEK} rewards this week.` : '' };
     addGoal(g);
-    toast(capped ? 'Win logged. Reward limit for this week reached.' : `Shabaash! ₹${d.rewardValue} reward unlocked.`, 'ok');
+    toast(capped ? 'Win logged. Reward limit for this week reached.' : `Aura +${d.rewardValue}! Your ₹${d.rewardValue} reward is unlocked.`, 'ok');
   };
   const pill = { open: ['Waiting for opponent', 'neutral'], live: ['Live', 'brand'], ended: ['Result in', 'ok'], disputed: ['Disputed', 'late'], expired: ['Expired', 'late'], cancelled: ['Cancelled', 'neutral'] }[d.status] as [string, 'neutral' | 'brand' | 'ok' | 'late'];
-  const link = `${window.location.origin}/shabaash?tab=duels&join=${d.code}`;
+  const link = `${window.location.origin}/aura?tab=duels&join=${d.code}`;
   return (
     <li className="space-y-3 rounded-2xl border border-black/5 bg-white p-4 shadow-card">
       <div className="flex items-start gap-3">

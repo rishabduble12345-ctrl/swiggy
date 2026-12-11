@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ASSISTANT_NAME, GOALS_NAME } from '../lib/brand';
+import { ASSISTANT_NAME, GOALS_NAME, MAP_NAME, TIFFIN_NAME } from '../lib/brand';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useStore, cartCount } from '../store';
@@ -48,13 +48,13 @@ const mainLinks = [
   { to: '/discover', label: 'Discover' },
   { to: '/group', label: 'Group order' },
   { to: '/snap', label: '📸 Snap & Eat' },
-  { to: '/map', label: '🗺️ Food map' },
-  { to: '/shabaash', label: `🏆 ${GOALS_NAME}` },
-  { to: '/tiffin', label: '🍱 Tiffin plans' },
-  { to: '/wrapped', label: '✨ Swaad Wrap' },
+  { to: '/map', label: `🗺️ ${MAP_NAME}` },
+  { to: '/aura', label: `🏆 ${GOALS_NAME}` },
+  { to: '/tiffin', label: `🍱 ${TIFFIN_NAME}` },
   { to: '/orders', label: 'Orders' },
 ];
 const moreLinks = [
+  { to: '/wrapped', label: '✨ Swaad Wrap' },
   { to: '/help', label: 'Help' },
   { to: '/price-check', label: 'Price check' },
   { to: '/dineout', label: 'Dineout' },
@@ -67,7 +67,21 @@ const moreLinks = [
 ];
 
 const linkCls = ({ isActive }: { isActive: boolean }) =>
-  `whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-bold ${isActive ? 'bg-brand-soft text-brand-dark' : 'text-ink-muted hover:bg-black/5 hover:text-ink'}`;
+  `relative whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-bold transition-colors ${isActive ? 'text-brand-dark' : 'text-ink-muted hover:bg-black/5 hover:text-ink'}`;
+
+/** A top-bar link whose highlight pill slides to the active page. */
+function TopLink({ to, label }: { to: string; label: string }) {
+  return (
+    <NavLink to={to} end={to === '/'} className={linkCls}>
+      {({ isActive }) => (
+        <>
+          {isActive && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-brand-soft shadow-[inset_0_0_0_1px_rgba(252,128,25,0.25)]" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+          <span className="relative">{label}</span>
+        </>
+      )}
+    </NavLink>
+  );
+}
 
 /** Less-used pages live under "More" so the top bar stays short. */
 function MoreMenu() {
@@ -107,12 +121,12 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh flex flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
-      <header className="sticky top-0 z-30 border-b border-black/5 bg-white/90 backdrop-blur">
+      <header className="glass sticky top-0 z-30 border-b border-black/5">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
           <Wordmark />
           <div className="ml-auto flex items-center gap-2">
             <CampusChip className="hidden sm:inline-flex" />
-            <Link to="/cart" className="relative inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand px-4 font-bold text-white hover:bg-brand-dark" aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`}>
+            <Link to="/cart" className="btn-primary relative inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 font-bold text-white transition" aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`}>
               Cart
               <span className="rounded-full bg-white px-2 text-xs font-extrabold text-brand-dark tabular-nums">{count}</span>
             </Link>
@@ -121,7 +135,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <div className="mx-auto max-w-7xl px-4 pb-2 sm:hidden"><CampusChip className="w-full" /></div>
         <nav className="mx-auto flex max-w-7xl items-center gap-1 px-4 pb-3" aria-label="Main">
           <div className="flex min-w-0 gap-1 overflow-x-auto">
-            {mainLinks.map((n) => <NavLink key={n.to} to={n.to} end={n.to === '/'} className={linkCls}>{n.label}</NavLink>)}
+            {mainLinks.map((n) => <TopLink key={n.to} to={n.to} label={n.label} />)}
           </div>
           <MoreMenu />
         </nav>

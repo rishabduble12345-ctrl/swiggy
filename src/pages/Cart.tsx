@@ -119,7 +119,7 @@ export default function Cart() {
           )}
           {personal.length > 0 && (
             <div className="space-y-1">
-              <p className="text-xs font-bold text-ink-muted">Your Shabaash rewards</p>
+              <p className="text-xs font-bold text-ink-muted">Your Aura rewards</p>
               <div className="flex flex-wrap gap-2">{personal.map((c) => (
                 <button key={c.code} type="button" onClick={() => { applyCoupon(c.code); setError(''); }} className="min-h-[40px] rounded-full border border-brand bg-brand-soft px-3 text-sm font-bold text-brand-dark">🏆 {c.code} · ₹{c.value} off</button>
               ))}</div>

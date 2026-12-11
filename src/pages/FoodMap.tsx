@@ -1,3 +1,4 @@
+import { MAP_NAME } from '../lib/brand';
 import { useMemo, useRef, useState, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../store';
@@ -240,7 +241,7 @@ export default function FoodMap() {
   );
   return (
     <div className="space-y-5">
-      <SectionTitle page title="🗺️ Food map" sub={mode === 'city' ? 'Going somewhere? See the famous places near you and what to eat there. Places and foods are a hand-picked guide on a simple schematic map.' : 'Tap anywhere around campus to see what is famous and trending. Illustrated from our sample campus data.'} />
+      <SectionTitle page title={`🗺️ ${MAP_NAME}`} sub={mode === 'city' ? 'Going somewhere? See the famous places near you and what to eat there. Places and foods are a hand-picked guide on a simple schematic map.' : 'Tap anywhere around campus to see what is famous and trending. Illustrated from our sample campus data.'} />
       <div role="tablist" aria-label="Map type" className="flex gap-2">{tab('city', '🌆 Around the city')}{tab('campus', '🎓 Around campus')}</div>
       {mode === 'city' ? <CityExplorer /> : <CampusMap />}
     </div>

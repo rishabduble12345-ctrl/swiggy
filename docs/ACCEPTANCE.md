@@ -130,7 +130,7 @@ The MCP adapter and its settings, the source badge, the emoji tiles, the old sin
 - [x] My plans: skip with 8-hour notice, pause, resume, cancel.
 - [x] `/kitchen` application form; desk lists applications on `/executive`.
 
-## Shabaash
+## Aura (goals)
 - [x] Set a goal (type, target, stretch, deadline); validation and 3-goal limit.
 - [x] Close with a number and proof photo; win needs proof; goals lock for 30 minutes.
 - [x] Reward coupon appears in the cart, applies, and is used up by an order; 2 rewards a week.
@@ -141,3 +141,10 @@ The MCP adapter and its settings, the source badge, the emoji tiles, the old sin
 - [x] Opponent's result hidden until you submit; higher number wins; ties and no-shows have no winner.
 - [x] Loser can confirm or dispute; winner claims the reward after confirmation or 60 minutes.
 - [x] Only nicknames are shared between students.
+
+## Aura games, Green Flag, Explorer
+- [x] Foodle, Mix & Match and Rare Take play once a day; progress survives a refresh; same puzzle for everyone that day.
+- [x] Rare Take pays more for rarer answers; one vote per device per day.
+- [x] Daily streak boosts Aura; Aura can be redeemed for a cart coupon.
+- [x] Green Flag: check in once a day, 3 of 4 habits is a healthy day, streak goal pays a reward, a missed day breaks it.
+- [x] Explorer: orders and Dineout bookings count unique places; milestones 3, 6 and 10 can be claimed once each.

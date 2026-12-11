@@ -1,4 +1,8 @@
-import { GOALS_NAME } from '../lib/brand';
+import { ASSISTANT_NAME, GOALS_NAME, MAP_NAME, TIFFIN_NAME } from '../lib/brand';
+import { Reveal, Spot } from '../components/fx';
+import { useAssistant } from '../components/AssistantProvider';
+import { balance, dayStreak } from '../lib/aura';
+import { todayIST } from '../lib/tiffin';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -64,6 +68,46 @@ function BannerCarousel() {
   );
 }
 
+
+function Tile({ to, onClick, emoji, title, body, tone, big = false }: { to?: string; onClick?: () => void; emoji: string; title: string; body: string; tone: string; big?: boolean }) {
+  const inner = (
+    <>
+      <span className={`${big ? 'text-6xl' : 'text-4xl'} drop-shadow`} aria-hidden="true">{emoji}</span>
+      <span className="mt-auto block">
+        <span className={`block font-black ${big ? 'text-3xl' : 'text-lg'}`}>{title}</span>
+        <span className={`mt-0.5 block text-white/90 ${big ? 'text-base' : 'text-sm'}`}>{body}</span>
+      </span>
+    </>
+  );
+  const cls = `lift flex h-full min-h-[132px] w-full flex-col gap-4 rounded-3xl p-5 text-left text-white shadow-card ${tone} ${big ? 'sm:row-span-2 sm:p-7' : ''}`;
+  return <Spot className={`rounded-3xl ${big ? 'sm:row-span-2' : ''}`}>{to ? <Link to={to} className={cls}>{inner}</Link> : <button type="button" onClick={onClick} className={cls}>{inner}</button>}</Spot>;
+}
+
+/** The extra features as a grid of tiles. */
+function Bento() {
+  const log = useStore((s) => s.auraLog ?? []);
+  const days = useStore((s) => s.gameDays ?? []);
+  const a = useAssistant();
+  const streak = dayStreak(days, todayIST());
+  return (
+    <Reveal>
+      <section aria-labelledby="bento-title">
+        <SectionTitle title="More than ordering" sub="Games, rewards and campus tools made for you." />
+        <h2 id="bento-title" className="sr-only">Features</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:auto-rows-fr">
+          <Tile big to="/aura" emoji="🏆" title={`${GOALS_NAME}`} body={`${balance(log)} Aura${streak ? ` · ${streak}-day streak 🔥` : ''}. Daily food games, healthy streaks and bets with friends.`} tone="bg-gradient-to-br from-[#FC8019] via-[#F76B1C] to-[#C2410C] sm:col-span-2" />
+          <Tile to="/snap" emoji="📸" title="Snap & Eat" body="Photo a dish, find who sells it." tone="bg-gradient-to-br from-fuchsia-500 to-purple-700" />
+          <Tile onClick={() => { a.setMode('mood'); a.setOpen(true); }} emoji="🤔" title="Kya khaun?" body={`Tell ${ASSISTANT_NAME} your mood.`} tone="bg-gradient-to-br from-sky-500 to-indigo-700" />
+          <Tile to="/map" emoji="🗺️" title={MAP_NAME} body="What is famous near you." tone="bg-gradient-to-br from-emerald-500 to-teal-700" />
+          <Tile to="/tiffin" emoji="🍱" title={TIFFIN_NAME} body="Monthly meals by time slot." tone="bg-gradient-to-br from-amber-500 to-orange-700" />
+          <Tile to="/wrapped" emoji="✨" title="Swaad Wrap" body="Your food year, story style." tone="bg-gradient-to-br from-rose-500 to-pink-700" />
+          <Tile to="/dineout" emoji="🥂" title="Dineout" body="Book a table, fill your passport." tone="bg-gradient-to-br from-slate-700 to-slate-900" />
+        </div>
+      </section>
+    </Reveal>
+  );
+}
+
 export default function Home() {
   const campusId = useStore((s) => s.campusId);
   const examWeek = useStore((s) => s.examWeek);
@@ -96,10 +140,21 @@ export default function Home() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <p className="text-sm font-bold text-ink-muted">{greeting(now.getHours())}{name ? `, ${name}` : ''}. Ordering to {campus.name}, {campus.deliveryPoint}.</p>
-        <h1 className="mt-1 text-3xl font-black leading-tight sm:text-4xl">What are we having tonight?</h1>
-      </div>
+      <section className="relative isolate overflow-hidden rounded-[2rem] bg-[#1C1C1C] p-6 text-white shadow-card sm:p-10" aria-label="Welcome">
+        <div className="blob-a pointer-events-none absolute -left-20 -top-24 h-72 w-72 rounded-full bg-brand/60 blur-3xl" aria-hidden="true" />
+        <div className="blob-b pointer-events-none absolute -bottom-28 right-10 h-80 w-80 rounded-full bg-amber-400/40 blur-3xl" aria-hidden="true" />
+        <div className="dot-grid pointer-events-none absolute inset-0 -z-10 opacity-60" aria-hidden="true" />
+        <span className="floaty pointer-events-none absolute right-[8%] top-[14%] hidden text-6xl sm:block" style={{ '--r': '-8deg' } as React.CSSProperties} aria-hidden="true">🍜</span>
+        <span className="floaty pointer-events-none absolute right-[22%] top-[52%] hidden text-5xl [animation-delay:1.2s] sm:block" style={{ '--r': '10deg' } as React.CSSProperties} aria-hidden="true">🍕</span>
+        <span className="floaty pointer-events-none absolute right-[4%] bottom-[10%] hidden text-5xl [animation-delay:2.4s] md:block" style={{ '--r': '-4deg' } as React.CSSProperties} aria-hidden="true">🥤</span>
+        <p className="text-sm font-bold text-white/80">{greeting(now.getHours())}{name ? `, ${name}` : ''}. Ordering to {campus.name}, {campus.deliveryPoint}.</p>
+        <h1 className="mt-2 max-w-2xl text-4xl font-black leading-[1.05] sm:text-6xl">What are we <span className="shimmer-text">having tonight?</span></h1>
+        <p className="mt-3 max-w-xl text-white/80">Hostel-friendly food, group savings, daily games and rewards. All in one campus app.</p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link to="/discover" className="btn-primary inline-flex min-h-[48px] items-center rounded-full px-6 font-extrabold text-white">Browse restaurants →</Link>
+          <Link to="/aura" className="inline-flex min-h-[48px] items-center rounded-full border border-white/30 bg-white/10 px-6 font-extrabold text-white backdrop-blur transition hover:bg-white/20">Play for {GOALS_NAME}</Link>
+        </div>
+      </section>
 
       <BannerCarousel />
 
@@ -116,12 +171,9 @@ export default function Home() {
         </Card>
       )}
 
-      <Link to="/shabaash" className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-gradient-to-r from-brand to-[#E8590C] p-5 text-white shadow-card">
-        <span className="min-w-0"><span className="block text-xs font-bold uppercase tracking-wide text-white/90">📣 We cheer for every goal</span><span className="block text-xl font-black">{GOALS_NAME}: bet on yourself</span><span className="block text-sm text-white/95">Pledge a run, a score or a win. Prove it and earn a reward on your next order.</span></span>
-        <span className="rounded-full bg-white px-4 py-2 text-sm font-extrabold text-brand-dark">Set a goal →</span>
-      </Link>
+      <Bento />
 
-      <section aria-labelledby="categories-title">
+      <Reveal><section aria-labelledby="categories-title">
         <SectionTitle title="Browse by craving" sub="Tap a tile to see matching restaurants." />
         <h2 id="categories-title" className="sr-only">Categories</h2>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -134,7 +186,7 @@ export default function Home() {
             </li>
           ))}
         </ul>
-      </section>
+      </section></Reveal>
 
       <section aria-labelledby="picks-title">
         <SectionTitle title="Campus Picks" sub={`Restaurants that deliver to ${campus.name}, ranked by rating and reviews.`} action={<Link className="font-bold text-brand-dark" to="/discover?picks=1">See all</Link>} />
