@@ -67,7 +67,8 @@ export function AssistantWidget() {
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <Link to="/assistant" onClick={() => a.setOpen(false)} className="rounded-lg px-2 py-2 text-xs font-bold underline hover:bg-white/10">Full page</Link>
+              <Link to="/support" onClick={() => a.setOpen(false)} aria-label="Talk to a person" className="rounded-full bg-white px-3 py-2 text-xs font-extrabold text-brand-dark hover:bg-brand-soft">🎧 <span className="hidden sm:inline">Talk to a person</span><span className="sm:hidden">Human</span></Link>
+              <Link to="/assistant" onClick={() => a.setOpen(false)} className="hidden rounded-lg px-2 py-2 text-xs font-bold underline hover:bg-white/10 sm:block">Full page</Link>
               <button type="button" onClick={() => a.setOpen(false)} aria-label="Close assistant" className="flex h-9 w-9 items-center justify-center rounded-lg text-xl font-bold hover:bg-white/10">×</button>
             </div>
           </header>

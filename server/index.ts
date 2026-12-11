@@ -7,6 +7,8 @@ import { listRestaurants, listDishes, getRestaurant } from '../src/data/reposito
 import { runAgent } from '../src/lib/agent/loop';
 import { sanitizeContext } from '../src/lib/agent/context';
 import { modelFromEnv } from './agent/model';
+import * as support from './support';
+import { randomBytes } from 'node:crypto';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -104,6 +106,58 @@ app.post('/api/assistant', async (req, res) => {
     res.status(500).json({ error: 'The assistant could not finish this request. Try again.' });
   }
 });
+
+// ---- Live support with a customer executive ----
+// Executives sign in at /executive with SUPPORT_DESK_PIN. If it is not set, a one-off PIN is made at start and logged.
+const DESK_PIN = process.env.SUPPORT_DESK_PIN || String(100000 + (randomBytes(4).readUInt32BE() % 900000));
+if (!process.env.SUPPORT_DESK_PIN) console.log(`Support desk PIN (set SUPPORT_DESK_PIN to choose your own): ${DESK_PIN}`);
+
+const fail = (res: express.Response, e: unknown, code = 400) => res.status(code).json({ error: (e as Error).message });
+const studentToken = (req: express.Request) => String(req.header('x-support-token') ?? '');
+const deskToken = (req: express.Request) => String(req.header('x-desk-token') ?? '');
+const deskName = (req: express.Request) => support.deskSession(deskToken(req)).name;
+
+app.get('/api/support/status', (_req, res) => res.json(support.status()));
+
+app.post('/api/support/threads', (req, res) => {
+  try {
+    const t = support.createThread(req.body ?? {});
+    res.status(201).json({ token: t.token, thread: support.studentView(t) });
+  } catch (e) { fail(res, e); }
+});
+app.get('/api/support/threads/:id', (req, res) => {
+  try { res.json({ thread: support.studentView(support.threadFor(req.params.id, studentToken(req))), ...support.status() }); }
+  catch (e) { fail(res, e, 404); }
+});
+app.post('/api/support/threads/:id/messages', (req, res) => {
+  try { res.json({ thread: support.studentView(support.studentSend(req.params.id, studentToken(req), req.body?.text)) }); }
+  catch (e) { fail(res, e); }
+});
+app.post('/api/support/threads/:id/end', (req, res) => {
+  try { res.json({ thread: support.studentView(support.studentEnd(req.params.id, studentToken(req), req.body?.rating)) }); }
+  catch (e) { fail(res, e); }
+});
+
+app.post('/api/support/desk/login', (req, res) => {
+  try {
+    const token = support.deskLogin(req.body?.pin, req.body?.name, DESK_PIN);
+    res.json({ token, name: support.deskSession(token).name });
+  }
+  catch (e) { fail(res, e, 401); }
+});
+app.get('/api/support/desk/threads', (req, res) => {
+  try { deskName(req); res.json({ threads: support.deskList(), ...support.status() }); } catch (e) { fail(res, e, 401); }
+});
+app.post('/api/support/desk/threads/:id/claim', (req, res) => {
+  try { const n = deskName(req); res.json({ thread: support.studentView(support.deskClaim(req.params.id, n)) }); } catch (e) { fail(res, e); }
+});
+app.post('/api/support/desk/threads/:id/reply', (req, res) => {
+  try { const n = deskName(req); res.json({ thread: support.studentView(support.deskReply(req.params.id, n, req.body?.text)) }); } catch (e) { fail(res, e); }
+});
+app.post('/api/support/desk/threads/:id/resolve', (req, res) => {
+  try { const n = deskName(req); res.json({ thread: support.studentView(support.deskResolve(req.params.id, n)) }); } catch (e) { fail(res, e); }
+});
+app.post('/api/support/desk/logout', (req, res) => { support.deskLogout(deskToken(req)); res.json({ ok: true }); });
 
 // ---- Static app and SPA fallback ----
 const dist = path.join(ROOT, 'dist');

@@ -19,6 +19,7 @@ const tabs = [
   { to: '/group', label: 'Group', icon: '👥' },
   { to: '/track', label: 'Track', icon: '🛵' },
   { to: '/assistant', label: 'Zing', icon: '✨' },
+  { to: '/support', label: 'Human', icon: '🎧' },
 ];
 
 const navLinks = [
@@ -27,6 +28,7 @@ const navLinks = [
   { to: '/group', label: 'Group order' },
   { to: '/price-check', label: 'Price check' },
   { to: '/help', label: 'Help' },
+  { to: '/support', label: '🎧 Talk to a person' },
   { to: '/pilot', label: 'Pilot' },
   { to: '/validate', label: 'Validate' },
   { to: '/insights', label: 'Insights' },
@@ -59,7 +61,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         </div>
         <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-3" aria-label="Main">
           {navLinks.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => `whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-bold ${isActive ? 'bg-brand-soft text-brand-dark' : 'text-ink-muted hover:bg-black/5 hover:text-ink'}`}>
+            <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => `whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-bold ${n.to === '/support' ? (isActive ? 'bg-brand text-white' : 'border border-brand text-brand-dark hover:bg-brand-soft') : isActive ? 'bg-brand-soft text-brand-dark' : 'text-ink-muted hover:bg-black/5 hover:text-ink'}`}>
               {n.label}
             </NavLink>
           ))}
@@ -77,7 +79,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       </footer>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-black/5 bg-white md:hidden" aria-label="Mobile">
-        <div className="grid grid-cols-5 pb-[env(safe-area-inset-bottom,0px)]">
+        <div className="grid grid-cols-6 pb-[env(safe-area-inset-bottom,0px)]">
           {tabs.map((t) => (
             <NavLink key={t.to} to={t.to} end={t.to === '/'} className={({ isActive }) => `flex min-h-[56px] flex-col items-center justify-center text-[11px] font-bold ${isActive ? 'text-brand-dark' : 'text-ink-muted'}`}>
               <span className="text-lg leading-none" aria-hidden="true">{t.icon}</span>

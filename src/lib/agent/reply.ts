@@ -99,6 +99,8 @@ export function composeToolReply(lang: Lang, tool: string, result: ToolResult): 
       return L(lang,
         `Across ${d.dishes} sample dishes our total is ${inr(d.ourTotal)}. We are cheaper than rival A on ${d.cheaperThan.A}, rival B on ${d.cheaperThan.B} and rival C on ${d.cheaperThan.C}. These are sample figures.`,
         `${d.dishes} नमूना आइटमों में हमारा कुल ${inr(d.ourTotal)} है। रिवल A से ${d.cheaperThan.A}, B से ${d.cheaperThan.B} और C से ${d.cheaperThan.C} आइटम सस्ते हैं। ये नमूना आँकड़े हैं।`);
+    case 'talk_to_person':
+      return L(lang, 'Of course. Let me connect you with the customer team, where a real person can help. Confirm below to open the chat.', 'ज़रूर। मैं आपको कस्टमर टीम से जोड़ता हूँ, जहाँ असली इंसान मदद करेगा। चैट खोलने के लिए नीचे पुष्टि करें।');
     case 'open_validation_survey':
       return L(lang, 'Ready to open the validation survey. Confirm below.', 'वैलिडेशन सर्वे खोलने के लिए नीचे पुष्टि करें।');
     case 'suggest_cook_or_order': {

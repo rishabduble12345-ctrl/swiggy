@@ -1,3 +1,4 @@
+import { DEFAULT_DEALS, type DealSettings } from './lib/deals';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { RESTAURANTS, DISHES, PRODUCTS } from './data/repository';
@@ -76,6 +77,12 @@ type State = {
   setHostel: (h: string) => void;
   campusId: string;
   setCampus: (id: string) => void;
+  /** Settings for the built-in deal ranking on Discover (see lib/deals). */
+  deals: DealSettings;
+  setDeals: (d: Partial<DealSettings>) => void;
+  /** The student's open chat with a customer executive: id plus the secret that proves it is theirs. */
+  supportChat: { id: string; token: string } | null;
+  setSupportChat: (c: { id: string; token: string } | null) => void;
   examWeek: boolean;
   setExamWeek: (on: boolean) => void;
   /** Suggestions the user dismissed, keyed by day and kind, so they stay dismissed for the day. */
@@ -144,6 +151,10 @@ export const useStore = create<State>()(
       setHostel: (h) => set({ hostel: h }),
       campusId: 'lakeview',
       setCampus: (id) => set({ campusId: id, hostel: '' }),
+      deals: DEFAULT_DEALS,
+      setDeals: (d) => set((s) => ({ deals: { ...DEFAULT_DEALS, ...s.deals, ...d } })),
+      supportChat: null,
+      setSupportChat: (c) => set({ supportChat: c }),
       examWeek: false,
       setExamWeek: (on) => set({ examWeek: on }),
       dismissed: {},

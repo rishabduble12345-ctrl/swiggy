@@ -35,14 +35,15 @@ const VALID: Record<string, { input: unknown; ctx: AgentContext }> = {
   book_table: { input: { cafeId: CAFES[0].id, dateKey: dayKey(new Date(2026, 11, 11)), time: '19:00', guests: 2 }, ctx: baseContext() },
   run_price_check: { input: {}, ctx: baseContext() },
   open_validation_survey: { input: {}, ctx: baseContext() },
+  talk_to_person: { input: {}, ctx: baseContext() },
   suggest_cook_or_order: { input: { people: 3 }, ctx: baseContext() },
   place_order: { input: {}, ctx: inCart() },
 };
 
 describe('tool registry', () => {
-  it('has the fifteen tools the assistant needs, each with a unique name and description', () => {
-    expect(TOOLS).toHaveLength(15);
-    expect(new Set(TOOLS.map((t) => t.name)).size).toBe(15);
+  it('has the sixteen tools the assistant needs, each with a unique name and description', () => {
+    expect(TOOLS).toHaveLength(16);
+    expect(new Set(TOOLS.map((t) => t.name)).size).toBe(16);
     for (const t of TOOLS) expect(t.description.length).toBeGreaterThan(10);
   });
   it('has a valid sample for every tool', () => {

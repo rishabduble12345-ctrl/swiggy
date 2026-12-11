@@ -1,7 +1,7 @@
 // Pure browse logic for /discover: filters, sort, windowed paging and URL state.
 import type { Dish, Restaurant } from '../data/types';
 
-export type SortId = 'top' | 'price' | 'fastest' | 'popular';
+export type SortId = 'top' | 'price' | 'priceDesc' | 'fastest' | 'popular' | 'deal';
 export type CostFilter = 'any' | 'under300' | '300to600' | 'over600';
 export type DeliveryLimit = 0 | 20 | 30 | 40; // 0 = any time
 export type Filters = {
@@ -21,8 +21,10 @@ export const DEFAULT_FILTERS: Filters = {
 export const SORTS: { id: SortId; label: string }[] = [
   { id: 'top', label: 'Top rated' },
   { id: 'price', label: 'Price: low to high' },
+  { id: 'priceDesc', label: 'Price: high to low' },
   { id: 'fastest', label: 'Fastest delivery' },
   { id: 'popular', label: 'Most ordered' },
+  { id: 'deal', label: 'Best deal' },
 ];
 export const PAGE_SIZE = 12;
 
@@ -70,6 +72,9 @@ export function sortRestaurants(list: Restaurant[], sort: SortId): Restaurant[] 
   const cmp: Record<SortId, (a: Restaurant, b: Restaurant) => number> = {
     top: byRating,
     price: (a, b) => a.costForTwo - b.costForTwo || byRating(a, b),
+    priceDesc: (a, b) => b.costForTwo - a.costForTwo || byRating(a, b),
+    // 'deal' is ranked by lib/deals when the deal settings are on; without them it falls back to rating.
+    deal: byRating,
     fastest: (a, b) => a.etaMinutes - b.etaMinutes || byRating(a, b),
     popular: (a, b) => b.orderCount - a.orderCount || byRating(a, b),
   };

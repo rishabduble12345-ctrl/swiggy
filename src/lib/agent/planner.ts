@@ -82,6 +82,11 @@ export function planRequest(text: string, ctx: AgentContext): Plan {
 
   if (/^\s*(hi|hello|hey|help)\b/.test(lower) || has(/नमस्ते|नमस्कार|मदद|क्या कर/)) return { lang, calls: [], help: true };
 
+  // A human, asked for by name. Checked first so "talk to an agent about my refund" goes to a person.
+  if (has(/(talk|speak|chat|connect|call)[^.]{0,25}(human|person|executive|customer (care|support|service)|real agent|someone)|human (agent|help|support)|customer (care|support|executive)|इंसान|कस्टमर केयर|कस्टमर एक्ज़ीक्यूटिव|किसी से बात|असली व्यक्ति|एजेंट से बात/)) {
+    return { lang, calls: [{ name: 'talk_to_person', input: {} }] };
+  }
+
   // Coupons: any campus code named in the message.
   const coupon = COUPONS.find((c) => text.toUpperCase().includes(c.code));
   if (coupon) return { lang, calls: [{ name: 'apply_coupon', input: { code: coupon.code } }] };

@@ -15,6 +15,7 @@ const LABELS: Record<string, string> = {
   book_table: 'Prepared a table booking',
   run_price_check: 'Compared prices with rivals',
   open_validation_survey: 'Found the survey',
+  talk_to_person: 'Found the customer team chat',
   suggest_cook_or_order: 'Compared cooking with ordering',
   place_order: 'Prepared your order',
 };

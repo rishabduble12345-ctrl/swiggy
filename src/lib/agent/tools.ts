@@ -311,6 +311,16 @@ export const TOOLS: ToolDef[] = [
     }),
   },
   {
+    name: 'talk_to_person',
+    description: 'Offer to open live chat with a human customer executive, when the student asks for a person or the assistant cannot solve the problem.',
+    schema: { type: 'object', properties: {} },
+    run: () => ({
+      ok: true,
+      data: { href: '/support' },
+      proposal: { kind: 'open_page', href: '/support', summary: 'Talk to a person on the customer team' },
+    }),
+  },
+  {
     name: 'suggest_cook_or_order',
     description: 'Compare cooking with a shared group order for a party and basket, and say whether the late-night suggestion applies now.',
     schema: {

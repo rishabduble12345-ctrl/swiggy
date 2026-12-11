@@ -56,6 +56,9 @@ describe('rule planner (English)', () => {
   it('compares prices, opens the survey, and suggests cook-or-order', () => {
     expect(names('how do your prices compare with rivals')).toEqual(['run_price_check']);
     expect(names('open the survey')).toEqual(['open_validation_survey']);
+    expect(names('I want to talk to a human')).toEqual(['talk_to_person']);
+    expect(names('मुझे किसी से बात करनी है')).toEqual(['talk_to_person']);
+    expect(names('connect me to customer support')).toEqual(['talk_to_person']);
     expect(names('should I cook or order for 3 people')).toEqual(['suggest_cook_or_order']);
   });
   it('places an order only when the cart is not being changed in the same message', () => {

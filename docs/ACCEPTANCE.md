@@ -108,3 +108,8 @@ Home, Discover with campus scoping, restaurant menus with customisation, group o
 ## Removed
 
 The MCP adapter and its settings, the source badge, the emoji tiles, the old single-file front end, and the earlier `server/assistant.ts` (replaced by the tool-based agent in `src/lib/agent/`).
+
+## Added later: Jugaad Mode and Talk to a person
+
+- Jugaad Mode (Discover): pass. Presets and custom ranges change the Top pick; price high to low keeps the pick pinned; settings persist; unit tests in `src/lib/deals.test.ts`.
+- Talk to a person: pass in a two-browser test (student and executive desk) at phone and laptop widths. Caveats: needs a human on `/executive` to answer; chats are in server memory; set `SUPPORT_DESK_PIN` on Render.

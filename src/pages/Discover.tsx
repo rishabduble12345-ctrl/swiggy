@@ -6,6 +6,8 @@ import {
   paramsToFilters, sortRestaurants, suggest, windowPage, type CostFilter, type DeliveryLimit, type Filters, type SortId,
 } from '../lib/browse';
 import { useStore } from '../store';
+import JugaadPanel from '../components/JugaadPanel';
+import { DEAL_FEATURE_NAME, rankDeals } from '../lib/deals';
 import RestaurantCard from '../components/RestaurantCard';
 import { SearchBox, type SearchItem } from '../components/SearchBox';
 import { Card, Pill, SectionTitle } from '../components/ui';
@@ -60,10 +62,21 @@ export default function Discover() {
   const toggleCuisine = (c: string) =>
     update({ cuisines: filters.cuisines.includes(c) ? filters.cuisines.filter((x) => x !== c) : [...filters.cuisines, c] });
 
-  const matched = useMemo(
-    () => sortRestaurants(applyFilters(scope, filters, DISHES), sort),
-    [scope, filters, sort],
-  );
+  const deals = useStore((s) => s.deals);
+  const setDeals = useStore((s) => s.setDeals);
+  const dealOn = deals.on;
+  const filtered = useMemo(() => applyFilters(scope, filters, DISHES), [scope, filters]);
+  // With the deal feature on, restaurants outside the student's ranges drop out and the best deal is pinned on top.
+  const ranked = useMemo(() => (dealOn ? rankDeals(filtered, deals) : []), [dealOn, filtered, deals]);
+  const dealOf = useMemo(() => new Map(ranked.map((x) => [x.r.id, x.deal])), [ranked]);
+  const sorted = useMemo(() => {
+    if (!dealOn) return sortRestaurants(filtered, sort);
+    if (sort === 'deal') return ranked.map((x) => x.r);
+    return sortRestaurants(ranked.map((x) => x.r), sort);
+  }, [dealOn, filtered, ranked, sort]);
+  const pick = dealOn && ranked.length ? ranked[0] : null;
+  const matched = pick ? sorted.filter((r) => r.id !== pick.r.id) : sorted;
+  const matchedTotal = matched.length + (pick ? 1 : 0);
   const view = windowPage(matched, shown);
   const active = activeFilterCount(filters);
 
@@ -125,7 +138,7 @@ export default function Discover() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/5 pt-4">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Sort">
-            {SORTS.map((s) => <Chip key={s.id} on={sort === s.id} onClick={() => update({}, s.id)}>{s.label}</Chip>)}
+            {SORTS.map((s) => <Chip key={s.id} on={sort === s.id} onClick={() => { if (s.id === 'deal') setDeals({ on: true }); update({}, s.id); }}>{s.label}</Chip>)}
           </div>
           {active > 0 && (
             <button type="button" onClick={clearAll} className="min-h-[44px] rounded-full px-4 text-sm font-bold text-brand-dark underline">
@@ -135,12 +148,39 @@ export default function Discover() {
         </div>
       </div>
 
+      <JugaadPanel
+        s={deals}
+        set={(d) => {
+          setDeals(d);
+          if (d.on === false && sort === 'deal') update({}, 'top');
+        }}
+        matchedCount={matchedTotal}
+        hasPick={!!pick}
+      />
+
+      {pick && (
+        <section aria-label={`Top pick from ${DEAL_FEATURE_NAME}`} className="space-y-2">
+          <h2 className="text-sm font-extrabold uppercase tracking-wide text-brand-dark">Top pick for you right now</h2>
+          <div className="grid gap-4 md:grid-cols-[minmax(0,360px)_1fr]">
+            <RestaurantCard r={pick.r} deal={pick.deal} showWhy={false} pinned />
+            <Card className="space-y-2 p-4">
+              <p className="font-extrabold">Why {pick.r.name} is on top</p>
+              <ul className="list-disc space-y-1 pl-5 text-sm">
+                {pick.deal.reasons.map((x) => <li key={x}>{x}</li>)}
+                <li>Total saving about ₹{pick.deal.totalSaving} on a ₹{pick.deal.basket} order, so you pay about ₹{pick.deal.payable}.</li>
+              </ul>
+              <p className="text-xs text-ink-muted">Based on today's campus coupons and the offer listed on each restaurant. The coupon applies in your cart.</p>
+            </Card>
+          </div>
+        </section>
+      )}
+
       <p className="text-sm text-ink-muted" aria-live="polite">
-        Showing {view.items.length} of {matched.length} matching restaurants
-        {matched.length !== scope.length && ` (out of ${scope.length})`}.
+        Showing {view.items.length + (pick ? 1 : 0)} of {matchedTotal} matching restaurants
+        {matchedTotal !== scope.length && ` (out of ${scope.length})`}.
       </p>
 
-      {matched.length === 0 ? (
+      {matchedTotal === 0 ? (
         <Card className="space-y-3 p-8 text-center">
           <p className="font-bold">No restaurants match these filters.</p>
           <p className="text-sm text-ink-muted">Try removing a filter, or search for a cuisine such as "South Indian".</p>
@@ -149,7 +189,7 @@ export default function Discover() {
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {view.items.map((r) => <RestaurantCard key={r.id} r={r} />)}
+            {view.items.map((r) => <RestaurantCard key={r.id} r={r} deal={dealOf.get(r.id)} />)}
           </div>
           {view.hasMore && (
             <div className="flex justify-center">

@@ -109,7 +109,7 @@ export default function Help() {
       </Card>
 
       <p className="text-sm text-ink-muted">
-        Prefer to describe the problem in your own words? Or ask the <Link className="font-bold text-brand-dark" to="/assistant">assistant</Link> a question in your own words.
+        Want a human instead? <Link className="font-bold text-brand-dark" to="/support">Talk to a person</Link> on the customer team. Or ask the <Link className="font-bold text-brand-dark" to="/assistant">assistant</Link> a question in your own words.
       </p>
     </div>
   );

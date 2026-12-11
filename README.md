@@ -56,7 +56,7 @@ It needs Playwright with a Chromium browser. Set `CHROME_PATH` if the browser is
 - **Rules live in `src/lib`.** Group discount, delivery fee, arrival window, credits, coupons, bookings and ranking are plain functions with unit tests.
 - **State.** Zustand with local storage (`swiggy-campus-v1`). Cart, orders, wallet, bookings, favourites and survey answers stay on the device.
 - **Server.** Express in `server/`. It serves the built app, group orders (held in memory, expire after 24 hours) and the assistant endpoint.
-- **Assistant.** The agent in `src/lib/agent/` has 15 tools. Tools return data. A change, such as adding to the cart or booking a table, comes back as a proposal that the student has to confirm. It works with no key, using rules in English and Hindi.
+- **Assistant.** The agent in `src/lib/agent/` has 16 tools. Tools return data. A change, such as adding to the cart or booking a table, comes back as a proposal that the student has to confirm. It works with no key, using rules in English and Hindi.
 
 ### The assistant and the optional language model
 
@@ -92,3 +92,11 @@ Never commit real values. Set them in the Render dashboard.
 - The assistant answers one message at a time and does not remember earlier turns. Hindi replies are templates and would need a native review.
 - Referral codes are generated but invites are not tracked and no reward is credited.
 - The 4 campuses in the pilot list are fictional.
+
+## Jugaad Mode (built-in deal ranking)
+
+On Discover, turn on **Jugaad Mode** and the site works out, for every restaurant, the best campus coupon, the restaurant's own offer and its rating, then pins the best deal as the Top pick, even while you sort by price high to low. Pick a preset (Balanced, Sasta sundar, Top rated, Max bachat) or customise the rating range, coupon saving range, total discount range, how much price, rating and savings count, the order size and number of friends. The logic is in `src/lib/deals.ts`. The feature name is one constant there, `DEAL_FEATURE_NAME`.
+
+## Talk to a person (live support)
+
+Students open **Talk to a person** (nav, mobile tab or the Zing header) to chat with a customer executive. Executives sign in at `/executive` with a desk PIN, take chats and reply. Set `SUPPORT_DESK_PIN` on the server; if it is not set, a random PIN is printed in the server log at start. The page tells students honestly whether anyone is online and never answers for a person. Chats live in server memory (cleared on restart, expire after 48 hours). A person has to keep `/executive` open for the team to show as online.
