@@ -160,18 +160,37 @@ export default function Layout({ children }: { children: ReactNode }) {
     const tick = () => { const n = Date.now(); for (const o of useStore.getState().orders) if (o.arrivedAt === null) { const due = dueAt(o, n).due; if (n >= due) setArrival(o.id, due); } };
     tick(); const t = setInterval(tick, 20000); return () => clearInterval(t);
   }, [setArrival]);
+  // The header is fixed and a spacer of the full height holds its place in the page, so folding the top row away never
+  // moves the content below it. That removes the flicker. The two thresholds differ so it cannot flip back and forth.
   const [scrolled, setScrolled] = useState(false);
+  const scrolledRef = useRef(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const [reserve, setReserve] = useState(150);
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 60);
+    const on = () => {
+      const y = window.scrollY;
+      const next = scrolledRef.current ? y > 24 : y > 120;
+      if (next !== scrolledRef.current) { scrolledRef.current = next; setScrolled(next); }
+    };
     on();
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
+  }, []);
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const measure = () => { if (!scrolledRef.current) setReserve(el.offsetHeight); };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, []);
 
   return (
     <div className="min-h-dvh flex flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
-      <header className="sticky top-0 z-30 px-3 pt-3 sm:px-4">
+      <div style={{ height: reserve }} aria-hidden="true" />
+      <header ref={headerRef} className="fixed inset-x-0 top-0 z-30 px-3 pt-3 sm:px-4">
         <div className={`glass mx-auto max-w-7xl rounded-[1.75rem] border border-white/70 transition-shadow duration-300 ${scrolled ? 'shadow-[0_14px_40px_rgba(28,28,28,0.14)]' : 'shadow-[0_6px_24px_rgba(28,28,28,0.07)]'}`}>
           <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${scrolled ? 'md:grid-rows-[0fr]' : 'md:grid-rows-[1fr]'} grid-rows-[1fr]`}>
             <div className={`min-h-0 ${scrolled ? 'overflow-hidden' : 'overflow-visible'}`}>
