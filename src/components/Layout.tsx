@@ -113,7 +113,7 @@ function MoreMenu() {
 }
 
 /** Header search: type here on any page, pick a suggestion, or press Enter to see all matches in Discover. */
-function HeaderSearch() {
+function HeaderSearch({ mobile = false }: { mobile?: boolean }) {
   const [q, setQ] = useState('');
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -127,8 +127,8 @@ function HeaderSearch() {
   ];
   useEffect(() => { if (pathname === '/discover') setQ(''); }, [pathname]);
   return (
-    <div className="mx-auto hidden w-full max-w-md md:block">
-      <SearchBox compact hotkey={pathname !== '/discover'} value={q} onChange={setQ} items={items}
+    <div className={mobile ? 'w-full' : 'mx-auto hidden w-full max-w-md md:block'}>
+      <SearchBox compact hotkey={!mobile && pathname !== '/discover'} value={q} onChange={setQ} items={items}
         onPick={(id) => { setQ(''); navigate(`/restaurant/${id}`); }}
         onSubmit={() => { const t = q.trim(); setQ(''); navigate(`/discover?q=${encodeURIComponent(t)}`); }} />
     </div>
@@ -165,7 +165,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 px-3 pt-3 sm:px-4">
         <div className={`glass mx-auto max-w-7xl rounded-[1.75rem] border border-white/70 transition-shadow duration-300 ${scrolled ? 'shadow-[0_14px_40px_rgba(28,28,28,0.14)]' : 'shadow-[0_6px_24px_rgba(28,28,28,0.07)]'}`}>
           <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${scrolled ? 'md:grid-rows-[0fr]' : 'md:grid-rows-[1fr]'} grid-rows-[1fr]`}>
-            <div className="min-h-0 overflow-hidden">
+            <div className={`min-h-0 ${scrolled ? 'overflow-hidden' : 'overflow-visible'}`}>
               <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
                 <Wordmark />
                 <HeaderSearch />
@@ -177,7 +177,10 @@ export default function Layout({ children }: { children: ReactNode }) {
               </div>
             </div>
           </div>
-          <div className="px-4 pb-2 sm:hidden"><CampusChip className="w-full" /></div>
+          <div className="space-y-2 px-4 pb-2 md:hidden">
+            <HeaderSearch mobile />
+            <CampusChip className="w-full sm:hidden" />
+          </div>
           <nav className="flex items-center gap-1 px-2 pb-2 sm:px-3 md:pt-1" aria-label="Main">
             <div className="flex min-w-0 flex-1 items-center rounded-full bg-black/[0.04] p-1 md:justify-center">
               <div className="flex min-w-0 gap-0.5 overflow-x-auto [scrollbar-width:none]">
