@@ -87,6 +87,11 @@ export function planRequest(text: string, ctx: AgentContext): Plan {
     return { lang, calls: [{ name: 'talk_to_person', input: {} }] };
   }
 
+  // Not sure what to eat: describe the mood, get the best dish at each matching restaurant.
+  if (has(/what (should|shall|do) i (eat|have|order)|what to eat|don'?t know what|not sure what|no idea what|suggest (me )?(something|some food|food|a dish)|craving|in the mood|feel like (eating|having|something)|something (sweet|spicy|light|cold|hot)|kya khau|kya khaun|क्या खाऊं|क्या खाऊँ|समझ नहीं आ रहा|खाने का मन|मन कर रहा|कुछ (मीठा|तीखा|हल्का|ठंडा)|not (very |too )?hungry|ज्यादा भूख नहीं/)) {
+    return { lang, calls: [{ name: 'suggest_food', input: { text } }] };
+  }
+
   // Coupons: any campus code named in the message.
   const coupon = COUPONS.find((c) => text.toUpperCase().includes(c.code));
   if (coupon) return { lang, calls: [{ name: 'apply_coupon', input: { code: coupon.code } }] };

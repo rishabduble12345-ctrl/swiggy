@@ -56,6 +56,8 @@ describe('rule planner (English)', () => {
   it('compares prices, opens the survey, and suggests cook-or-order', () => {
     expect(names('how do your prices compare with rivals')).toEqual(['run_price_check']);
     expect(names('open the survey')).toEqual(['open_validation_survey']);
+    expect(names('I have no idea what to eat, something sweet but light')).toEqual(['suggest_food']);
+    expect(names('मुझे कुछ मीठा खाने का मन है')).toEqual(['suggest_food']);
     expect(names('I want to talk to a human')).toEqual(['talk_to_person']);
     expect(names('मुझे किसी से बात करनी है')).toEqual(['talk_to_person']);
     expect(names('connect me to customer support')).toEqual(['talk_to_person']);

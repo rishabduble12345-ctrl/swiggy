@@ -56,7 +56,7 @@ export function createThread(input: { name?: unknown; topic?: unknown; orderId?:
     status: 'waiting', createdAt: now, updatedAt: now, executive: '', messages: [], rating: null,
   };
   const ctx = clean(input.context, LIMITS.text);
-  if (ctx) add(t, 'system', `Shared from the Zing chat: ${ctx}`, now);
+  if (ctx) add(t, 'system', `Shared from the assistant chat: ${ctx}`, now);
   add(t, 'student', text, now);
   threads.set(t.id, t);
   return t;

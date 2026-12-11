@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ASSISTANT_NAME, ASSISTANT_TAGLINE } from '../lib/brand';
 import { Link } from 'react-router-dom';
 import type { AgentCard, TraceStep } from '../lib/agent/types';
 import { describeStep } from '../lib/agent/steps';
 import { inr } from '../lib/logic';
+import MoodPanel from './MoodPanel';
 import { Button, Card, Pill } from './ui';
 import { useAssistant } from './AssistantProvider';
 import { RestaurantThumb, DishThumb } from './Thumb';
@@ -16,7 +18,23 @@ type Props = {
 };
 
 /** Messages, proposal cards and the input row. Used by the Assistant page and the floating widget. */
-export function ChatPanel({ inputId, suggestions, intro = 'Try one of these:', className = '' }: Props) {
+export function ChatPanel(props: Props) {
+  const a = useAssistant();
+  const tab = (m: 'chat' | 'mood', label: string) => (
+    <button type="button" role="tab" aria-selected={a.mode === m} onClick={() => a.setMode(m)}
+      className={`min-h-[44px] flex-1 border-b-2 px-3 text-sm font-extrabold ${a.mode === m ? 'border-brand text-brand-dark' : 'border-transparent text-ink-muted hover:text-ink'}`}>{label}</button>
+  );
+  return (
+    <div className={`flex min-h-0 flex-col ${props.className ?? ''}`}>
+      <div role="tablist" aria-label="Assistant mode" className="flex border-b border-black/5 bg-white">
+        {tab('chat', '💬 Chat')}{tab('mood', '🤔 Kya khaun?')}
+      </div>
+      {a.mode === 'mood' ? <MoodPanel className="min-h-0 flex-1" /> : <ChatBody {...props} className="min-h-0 flex-1" />}
+    </div>
+  );
+}
+
+function ChatBody({ inputId, suggestions, intro = 'Try one of these:', className = '' }: Props) {
   const a = useAssistant();
   const [showSteps, setShowSteps] = useState<Record<number, boolean>>({});
   const endRef = useRef<HTMLDivElement>(null);
@@ -32,8 +50,8 @@ export function ChatPanel({ inputId, suggestions, intro = 'Try one of these:', c
             <div className="flex items-center gap-3">
               <ZingAvatar size={44} />
               <div>
-                <p className="font-extrabold leading-tight">Hey, I'm Zing.</p>
-                <p className="text-sm text-ink-muted">Your campus food sidekick.</p>
+                <p className="font-extrabold leading-tight">Hey, I'm {ASSISTANT_NAME}.</p>
+                <p className="text-sm text-ink-muted">{ASSISTANT_TAGLINE}.</p>
               </div>
             </div>
             <p className="text-sm text-ink-muted">{intro}</p>
@@ -162,7 +180,7 @@ function TraceList({ trace }: { trace: TraceStep[] }) {
   const [raw, setRaw] = useState(false);
   return (
     <div className="mt-3 border-t border-black/5 pt-3 text-sm">
-      <ol className="space-y-2" aria-label="What Zing did">
+      <ol className="space-y-2" aria-label={`What ${ASSISTANT_NAME} did`}>
         {trace.map((s) => {
           const v = describeStep(s);
           return (

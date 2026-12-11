@@ -30,6 +30,8 @@ export type AssistantApi = {
   voiceSupported: boolean;
   open: boolean;
   setOpen: (v: boolean) => void;
+  mode: 'chat' | 'mood';
+  setMode: (m: 'chat' | 'mood') => void;
   ask: (message: string) => Promise<void>;
   confirm: (entryId: number, index: number, p: Proposal) => Promise<ApplyResult>;
   cancel: (entryId: number, index: number) => void;
@@ -80,6 +82,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const [listening, setListening] = useState(false);
   const [speak, setSpeak] = useState(false);
   const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<'chat' | 'mood'>('chat');
   const [lastLang, setLastLang] = useState<Lang>('en');
   const nextId = useRef(1);
   const recognition = useRef<any>(null);
@@ -191,7 +194,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   useEffect(() => () => { recognition.current?.abort?.(); window.speechSynthesis?.cancel?.(); }, []);
 
   const value: AssistantApi = {
-    entries, text, setText, busy, listening, speak, setSpeak, voiceSupported, open, setOpen,
+    entries, text, setText, busy, listening, speak, setSpeak, voiceSupported, open, setOpen, mode, setMode,
     ask, confirm, cancel, say, toggleVoice,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

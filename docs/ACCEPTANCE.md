@@ -113,3 +113,8 @@ The MCP adapter and its settings, the source badge, the emoji tiles, the old sin
 
 - Jugaad Mode (Discover): pass. Presets and custom ranges change the Top pick; price high to low keeps the pick pinned; settings persist; unit tests in `src/lib/deals.test.ts`.
 - Talk to a person: pass in a two-browser test (student and executive desk) at phone and laptop widths. Caveats: needs a human on `/executive` to answer; chats are in server memory; set `SUPPORT_DESK_PIN` on Render.
+
+## Added later: Kya khaun? and city Food map
+
+- Kya khaun?: pass. The "not very hungry, something sweet, not heavy, not too sugary" request (English, Hinglish and Devanagari) returns only light, lightly sweet dishes. Caveat: rule-based, so unusual phrasing may be missed; it says what it understood.
+- City Food map: pass with mocked browser location near Victoria Memorial. Caveat: landmarks and foods are a hand-picked list of 27 places in 6 cities, not live data; coordinates are approximate.

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ASSISTANT_NAME, ASSISTANT_TAGLINE } from '../lib/brand';
 import { Link, useLocation } from 'react-router-dom';
 import { ChatPanel } from './ChatPanel';
 import { useAssistant } from './AssistantProvider';
@@ -56,15 +57,15 @@ export function AssistantWidget() {
         <div
           ref={panelRef}
           role="dialog"
-          aria-label="Zing, the campus assistant"
+          aria-label={`${ASSISTANT_NAME}, the campus assistant`}
           className="zing-pop fixed bottom-[9.5rem] right-4 z-40 flex h-[min(78dvh,640px)] w-[min(calc(100vw-2rem),400px)] flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-2xl md:bottom-24"
         >
           <header className="flex items-center justify-between gap-2 bg-gradient-to-r from-brand to-brand-dark px-4 py-3 text-white">
             <div className="flex min-w-0 items-center gap-3">
               <span className="rounded-full bg-white/95 p-0.5"><ZingAvatar size={38} /></span>
               <div className="min-w-0">
-                <p className="flex items-center gap-2 font-display text-lg font-black leading-tight">Zing <span className="inline-flex items-center gap-1 text-[11px] font-bold text-white/90"><span className="h-2 w-2 rounded-full bg-green-300" aria-hidden="true" />online</span></p>
-                <p className="truncate text-xs text-white/90">Your campus food sidekick</p>
+                <p className="flex items-center gap-2 font-display text-lg font-black leading-tight">{ASSISTANT_NAME} <span className="inline-flex items-center gap-1 text-[11px] font-bold text-white/90"><span className="h-2 w-2 rounded-full bg-green-300" aria-hidden="true" />online</span></p>
+                <p className="truncate text-xs text-white/90">{ASSISTANT_TAGLINE}</p>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1">
@@ -83,7 +84,7 @@ export function AssistantWidget() {
       )}
       {teaser && !a.open && (
         <div className="zing-pop fixed bottom-[4.9rem] right-20 z-40 flex max-w-[220px] items-start gap-2 rounded-2xl rounded-br-sm bg-white px-4 py-3 text-sm font-bold shadow-xl ring-1 ring-black/5 md:bottom-8" role="status">
-          <span>Hungry or stuck? Ask Zing.</span>
+          <span>Hungry or stuck? Ask {ASSISTANT_NAME}.</span>
           <button type="button" onClick={() => setTeaser(false)} aria-label="Dismiss" className="-mr-1 text-ink-muted hover:text-ink">×</button>
         </div>
       )}
@@ -91,7 +92,7 @@ export function AssistantWidget() {
         type="button"
         onClick={() => a.setOpen(!a.open)}
         aria-expanded={a.open}
-        aria-label={a.open ? 'Close Zing, the campus assistant' : 'Open Zing, the campus assistant'}
+        aria-label={a.open ? `Close ${ASSISTANT_NAME}, the campus assistant` : `Open ${ASSISTANT_NAME}, the campus assistant`}
         className={`fixed bottom-[4.75rem] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-lg ring-2 ring-brand transition hover:scale-105 md:bottom-6`}
       >
         {a.open ? <span aria-hidden="true" className="text-3xl font-bold leading-none text-brand-dark">×</span> : <span className="zing-bob inline-flex"><ZingAvatar size={52} pulse /></span>}

@@ -99,6 +99,15 @@ export function composeToolReply(lang: Lang, tool: string, result: ToolResult): 
       return L(lang,
         `Across ${d.dishes} sample dishes our total is ${inr(d.ourTotal)}. We are cheaper than rival A on ${d.cheaperThan.A}, rival B on ${d.cheaperThan.B} and rival C on ${d.cheaperThan.C}. These are sample figures.`,
         `${d.dishes} नमूना आइटमों में हमारा कुल ${inr(d.ourTotal)} है। रिवल A से ${d.cheaperThan.A}, B से ${d.cheaperThan.B} और C से ${d.cheaperThan.C} आइटम सस्ते हैं। ये नमूना आँकड़े हैं।`);
+    case 'suggest_food': {
+      const first = (d.picks as any[])[0];
+      if (!first) return L(lang, 'I could not find a match on your campus for that. Try describing it differently.', 'आपके कैंपस में इसका कोई मैच नहीं मिला। इसे थोड़ा अलग तरीके से बताइए।');
+      const chips = (d.chips as string[]).join(', ');
+      const base = L(lang,
+        `${chips ? `Got it: ${chips}. ` : ''}My top pick is ${first.dish} at ${first.restaurant} for ${inr(first.price)}. More options are below.`,
+        `${chips ? `समझ गया: ${chips}। ` : ''}मेरी पहली पसंद: ${first.restaurant} का ${first.dish}, ${inr(first.price)} में। और विकल्प नीचे हैं।`);
+      return d.relaxed ? `${base} ${d.relaxed}` : base;
+    }
     case 'talk_to_person':
       return L(lang, 'Of course. Let me connect you with the customer team, where a real person can help. Confirm below to open the chat.', 'ज़रूर। मैं आपको कस्टमर टीम से जोड़ता हूँ, जहाँ असली इंसान मदद करेगा। चैट खोलने के लिए नीचे पुष्टि करें।');
     case 'open_validation_survey':

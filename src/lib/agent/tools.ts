@@ -1,5 +1,6 @@
 // The assistant's tools. Each has a typed schema, validates its input, and returns structured data.
 // Tools never change state themselves: state changes come back as proposals the student must confirm.
+import { suggestFood } from '../mood';
 import { CAFES, DISHES, PRICE_CHECK, listDishes, listRestaurantsFor } from '../../data/repository';
 import type { Dish, Restaurant } from '../../data/types';
 import { evaluateCoupon, summarise } from '../cart';
@@ -309,6 +310,21 @@ export const TOOLS: ToolDef[] = [
       data: { href: '/validate' },
       proposal: { kind: 'open_page', href: '/validate', summary: 'Open the validation survey' },
     }),
+  },
+  {
+    name: 'suggest_food',
+    description: 'For a student who does not know what to eat. Pass their mood in their own words (hunger, sweet, spicy, light, veg, budget). Returns the best dish at each matching campus restaurant.',
+    schema: { type: 'object', properties: { text: { type: 'string', maxLength: 300 } }, required: ['text'] },
+    run: (input, ctx) => {
+      const out = suggestFood(String(input.text ?? ''), ctx.campusId, 6);
+      return {
+        ok: true,
+        data: {
+          chips: out.chips, relaxed: out.relaxed,
+          picks: out.picks.map((p) => ({ dishId: p.dish.id, dish: p.dish.name, price: p.dish.price, veg: p.dish.veg === 'veg', restaurantId: p.r.id, restaurant: p.r.name, why: p.why })),
+        },
+      };
+    },
   },
   {
     name: 'talk_to_person',

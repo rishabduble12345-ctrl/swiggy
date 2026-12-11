@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ASSISTANT_NAME } from '../lib/brand';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useStore, cartCount } from '../store';
@@ -18,7 +19,7 @@ const tabs = [
   { to: '/discover', label: 'Discover', icon: '🔍' },
   { to: '/group', label: 'Group', icon: '👥' },
   { to: '/track', label: 'Track', icon: '🛵' },
-  { to: '/assistant', label: 'Zing', icon: '✨' },
+  { to: '/assistant', label: ASSISTANT_NAME, icon: '✨' },
 ];
 
 const mainLinks = [

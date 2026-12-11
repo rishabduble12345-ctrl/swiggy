@@ -42,6 +42,9 @@ function collectCards(tool: string, data: Record<string, unknown>, cards: AgentC
   if (tool === 'search_restaurants' && Array.isArray(data.restaurants)) {
     for (const r of data.restaurants as any[]) cards.push({ kind: 'restaurant', id: r.id, name: r.name, cuisine: r.cuisine, rating: r.rating, etaMinutes: r.etaMinutes });
   }
+  if (tool === 'suggest_food' && Array.isArray(data.picks)) {
+    for (const d of data.picks as any[]) cards.push({ kind: 'dish', restaurantId: String(d.restaurantId), id: d.dishId, name: `${d.dish} · ${d.restaurant}`, price: d.price, veg: Boolean(d.veg) });
+  }
   if (tool === 'get_menu' && Array.isArray(data.dishes)) {
     for (const d of (data.dishes as any[]).slice(0, 6)) cards.push({ kind: 'dish', restaurantId: String(data.restaurantId), id: d.id, name: d.name, price: d.price, veg: Boolean(d.veg) });
   }

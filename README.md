@@ -17,7 +17,7 @@ Everything runs on a bundled campus dataset. There is no external data source an
 | Price check | `/price-check` | Eight dishes against three labelled sample rivals |
 | Insights, Validate, Pilot | `/insights` `/validate` `/pilot` | Pain points, a survey with live charts, a pilot calculator with sliders |
 | Dineout, Occasions, Campus Pass | `/dineout` `/occasions` `/campus-pass` | Table booking, exam-week and party planner, streaks and badges |
-| Zing (assistant) | floating button, and `/assistant` | The campus assistant. Looks things up with tools, shows restaurants and dishes as cards, lists its steps in plain words, and asks before changing anything |
+| Bhukkad (assistant) | floating button, and `/assistant` | The campus assistant. Looks things up with tools, shows restaurants and dishes as cards, lists its steps in plain words, and asks before changing anything |
 | Photo credits | `/photo-credits` | Author and licence of every bundled photo |
 
 ## Run it
@@ -56,7 +56,7 @@ It needs Playwright with a Chromium browser. Set `CHROME_PATH` if the browser is
 - **Rules live in `src/lib`.** Group discount, delivery fee, arrival window, credits, coupons, bookings and ranking are plain functions with unit tests.
 - **State.** Zustand with local storage (`swiggy-campus-v1`). Cart, orders, wallet, bookings, favourites and survey answers stay on the device.
 - **Server.** Express in `server/`. It serves the built app, group orders (held in memory, expire after 24 hours) and the assistant endpoint.
-- **Assistant.** The agent in `src/lib/agent/` has 16 tools. Tools return data. A change, such as adding to the cart or booking a table, comes back as a proposal that the student has to confirm. It works with no key, using rules in English and Hindi.
+- **Assistant.** The agent in `src/lib/agent/` has 17 tools. Tools return data. A change, such as adding to the cart or booking a table, comes back as a proposal that the student has to confirm. It works with no key, using rules in English and Hindi.
 
 ### The assistant and the optional language model
 
@@ -99,10 +99,16 @@ On Discover, turn on **Jugaad Mode** and the site works out, for every restauran
 
 ## Talk to a person (live support)
 
-Students open **Talk to a person** (nav, mobile tab or the Zing header) to chat with a customer executive. Executives sign in at `/executive` with a desk PIN, take chats and reply. Set `SUPPORT_DESK_PIN` on the server; if it is not set, a random PIN is printed in the server log at start. The page tells students honestly whether anyone is online and never answers for a person. Chats live in server memory (cleared on restart, expire after 48 hours). A person has to keep `/executive` open for the team to show as online.
+Students open **Talk to a person** (nav, mobile tab or the Bhukkad header) to chat with a customer executive. Executives sign in at `/executive` with a desk PIN, take chats and reply. Set `SUPPORT_DESK_PIN` on the server; if it is not set, a random PIN is printed in the server log at start. The page tells students honestly whether anyone is online and never answers for a person. Chats live in server memory (cleared on restart, expire after 48 hours). A person has to keep `/executive` open for the team to show as online.
 
 ## Snap & Eat and Food map
 
 - **Snap & Eat** (`/snap`): drop a food screenshot or photo (or paste one). The picture is shrunk in the browser. If `AI_API_KEY` is set, the server asks the model which food types it shows, once, and the photo is not stored. Without the key nothing is sent anywhere: the page uses the file name and lets the student tap what they see. Matching restaurants are ranked best deal first (`src/lib/foodfinder.ts`).
 - **Food map** (`/map`): an illustrated map of eight campus-side spots built from the bundled data (no map service). Tapping anywhere picks the nearest spot and shows the famous place, today's trending foods and offers (`src/lib/foodmap.ts`).
-- Zing's header shows quick links to Talk to a person, Snap & Eat and Food map. The top bar keeps a short list, with the rest under More.
+- Bhukkad's header shows quick links to Talk to a person, Snap & Eat and Food map. The top bar keeps a short list, with the rest under More.
+
+## Kya khaun? and the city Food map
+
+- **Assistant name.** It is one constant, `ASSISTANT_NAME` in `src/lib/brand.ts`.
+- **Kya khaun?** A tab inside the assistant for students who do not know what to eat. They describe a mood in English, Hindi or Hinglish ("not very hungry, something sweet but light, not too sugary") and get the best dish at each matching campus restaurant, with the reasons. It is rule-based over the bundled menu (`src/lib/mood.ts`), so it works with no key. The chat also routes such messages to the same logic (`suggest_food` tool).
+- **Food map, around the city.** Uses the browser's location only on request, to find the nearest landmark from a hand-written list of famous places and foods in six cities (`src/data/landmarks.ts`). Search a place or pick a city instead. Pins are drawn on a schematic map; no map service is called and the location is never sent or saved.

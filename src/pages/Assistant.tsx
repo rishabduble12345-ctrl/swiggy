@@ -1,4 +1,5 @@
 import ZingActions from '../components/ZingActions';
+import { ASSISTANT_NAME } from '../lib/brand';
 import { useStore } from '../store';
 import { cookOrOrderNudge } from '../lib/nudge';
 import { inr } from '../lib/logic';
@@ -16,9 +17,9 @@ export default function Assistant() {
   return (
     <div className="space-y-6">
       <SectionTitle
-        title="Zing, your campus assistant"
+        title={`${ASSISTANT_NAME}, your campus assistant`}
         page
-        sub="Ask in English or Hindi. Zing looks things up for you and asks you to confirm any change before it happens."
+        sub={`Ask in English or Hindi. ${ASSISTANT_NAME} looks things up for you and asks you to confirm any change before it happens.`}
       />
 
       <Card className="overflow-hidden"><ZingActions /></Card>

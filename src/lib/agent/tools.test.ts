@@ -36,14 +36,15 @@ const VALID: Record<string, { input: unknown; ctx: AgentContext }> = {
   run_price_check: { input: {}, ctx: baseContext() },
   open_validation_survey: { input: {}, ctx: baseContext() },
   talk_to_person: { input: {}, ctx: baseContext() },
+  suggest_food: { input: { text: 'something spicy' }, ctx: baseContext() },
   suggest_cook_or_order: { input: { people: 3 }, ctx: baseContext() },
   place_order: { input: {}, ctx: inCart() },
 };
 
 describe('tool registry', () => {
-  it('has the sixteen tools the assistant needs, each with a unique name and description', () => {
-    expect(TOOLS).toHaveLength(16);
-    expect(new Set(TOOLS.map((t) => t.name)).size).toBe(16);
+  it('has the seventeen tools the assistant needs, each with a unique name and description', () => {
+    expect(TOOLS).toHaveLength(17);
+    expect(new Set(TOOLS.map((t) => t.name)).size).toBe(17);
     for (const t of TOOLS) expect(t.description.length).toBeGreaterThan(10);
   });
   it('has a valid sample for every tool', () => {

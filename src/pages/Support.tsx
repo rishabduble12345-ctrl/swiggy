@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ASSISTANT_NAME } from '../lib/brand';
 import { useStore } from '../store';
 import { useAssistant } from '../components/AssistantProvider';
 import SupportBubbles from '../components/SupportBubbles';
@@ -108,7 +109,7 @@ export default function Support() {
           </label>
           {zingContext && (
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="mt-1 h-4 w-4" />
-              <span>Share what I asked Zing so I do not have to repeat myself: <i className="text-ink-muted">{zingContext.slice(0, 120)}</i></span></label>
+              <span>Share what I asked {ASSISTANT_NAME} so I do not have to repeat myself: <i className="text-ink-muted">{zingContext.slice(0, 120)}</i></span></label>
           )}
           <p className="text-xs text-ink-muted">Never share card numbers, UPI PINs or OTPs. The team will never ask for them.</p>
           <Button onClick={start} disabled={busy || !message.trim()}>{busy ? 'Starting…' : status && status.executivesOnline > 0 ? 'Start chat with the team' : 'Leave a message for the team'}</Button>
