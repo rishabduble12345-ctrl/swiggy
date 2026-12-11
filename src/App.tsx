@@ -25,6 +25,7 @@ import Snap from './pages/Snap';
 import FoodMap from './pages/FoodMap';
 import Wrapped from './pages/Wrapped';
 import Aura from './pages/Aura';
+import GateRun from './pages/GateRun';
 import Charts from './pages/Charts';
 import Tiffin from './pages/Tiffin';
 import TiffinKitchen from './pages/TiffinKitchen';
@@ -63,6 +64,7 @@ export default function App() {
         <Route path="/wrapped" element={<Wrapped />} />
         <Route path="/aura" element={<Aura />} />
         <Route path="/shabaash" element={<Navigate to="/aura" replace />} />
+        <Route path="/gate-run" element={<GateRun />} />
         <Route path="/charts" element={<Charts />} />
         <Route path="/tiffin" element={<Tiffin />} />
         <Route path="/tiffin/:id" element={<TiffinKitchen />} />

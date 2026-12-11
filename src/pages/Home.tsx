@@ -1,4 +1,4 @@
-import { ASSISTANT_NAME, CHARTS_NAME, GOALS_NAME, MAP_NAME, TIFFIN_NAME } from '../lib/brand';
+import { ASSISTANT_NAME, CHARTS_NAME, GATE_NAME, GOALS_NAME, MAP_NAME, TIFFIN_NAME } from '../lib/brand';
 import { Reveal, Spot } from '../components/fx';
 import { useAssistant } from '../components/AssistantProvider';
 import { balance, dayStreak } from '../lib/aura';
@@ -69,18 +69,26 @@ function BannerCarousel() {
 }
 
 
-function Tile({ to, onClick, emoji, title, body, tone, big = false }: { to?: string; onClick?: () => void; emoji: string; title: string; body: string; tone: string; big?: boolean }) {
+type TileProps = { to?: string; onClick?: () => void; emoji: string; title: string; body: string; tone: string; span?: string; variant?: 'tall' | 'wide' | 'small'; tag?: string };
+
+function Tile({ to, onClick, emoji, title, body, tone, span = '', variant = 'small', tag }: TileProps) {
+  const big = variant === 'tall';
+  const wide = variant === 'wide';
   const inner = (
     <>
-      <span className={`${big ? 'text-6xl' : 'text-4xl'} drop-shadow`} aria-hidden="true">{emoji}</span>
-      <span className="mt-auto block">
-        <span className={`block font-black ${big ? 'text-3xl' : 'text-lg'}`}>{title}</span>
-        <span className={`mt-0.5 block text-white/90 ${big ? 'text-base' : 'text-sm'}`}>{body}</span>
+      <span className="pointer-events-none absolute -right-6 -top-6 h-40 w-40 rounded-full bg-white/15 blur-2xl transition-all duration-500 group-hover:scale-125 group-hover:bg-white/25" aria-hidden="true" />
+      <span className={`pointer-events-none absolute -bottom-4 -right-2 select-none opacity-[0.14] transition-transform duration-500 group-hover:rotate-6 group-hover:scale-110 ${big ? 'text-[11rem]' : 'text-8xl'}`} aria-hidden="true">{emoji}</span>
+      <span className={`relative grid shrink-0 place-items-center rounded-2xl bg-white/20 shadow-inner ring-1 ring-white/30 backdrop-blur transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110 ${big ? 'h-20 w-20 text-5xl' : 'h-14 w-14 text-3xl'}`} aria-hidden="true">{emoji}</span>
+      <span className={`relative block ${wide ? '' : 'mt-auto'}`}>
+        {tag && <span className="mb-1 inline-block rounded-full bg-white/25 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider">{tag}</span>}
+        <span className={`block font-display font-black leading-tight ${big ? 'text-4xl' : 'text-xl'}`}>{title}</span>
+        <span className={`mt-1 block text-white/90 ${big ? 'max-w-sm text-base' : 'text-sm'}`}>{body}</span>
       </span>
+      <span className="absolute bottom-4 right-4 grid h-8 w-8 place-items-center rounded-full bg-white text-sm font-black text-ink opacity-0 shadow-lg transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100 translate-x-2" aria-hidden="true">→</span>
     </>
   );
-  const cls = `lift flex h-full min-h-[132px] w-full flex-col gap-4 rounded-3xl p-5 text-left text-white shadow-card ${tone} ${big ? 'sm:row-span-2 sm:p-7' : ''}`;
-  return <Spot className={`rounded-3xl ${big ? 'sm:row-span-2' : ''}`}>{to ? <Link to={to} className={cls}>{inner}</Link> : <button type="button" onClick={onClick} className={cls}>{inner}</button>}</Spot>;
+  const cls = `group lift relative isolate flex h-full w-full overflow-hidden rounded-[1.75rem] p-5 text-left text-white shadow-card ${wide ? 'min-h-[120px] items-center gap-4' : 'min-h-[168px] flex-col gap-3'} ${big ? 'min-h-[280px] sm:p-7' : ''} ${tone}`;
+  return <Spot className={`rounded-[1.75rem] ${span}`}>{to ? <Link to={to} className={cls}>{inner}</Link> : <button type="button" onClick={onClick} className={cls}>{inner}</button>}</Spot>;
 }
 
 /** The extra features as a grid of tiles. */
@@ -94,15 +102,16 @@ function Bento() {
       <section aria-labelledby="bento-title">
         <SectionTitle title="More than ordering" sub="Games, rewards and campus tools made for you." />
         <h2 id="bento-title" className="sr-only">Features</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:auto-rows-fr">
-          <Tile big to="/aura" emoji="🏆" title={`${GOALS_NAME}`} body={`${balance(log)} Aura${streak ? ` · ${streak}-day streak 🔥` : ''}. Daily food games, healthy streaks and bets with friends.`} tone="bg-gradient-to-br from-[#FC8019] via-[#F76B1C] to-[#C2410C] sm:col-span-2" />
-          <Tile big to="/charts" emoji="📊" title={CHARTS_NAME} body="Upvote dishes. Order what campus trusts." tone="bg-gradient-to-br from-violet-600 to-indigo-900 sm:col-span-2" />
-          <Tile to="/snap" emoji="📸" title="Snap & Eat" body="Photo a dish, find who sells it." tone="bg-gradient-to-br from-fuchsia-500 to-purple-700" />
-          <Tile onClick={() => { a.setMode('mood'); a.setOpen(true); }} emoji="🤔" title="Kya khaun?" body={`Tell ${ASSISTANT_NAME} your mood.`} tone="bg-gradient-to-br from-sky-500 to-indigo-700" />
-          <Tile to="/map" emoji="🗺️" title={MAP_NAME} body="What is famous near you." tone="bg-gradient-to-br from-emerald-500 to-teal-700" />
-          <Tile to="/tiffin" emoji="🍱" title={TIFFIN_NAME} body="Monthly meals by time slot." tone="bg-gradient-to-br from-amber-500 to-orange-700" />
-          <Tile to="/wrapped" emoji="✨" title="Swaad Wrap" body="Your food year, story style." tone="bg-gradient-to-br from-rose-500 to-pink-700 sm:col-span-2" />
-          <Tile to="/dineout" emoji="🥂" title="Dineout" body="Book a table, fill your passport." tone="bg-gradient-to-br from-slate-700 to-slate-900 sm:col-span-2" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+          <Tile variant="tall" span="col-span-2 lg:col-span-3 lg:row-span-2" to="/aura" emoji="🏆" title={GOALS_NAME} tag={streak ? `${streak}-day streak 🔥` : 'Win rewards'} body={`${balance(log)} Aura. Daily food games, healthy streaks and head-to-head challenges.`} tone="bg-gradient-to-br from-[#FF9A3D] via-[#F76B1C] to-[#B93A0B]" />
+          <Tile variant="wide" span="col-span-2 lg:col-span-3" to="/charts" emoji="📊" title={CHARTS_NAME} tag="Trust beats ads" body="Upvote dishes. Order what campus trusts." tone="bg-gradient-to-br from-violet-600 via-indigo-700 to-indigo-950" />
+          <Tile variant="wide" span="col-span-2 lg:col-span-3" to="/gate-run" emoji="🚪" title={GATE_NAME} tag="Gate-safe" body="One rider per meal. Checked against your gate time." tone="bg-gradient-to-br from-teal-500 via-emerald-700 to-teal-950" />
+          <Tile span="lg:col-span-2" to="/snap" emoji="📸" title="Snap & Eat" body="Photo a dish, find who sells it." tone="bg-gradient-to-br from-fuchsia-500 to-purple-800" />
+          <Tile span="lg:col-span-2" onClick={() => { a.setMode('mood'); a.setOpen(true); }} emoji="🤔" title="Kya khaun?" body={`Tell ${ASSISTANT_NAME} your mood.`} tone="bg-gradient-to-br from-sky-500 to-indigo-800" />
+          <Tile span="lg:col-span-2" to="/map" emoji="🗺️" title={MAP_NAME} body="What is famous near you." tone="bg-gradient-to-br from-emerald-500 to-teal-800" />
+          <Tile span="lg:col-span-2" to="/tiffin" emoji="🍱" title={TIFFIN_NAME} body="Monthly meals by time slot." tone="bg-gradient-to-br from-amber-500 to-orange-800" />
+          <Tile span="lg:col-span-2" to="/wrapped" emoji="✨" title="Swaad Wrap" body="Your food year, story style." tone="bg-gradient-to-br from-rose-500 to-pink-800" />
+          <Tile span="lg:col-span-2" to="/dineout" emoji="🥂" title="Dineout" body="Book a table, fill your passport." tone="bg-gradient-to-br from-slate-600 to-slate-950" />
         </div>
       </section>
     </Reveal>

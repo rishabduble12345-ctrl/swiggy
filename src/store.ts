@@ -42,6 +42,8 @@ export type Order = {
   notes?: string;
   restaurantId?: string;
   rating?: number;      // 1-5, set by the customer after delivery
+  gateClose?: string | null;   // the student's gate closing time when they ordered, "HH:MM"
+  run?: { key: string; label: string; emoji: string } | null;   // set when the order rides a Gate Run
 };
 export type TableBooking = {
   id: string;          // 'TB' + 6 digits
@@ -158,6 +160,9 @@ type State = {
   setQty: (id: string, qty: number) => void;
   clearCart: () => void;
   applyCoupon: (code: string | null) => void;
+  /** When the student's gate closes, "HH:MM" in India time, or null if not set. */
+  gateClose: string | null;
+  setGateClose: (hm: string | null) => void;
   setTip: (amount: number) => void;
   setCutlery: (on: boolean) => void;
   setInstructions: (text: string) => void;
@@ -292,6 +297,8 @@ export const useStore = create<State>()(
         }),
       clearCart: () => set({ cart: {}, coupon: null }),
       applyCoupon: (code) => set({ coupon: code }),
+      gateClose: null,
+      setGateClose: (hm) => set({ gateClose: hm }),
       setTip: (amount) => set({ tip: amount }),
       setCutlery: (on) => set({ cutlery: on }),
       setInstructions: (text) => set({ instructions: text.slice(0, 140) }),

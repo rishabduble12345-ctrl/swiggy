@@ -3,13 +3,17 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { DISHES, RESTAURANTS } from '../data/repository';
 import { useStore } from '../store';
 import { arrivalWindow, autoCredit, inr } from '../lib/logic';
-import { orderStages, orderStatus, partnerFor, planReorder, refundState } from '../lib/orders';
+import { orderStatus, partnerFor, planReorder, refundState } from '../lib/orders';
 import { Button, Card, Pill, SectionTitle } from '../components/ui';
 import { OrderItemThumb } from '../components/Thumb';
 import { RatingStars } from '../components/RatingStars';
+import { GateBadge, GateTimeField } from '../components/GateBits';
+import { clockIST, gateCheck } from '../lib/gate';
+import { progress, trackOrder } from '../lib/tracking';
 
 const plural = (n: number, word: string) => `${n} ${n === 1 ? word : word + 's'}`;
-const clock = (ms: number) => new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
+const clock = clockIST;
+const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
 export default function Track() {
   const { orderId } = useParams();
@@ -22,11 +26,18 @@ export default function Track() {
   const addToCart = useStore((s) => s.addToCart);
   const [now, setNow] = useState(Date.now());
   const [notice, setNotice] = useState('');
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(t); }, []);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const savedGate = useStore((st) => st.gateClose);
 
   const order = orderId ? orders.find((o) => o.id === orderId) : orders[0];
   const status = order ? orderStatus(order, now) : 'pending';
   const credit = order ? autoCredit(status, order.total) : 0;
+  const live = order ? trackOrder(order, now, order.run?.label) : null;
+
+  // The courier feed is not connected here, so the order is marked arrived when its live estimate is reached.
+  useEffect(() => {
+    if (order && live && order.arrivedAt === null && now >= live.arriveAt) setArrival(order.id, live.arriveAt);
+  }, [order, live, now, setArrival]);
 
   // Automatic credit: applied once, as soon as the window is missed or the delivery is late.
   useEffect(() => {
@@ -44,8 +55,9 @@ export default function Track() {
   }
 
   const w = arrivalWindow(order.placedAt, order.etaMinutes, order.windowMinutes);
-  const tone = status === 'on_time' ? 'ok' : status === 'pending' ? 'brand' : 'late';
-  const label = { pending: 'On the way', on_time: 'Delivered on time', late: 'Arrived after the window', missed: 'Window missed' }[status];
+  const lv = live!;
+  const gateTime = order.gateClose ?? savedGate;
+  const gate = gateCheck(lv.arriveAt, Math.max(lv.arriveAt, w.end + lv.delayMin * 60_000), gateTime);
   const partner = partnerFor(order.id);
   const refund = refundState(order, now);
   const delivered = order.arrivedAt !== null;
@@ -78,24 +90,63 @@ export default function Track() {
           </Card>
         )}
 
-        <Card className="p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-black">{label}</h2>
-            <Pill tone={tone}>{order.arrivedAt === null ? `Window ${clock(w.start)}–${clock(w.end)}` : `Arrived ${clock(order.arrivedAt)}`}</Pill>
+        <Card className="overflow-hidden p-0">
+          <div className={`relative isolate p-6 text-white ${lv.state === 'late' ? 'bg-gradient-to-br from-red-500 to-rose-800' : lv.state === 'delayed' ? 'bg-gradient-to-br from-amber-500 to-orange-700' : lv.state === 'delivered' ? 'bg-gradient-to-br from-emerald-500 to-teal-800' : 'bg-gradient-to-br from-[#FF9A3D] via-[#FC8019] to-[#D9480F]'}`}>
+            <div className="dot-grid pointer-events-none absolute inset-0 -z-10 opacity-40" aria-hidden="true" />
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold uppercase tracking-widest text-white/85">
+              <span className="inline-flex items-center gap-2"><span className={`h-2 w-2 rounded-full bg-white ${lv.state === 'delivered' ? '' : 'animate-pulse'}`} aria-hidden="true" />{lv.state === 'delivered' ? 'Delivered' : 'Live estimate'}</span>
+              <span>{order.run ? `${order.run.emoji} ${order.run.label} Gate Run` : 'Rider to your gate'}</span>
+            </div>
+            <p className="mt-3 font-display text-4xl font-black sm:text-5xl" role="status" aria-live="polite">{lv.headline}</p>
+            {lv.state !== 'delivered' && lv.state !== 'late' && lv.secondsLeft <= 300 && <p className="mt-1 text-3xl font-black tabular-nums">{mmss(lv.secondsLeft)}</p>}
+            <p className="mt-2 text-lg font-bold">{lv.state === 'delivered' ? `Arrived ${clock(order.arrivedAt as number)}` : `Due by ${clock(lv.arriveAt)}`}{lv.delayMin > 0 && lv.state !== 'delivered' && <span className="ml-2 rounded-full bg-black/25 px-3 py-0.5 text-sm">+{lv.delayMin} min</span>}</p>
+            <p className="mt-1 text-white/90">{lv.now}</p>
+            <div className="mt-5" aria-hidden="true">
+              <div className="relative h-3 rounded-full bg-black/25">
+                <div className="h-full rounded-full bg-white transition-all duration-1000" style={{ width: `${Math.round(progress(order, lv, now) * 100)}%` }} />
+                <span className="absolute top-1/2 -translate-y-1/2 text-2xl transition-all duration-1000" style={{ left: `calc(${Math.round(progress(order, lv, now) * 100)}% - 14px)` }}>{lv.state === 'delivered' ? '🏠' : '🛵'}</span>
+              </div>
+              <div className="mt-2 flex justify-between text-xs font-bold text-white/80"><span>Placed {clock(order.placedAt)}</span><span>Your gate</span></div>
+            </div>
+            <p className="mt-3 text-xs text-white/85">Window {clock(w.start)}–{clock(w.end)}. Miss it and {inr(autoCredit('late', order.total))} credit goes to your wallet on its own.</p>
           </div>
-          <ol className="mt-6 space-y-5">
-            {orderStages(order, now).map((s, i, arr) => (
-              <li key={s.key} className="relative flex gap-4">
-                {i < arr.length - 1 && <span className={`absolute left-[11px] top-6 h-full w-0.5 ${s.done ? 'bg-brand' : 'bg-black/10'}`} aria-hidden="true" />}
-                <span className={`relative z-10 mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-black ${s.done ? 'bg-brand text-white' : 'bg-black/10 text-ink-muted'}`} aria-hidden="true">{s.done ? '✓' : ''}</span>
-                <div>
-                  <p className={`font-bold ${s.done ? '' : 'text-ink-muted'}`}>{s.label}</p>
-                  <p className="text-sm text-ink-muted tabular-nums">{clock(s.at)}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-4 text-xs text-ink-muted">Times are estimates from the restaurant's delivery time. Live courier location is not connected in this build.</p>
+
+          <div className="space-y-5 p-6">
+            {lv.delays.length > 0 && lv.state !== 'delivered' && (
+              <div role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
+                <p className="font-extrabold">Why it moved: +{lv.delayMin} min in total</p>
+                <ul className="mt-1 list-disc pl-5 text-sm">{lv.delays.map((d) => <li key={d.key}>+{d.minutes} min. {d.reason}</li>)}</ul>
+              </div>
+            )}
+            <div>
+              {gateTime ? <GateBadge check={gate} /> : <div className="rounded-2xl border border-black/10 bg-black/[0.03] p-3"><GateTimeField /></div>}
+            </div>
+
+            <ol className="space-y-5">
+              {lv.stages.map((s, i, arr) => (
+                <li key={s.key} className="relative flex gap-4">
+                  {i < arr.length - 1 && <span className={`absolute left-[11px] top-6 h-full w-0.5 ${s.done ? 'bg-brand' : 'bg-black/10'}`} aria-hidden="true" />}
+                  <span className={`relative z-10 mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-black ${s.done ? 'bg-brand text-white' : 'bg-black/10 text-ink-muted'} ${s.active && lv.state !== 'delivered' ? 'ring-4 ring-brand/30' : ''}`} aria-hidden="true">{s.done ? '✓' : ''}</span>
+                  <div>
+                    <p className={`font-bold ${s.done || s.active ? '' : 'text-ink-muted'}`}>{s.label}{s.active && lv.state !== 'delivered' && <span className="ml-2 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-extrabold text-brand-dark">Now</span>}</p>
+                    <p className="text-sm text-ink-muted tabular-nums">{s.done ? '' : 'Expected '}{clock(s.at)}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            <div>
+              <h2 className="text-sm font-extrabold uppercase tracking-wide text-ink-muted">Updates</h2>
+              <ul className="mt-2 space-y-2">
+                {lv.updates.map((u, i) => (
+                  <li key={`${u.at}-${i}`} className={`flex gap-3 rounded-xl px-3 py-2 text-sm ${u.tone === 'warn' ? 'bg-amber-50' : 'bg-black/[0.03]'}`}>
+                    <span className="shrink-0 font-bold tabular-nums text-ink-muted">{clock(u.at)}</span><span>{u.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <p className="text-xs text-ink-muted">Estimates are worked out from the clock and counted down live. Delays and their reasons are shown here as soon as they are known. Live rider location is not connected.</p>
+          </div>
         </Card>
 
         <Card className="flex flex-wrap items-center gap-4 p-5">

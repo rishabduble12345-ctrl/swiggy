@@ -10,7 +10,7 @@ try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(
 const BASE = process.env.BASE_URL ?? 'http://localhost:3000';
 const ROUTES = ['/', '/discover', '/restaurant/ginger-street-co', '/group', '/cart', '/checkout', '/track', '/orders', '/help',
   '/price-check', '/insights', '/validate', '/pilot', '/assistant', '/profile', '/dineout', '/occasions', '/campus-pass',
-  '/photo-credits', '/support', '/executive', '/snap', '/map', '/wrapped', '/tiffin', '/charts', '/aura', '/aura?tab=duels', '/aura?tab=flag', '/aura?tab=explorer', '/aura?tab=goals', '/shabaash', '/tiffin/maa-ka-tiffin', '/kitchen', '/no-such-page'];
+  '/photo-credits', '/support', '/executive', '/snap', '/map', '/wrapped', '/tiffin', '/charts', '/gate-run', '/aura', '/aura?tab=duels', '/aura?tab=flag', '/aura?tab=explorer', '/aura?tab=goals', '/shabaash', '/tiffin/maa-ka-tiffin', '/kitchen', '/no-such-page'];
 const SIZES = [['phone', { width: 390, height: 844 }], ['laptop', { width: 1280, height: 800 }]];
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });

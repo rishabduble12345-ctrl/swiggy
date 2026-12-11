@@ -9,8 +9,12 @@ import { evaluateCoupon, summarise } from '../lib/cart';
 import { openRewards, rewardCoupon } from '../lib/goals';
 import { Button, Card, Pill, SectionTitle } from '../components/ui';
 import { DishThumb } from '../components/Thumb';
+import { GateBadge, GateTimeField } from '../components/GateBits';
+import { RUN_WINDOW_MIN, clockIST, gateCheck, openRuns, runFromKey, untilLabel } from '../lib/gate';
+import { openingRunCount, runApi } from '../lib/runApi';
+import { GATE_NAME } from '../lib/brand';
 
-const clock = (ms: number) => new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
+const clock = clockIST;
 
 export default function Checkout() {
   const navigate = useNavigate();
@@ -27,6 +31,14 @@ export default function Checkout() {
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, []);
+  const gateClose = useStore((s) => s.gateClose);
+  const device = useStore((s) => s.deviceId);
+  const [runKey, setRunKey] = useState<string | null>(null);   // null = deliver as soon as it is ready
+  const [joined, setJoined] = useState<Record<string, number>>({});
+  const runs = openRuns(now);
+  const runKeys = runs.map((r) => r.key).join(',');
+  const campusForRuns = useStore((s) => s.campusId);
+  useEffect(() => { runApi.counts(campusForRuns, runKeys.split(',')).then(setJoined).catch(() => {}); }, [campusForRuns, runKeys]);
 
   // Build the order: the shared group if the user is in one, otherwise their own cart.
   const useGroupOrder = Boolean(group && memberId);
@@ -53,8 +65,13 @@ export default function Checkout() {
   const pilotFree = PILOT_CAMPUS_IDS.includes(campusId);
   const sum = summarise(subtotal, { coupon: couponResult, groupDiscount: groupDisc, tip: useGroupOrder ? 0 : tip, passFreeDelivery: pilotFree });
   const restaurant = RESTAURANTS.find((r) => r.id === restaurantId);
-  const eta = restaurant?.etaMinutes ?? 30;
-  const window = arrivalWindow(now, eta, RULES.windowMinutes);
+  const run = runKey ? runFromKey(runKey, now) : null;
+  const eta = run ? Math.max(1, Math.ceil((run.dropStart - now) / 60_000)) : restaurant?.etaMinutes ?? 30;
+  const windowMin = run ? RUN_WINDOW_MIN : RULES.windowMinutes;
+  const window = run ? { start: run.dropStart, end: run.dropEnd } : arrivalWindow(now, eta, windowMin);
+  const gate = gateCheck(window.start, window.end, gateClose);
+  const asapGate = gateCheck(arrivalWindow(now, restaurant?.etaMinutes ?? 30, RULES.windowMinutes).start, arrivalWindow(now, restaurant?.etaMinutes ?? 30, RULES.windowMinutes).end, gateClose);
+  const safeRun = runs.find((r) => gateCheck(r.dropStart, r.dropEnd, gateClose).state === 'safe');
   const notes = [useGroupOrder ? '' : instructions.trim(), !useGroupOrder && cutlery ? 'Cutlery requested.' : ''].filter(Boolean).join(' ');
 
   if (lines.length === 0) {
@@ -69,9 +86,12 @@ export default function Checkout() {
 
   const place = () => {
     setBusy(true);
+    if (run) runApi.join(device, campusForRuns, run.key).catch(() => {});
     const id = placeOrder({
       etaMinutes: eta,
-      windowMinutes: RULES.windowMinutes,
+      windowMinutes: windowMin,
+      gateClose,
+      run: run ? { key: run.key, label: run.label, emoji: run.emoji } : null,
       total: sum.total,
       discount: sum.couponDiscount + sum.groupDiscount,
       deliveryFee: sum.deliveryFee,
@@ -129,17 +149,52 @@ export default function Checkout() {
           {useGroupOrder && <p className="text-xs text-ink-muted">Split across members: about {inr(Math.round(sum.total / members))} each, before rounding.</p>}
           {notes && <p className="text-xs text-ink-muted">Notes for the rider: {notes}</p>}
         </Card>
+
+        <Card className="space-y-4 p-5">
+          <div>
+            <h2 className="font-extrabold">When should it reach your gate?</h2>
+            <p className="text-sm text-ink-muted">Ride a {GATE_NAME} and your order goes out with the others for that meal in one rider trip. Every option is checked against your gate closing time.</p>
+          </div>
+          <GateTimeField />
+          {(asapGate.state === 'tight' || asapGate.state === 'closed') && safeRun && runKey === null && (
+            <button type="button" onClick={() => setRunKey(safeRun.key)} className="w-full rounded-2xl border border-brand/40 bg-brand-soft px-4 py-3 text-left text-sm font-bold">
+              Delivering now may miss your gate. Switch to the {safeRun.label} {GATE_NAME}{safeRun.today ? '' : ' tomorrow'} at {clockIST(safeRun.dropStart)}? It is safe for your gate.
+            </button>
+          )}
+          <div role="radiogroup" aria-label="Delivery time" className="grid gap-2 sm:grid-cols-2">
+            <button type="button" role="radio" aria-checked={runKey === null} onClick={() => setRunKey(null)} className={`rounded-2xl border-2 p-3 text-left transition ${runKey === null ? 'border-brand bg-brand-soft' : 'border-black/10 bg-white hover:border-brand/60'}`}>
+              <p className="font-extrabold">⚡ As soon as it is ready</p>
+              <p className="text-sm text-ink-muted">Around {clockIST(arrivalWindow(now, restaurant?.etaMinutes ?? 30, RULES.windowMinutes).start)}</p>
+              <p className="mt-1 text-xs font-bold">{asapGate.state === 'unset' ? 'Add your gate time to check' : asapGate.state === 'safe' ? '✅ Safe for your gate' : asapGate.state === 'tight' ? '⚠️ Tight for your gate' : '⛔ Gate will be closed'}</p>
+            </button>
+            {runs.map((r) => {
+              const g = gateCheck(r.dropStart, r.dropEnd, gateClose);
+              const n = openingRunCount(campusForRuns, r.key) + (joined[r.key] ?? 0);
+              const on = runKey === r.key;
+              return (
+                <button key={r.key} type="button" role="radio" aria-checked={on} disabled={g.state === 'closed'} onClick={() => setRunKey(r.key)} className={`rounded-2xl border-2 p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${on ? 'border-brand bg-brand-soft' : 'border-black/10 bg-white hover:border-brand/60'}`}>
+                  <p className="font-extrabold">{r.emoji} {r.label} {GATE_NAME}{r.today ? '' : ' · tomorrow'}</p>
+                  <p className="text-sm text-ink-muted">At your gate {clockIST(r.dropStart)}–{clockIST(r.dropEnd)} · order within {untilLabel(r.cutoffAt, now)}</p>
+                  <p className="mt-1 text-xs font-bold">{g.state === 'unset' ? `${n} orders on this run` : g.state === 'safe' ? `✅ Safe · ${n} orders on this run` : g.state === 'tight' ? `⚠️ Tight · ${n} orders on this run` : '⛔ Gate closed by then'}</p>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-xs text-ink-muted">Order counts on a run start from an illustrative number and grow as students join.</p>
+        </Card>
       </div>
 
       <aside className="space-y-4 lg:sticky lg:top-28 lg:h-fit">
         <Card className="space-y-3 border-brand/30 p-5">
-          <div className="flex items-center justify-between"><h2 className="font-extrabold">Arrival commitment</h2><Pill tone="brand">{RULES.windowMinutes}-min window</Pill></div>
+          <div className="flex items-center justify-between"><h2 className="font-extrabold">Arrival commitment</h2><Pill tone="brand">{windowMin}-min window</Pill></div>
           <p className="text-2xl font-black tabular-nums">{clock(window.start)} – {clock(window.end)}</p>
           <p className="text-sm text-ink-muted">Arrives in this window, or a {inr(RULES.lateCreditAmount)} credit is added to your wallet automatically. No ticket needed.</p>
+          <GateBadge check={gate} />
         </Card>
         <Card className="space-y-3 p-5">
           <p className="text-sm text-ink-muted">Pay {inr(sum.total)} to place this order. Payment is simulated in this build, so no money is taken.</p>
-          <Button className="w-full" onClick={place} disabled={busy}>{busy ? 'Placing…' : `Place order · ${inr(sum.total)}`}</Button>
+          <Button className="w-full" onClick={place} disabled={busy || gate.state === 'closed'}>{busy ? 'Placing…' : `Place order · ${inr(sum.total)}`}</Button>
+          {gate.state === 'closed' && <p role="alert" className="text-sm font-bold text-late">Your gate will be closed. Choose a later {GATE_NAME} or an earlier time above.</p>}
           {!useGroupOrder && <Button variant="ghost" className="w-full" onClick={() => clearCart()}>Clear cart</Button>}
           {!useGroupOrder && <Link to="/cart" className="block text-center text-sm font-bold text-brand-dark">Edit cart</Link>}
         </Card>

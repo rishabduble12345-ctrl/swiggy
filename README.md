@@ -155,3 +155,9 @@ The header is a floating glass capsule: the search link and cart sit on top and 
 ### Junta Charts
 
 `/charts` is a campus-wide chart of dishes. Students upvote or downvote a dish (one vote per device, changeable or withdrawable) and the dishes are ranked by a trust score (Wilson lower bound), so a dish with 90 of 100 upvotes beats one with 3 of 3. Sorts: Most trusted, Most voted, Hot takes. Each row has an Order button. Votes from someone whose own order history on this device includes the dish count double (the flag comes from the device, so it is a hint, not proof). Opening tallies are illustrative and real votes add on top. Votes live in server memory (`server/dishvotes.ts`) and reset on restart. The name is in `src/lib/brand.ts` (`CHARTS_NAME`).
+
+### Gate Run, gate timing and live tracking
+
+- **Gate closing time.** Students enter when their gate closes (saved on the device). At checkout every delivery window is checked: safe (ends 15+ min before closing), tight, or closed (blocked, with a safe option suggested). The verdict also shows on the tracking page, using the live estimate.
+- **Gate Run (`/gate-run`).** Four batched rider trips per day: breakfast, brunch, lunch, dinner. Each has an order cutoff and one drop time at the gate, and orders on the same run go out together. Choose a run at checkout; slots past their cutoff roll to tomorrow. Joins are counted on the server (`server/runs.ts`, memory) and added to an illustrative opening number. Times are India time (`src/lib/gate.ts`).
+- **Live tracking (`src/lib/tracking.ts`).** The estimate is worked out from the order time and the clock, so it counts down (mm:ss in the last five minutes) and never sticks. Delays are generated from the order id, announced at set moments with a reason, add minutes to the estimate and show in an updates feed. An order is marked arrived when its live estimate is reached. There is no real courier feed, so delays are simulated.

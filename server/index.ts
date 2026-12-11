@@ -13,6 +13,7 @@ import * as saath from './saath';
 import * as duels from './duels';
 import * as picks from './picks';
 import * as dishvotes from './dishvotes';
+import * as runs from './runs';
 import { parseDataUrl, readFoodPhoto, MAX_IMAGE_CHARS } from './vision';
 import { randomBytes } from 'node:crypto';
 
@@ -215,6 +216,17 @@ app.post('/api/dishvotes', (req, res) => {
   if (voteWindow.length >= 900) return res.status(429).json({ error: 'Voting is very busy. Try again in a minute.' });
   voteWindow.push(now);
   try { res.json({ counts: dishvotes.vote(req.body?.device, req.body?.dish, req.body?.value, req.body?.ordered) }); } catch (e) { fail(res, e); }
+});
+
+// ---- Gate Runs (batched rider trips) ----
+let runWindow: number[] = [];
+app.get('/api/runs', (req, res) => res.json({ counts: runs.counts(req.query.campus, req.query.slots) }));
+app.post('/api/runs/join', (req, res) => {
+  const now = Date.now();
+  runWindow = runWindow.filter((t) => now - t < 60_000);
+  if (runWindow.length >= 600) return res.status(429).json({ error: 'Gate Runs are very busy. Try again in a minute.' });
+  runWindow.push(now);
+  try { res.json({ count: runs.join(req.body?.device, req.body?.campus, req.body?.slot) }); } catch (e) { fail(res, e); }
 });
 
 // ---- Head-to-head challenges ----

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ASSISTANT_NAME, CHARTS_NAME, GOALS_NAME, MAP_NAME, TIFFIN_NAME } from '../lib/brand';
+import { ASSISTANT_NAME, CHARTS_NAME, GATE_NAME, GOALS_NAME, MAP_NAME, TIFFIN_NAME } from '../lib/brand';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useStore, cartCount } from '../store';
 import { CAMPUSES, DISHES, RESTAURANTS, getCampus, listRestaurantsFor } from '../data/repository';
 import { suggest } from '../lib/browse';
+import { dueAt } from '../lib/tracking';
 import { SearchBox, type SearchItem } from './SearchBox';
 import { AssistantWidget } from './AssistantWidget';
 import SaathBeacon from './SaathBeacon';
@@ -49,7 +50,7 @@ const mainLinks = [
   { to: '/', label: 'Home', icon: '🏠' },
   { to: '/discover', label: 'Discover', icon: '🔍' },
   { to: '/charts', label: CHARTS_NAME, icon: '📊' },
-  { to: '/group', label: 'Group order', icon: '👥' },
+  { to: '/gate-run', label: GATE_NAME, icon: '🚪' },
   { to: '/snap', label: 'Snap & Eat', icon: '📸' },
   { to: '/map', label: MAP_NAME, icon: '🗺️' },
   { to: '/aura', label: GOALS_NAME, icon: '🏆' },
@@ -57,6 +58,7 @@ const mainLinks = [
   { to: '/orders', label: 'Orders', icon: '🧾' },
 ];
 const moreLinks = [
+  { to: '/group', label: '👥 Group order' },
   { to: '/wrapped', label: '✨ Swaad Wrap' },
   { to: '/help', label: 'Help' },
   { to: '/price-check', label: 'Price check' },
@@ -152,6 +154,12 @@ export default function Layout({ children }: { children: ReactNode }) {
   const location = useLocation();
   useEffect(() => { window.scrollTo({ top: 0 }); }, [location.pathname]);
   const reduce = useReducedMotion();
+  // No live courier feed here, so an order is marked arrived once its live estimate is reached, even if Track is not open.
+  const setArrival = useStore((st) => st.setArrival);
+  useEffect(() => {
+    const tick = () => { const n = Date.now(); for (const o of useStore.getState().orders) if (o.arrivedAt === null) { const due = dueAt(o, n).due; if (n >= due) setArrival(o.id, due); } };
+    tick(); const t = setInterval(tick, 20000); return () => clearInterval(t);
+  }, [setArrival]);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 60);
