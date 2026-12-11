@@ -10,3 +10,6 @@ export const GOALS_TAGLINE = 'Farm your aura. Eat the rewards.';
 export const TIFFIN_NAME = 'Dabba Club';
 export const MAP_NAME = 'Bhookh Radar';
 export const GAMES_NAME = 'Daily Drops';
+/** The campus dish chart: students upvote and downvote dishes, the crowd's favourites rise. */
+export const CHARTS_NAME = 'Junta Charts';
+export const CHARTS_TAGLINE = 'Campus votes. The best bites rise.';

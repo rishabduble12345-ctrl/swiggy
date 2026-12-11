@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ASSISTANT_NAME, GOALS_NAME, MAP_NAME, TIFFIN_NAME } from '../lib/brand';
+import { ASSISTANT_NAME, CHARTS_NAME, GOALS_NAME, MAP_NAME, TIFFIN_NAME } from '../lib/brand';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useStore, cartCount } from '../store';
@@ -48,6 +48,7 @@ const tabs = [
 const mainLinks = [
   { to: '/', label: 'Home', icon: '🏠' },
   { to: '/discover', label: 'Discover', icon: '🔍' },
+  { to: '/charts', label: CHARTS_NAME, icon: '📊' },
   { to: '/group', label: 'Group order', icon: '👥' },
   { to: '/snap', label: 'Snap & Eat', icon: '📸' },
   { to: '/map', label: MAP_NAME, icon: '🗺️' },

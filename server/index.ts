@@ -12,6 +12,7 @@ import * as support from './support';
 import * as saath from './saath';
 import * as duels from './duels';
 import * as picks from './picks';
+import * as dishvotes from './dishvotes';
 import { parseDataUrl, readFoodPhoto, MAX_IMAGE_CHARS } from './vision';
 import { randomBytes } from 'node:crypto';
 
@@ -203,6 +204,17 @@ app.post('/api/picks/vote', (req, res) => {
   if (pickWindow.length >= 600) return res.status(429).json({ error: 'Voting is very busy. Try again in a minute.' });
   pickWindow.push(now);
   try { res.json({ result: picks.vote(req.body?.device, req.body?.option) }); } catch (e) { fail(res, e); }
+});
+
+// ---- Junta Charts (dish votes) ----
+let voteWindow: number[] = [];
+app.get('/api/dishvotes', (req, res) => res.json(dishvotes.summary(req.query.device)));
+app.post('/api/dishvotes', (req, res) => {
+  const now = Date.now();
+  voteWindow = voteWindow.filter((t) => now - t < 60_000);
+  if (voteWindow.length >= 900) return res.status(429).json({ error: 'Voting is very busy. Try again in a minute.' });
+  voteWindow.push(now);
+  try { res.json({ counts: dishvotes.vote(req.body?.device, req.body?.dish, req.body?.value, req.body?.ordered) }); } catch (e) { fail(res, e); }
 });
 
 // ---- Head-to-head challenges ----

@@ -1,4 +1,4 @@
-import { ASSISTANT_NAME, GOALS_NAME, MAP_NAME, TIFFIN_NAME } from '../lib/brand';
+import { ASSISTANT_NAME, CHARTS_NAME, GOALS_NAME, MAP_NAME, TIFFIN_NAME } from '../lib/brand';
 import { Reveal, Spot } from '../components/fx';
 import { useAssistant } from '../components/AssistantProvider';
 import { balance, dayStreak } from '../lib/aura';
@@ -96,12 +96,13 @@ function Bento() {
         <h2 id="bento-title" className="sr-only">Features</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:auto-rows-fr">
           <Tile big to="/aura" emoji="🏆" title={`${GOALS_NAME}`} body={`${balance(log)} Aura${streak ? ` · ${streak}-day streak 🔥` : ''}. Daily food games, healthy streaks and bets with friends.`} tone="bg-gradient-to-br from-[#FC8019] via-[#F76B1C] to-[#C2410C] sm:col-span-2" />
+          <Tile big to="/charts" emoji="📊" title={CHARTS_NAME} body="Upvote dishes. Order what campus trusts." tone="bg-gradient-to-br from-violet-600 to-indigo-900 sm:col-span-2" />
           <Tile to="/snap" emoji="📸" title="Snap & Eat" body="Photo a dish, find who sells it." tone="bg-gradient-to-br from-fuchsia-500 to-purple-700" />
           <Tile onClick={() => { a.setMode('mood'); a.setOpen(true); }} emoji="🤔" title="Kya khaun?" body={`Tell ${ASSISTANT_NAME} your mood.`} tone="bg-gradient-to-br from-sky-500 to-indigo-700" />
           <Tile to="/map" emoji="🗺️" title={MAP_NAME} body="What is famous near you." tone="bg-gradient-to-br from-emerald-500 to-teal-700" />
           <Tile to="/tiffin" emoji="🍱" title={TIFFIN_NAME} body="Monthly meals by time slot." tone="bg-gradient-to-br from-amber-500 to-orange-700" />
-          <Tile to="/wrapped" emoji="✨" title="Swaad Wrap" body="Your food year, story style." tone="bg-gradient-to-br from-rose-500 to-pink-700" />
-          <Tile to="/dineout" emoji="🥂" title="Dineout" body="Book a table, fill your passport." tone="bg-gradient-to-br from-slate-700 to-slate-900" />
+          <Tile to="/wrapped" emoji="✨" title="Swaad Wrap" body="Your food year, story style." tone="bg-gradient-to-br from-rose-500 to-pink-700 sm:col-span-2" />
+          <Tile to="/dineout" emoji="🥂" title="Dineout" body="Book a table, fill your passport." tone="bg-gradient-to-br from-slate-700 to-slate-900 sm:col-span-2" />
         </div>
       </section>
     </Reveal>
