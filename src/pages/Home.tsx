@@ -1,3 +1,4 @@
+import { GOALS_NAME } from '../lib/brand';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -114,6 +115,11 @@ export default function Home() {
           </div>
         </Card>
       )}
+
+      <Link to="/shabaash" className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-gradient-to-r from-brand to-[#E8590C] p-5 text-white shadow-card">
+        <span className="min-w-0"><span className="block text-xs font-bold uppercase tracking-wide text-white/90">📣 We cheer for every goal</span><span className="block text-xl font-black">{GOALS_NAME}: bet on yourself</span><span className="block text-sm text-white/95">Pledge a run, a score or a win. Prove it and earn a reward on your next order.</span></span>
+        <span className="rounded-full bg-white px-4 py-2 text-sm font-extrabold text-brand-dark">Set a goal →</span>
+      </Link>
 
       <section aria-labelledby="categories-title">
         <SectionTitle title="Browse by craving" sub="Tap a tile to see matching restaurants." />

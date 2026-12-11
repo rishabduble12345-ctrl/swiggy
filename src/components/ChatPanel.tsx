@@ -1,5 +1,6 @@
+import GoalsPanel from './GoalsPanel';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ASSISTANT_NAME, ASSISTANT_TAGLINE } from '../lib/brand';
+import { ASSISTANT_NAME, ASSISTANT_TAGLINE, GOALS_NAME } from '../lib/brand';
 import { Link } from 'react-router-dom';
 import type { AgentCard, TraceStep } from '../lib/agent/types';
 import { describeStep } from '../lib/agent/steps';
@@ -20,16 +21,16 @@ type Props = {
 /** Messages, proposal cards and the input row. Used by the Assistant page and the floating widget. */
 export function ChatPanel(props: Props) {
   const a = useAssistant();
-  const tab = (m: 'chat' | 'mood', label: string) => (
+  const tab = (m: 'chat' | 'mood' | 'goals', label: string) => (
     <button type="button" role="tab" aria-selected={a.mode === m} onClick={() => a.setMode(m)}
       className={`min-h-[44px] flex-1 border-b-2 px-3 text-sm font-extrabold ${a.mode === m ? 'border-brand text-brand-dark' : 'border-transparent text-ink-muted hover:text-ink'}`}>{label}</button>
   );
   return (
     <div className={`flex min-h-0 flex-col ${props.className ?? ''}`}>
       <div role="tablist" aria-label="Assistant mode" className="flex border-b border-black/5 bg-white">
-        {tab('chat', '💬 Chat')}{tab('mood', '🤔 Kya khaun?')}
+        {tab('chat', '💬 Chat')}{tab('mood', '🤔 Kya khaun?')}{tab('goals', `🏆 ${GOALS_NAME}`)}
       </div>
-      {a.mode === 'mood' ? <MoodPanel className="min-h-0 flex-1" /> : <ChatBody {...props} className="min-h-0 flex-1" />}
+      {a.mode === 'mood' ? <MoodPanel className="min-h-0 flex-1" /> : a.mode === 'goals' ? <GoalsPanel className="min-h-0 flex-1" /> : <ChatBody {...props} className="min-h-0 flex-1" />}
     </div>
   );
 }

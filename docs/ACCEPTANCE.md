@@ -129,3 +129,9 @@ The MCP adapter and its settings, the source badge, the emoji tiles, the old sin
 - [x] Subscribe flow: slot with seats left, start date from tomorrow, hostel, 30-day quote.
 - [x] My plans: skip with 8-hour notice, pause, resume, cancel.
 - [x] `/kitchen` application form; desk lists applications on `/executive`.
+
+## Shabaash
+- [x] Set a goal (type, target, stretch, deadline); validation and 3-goal limit.
+- [x] Close with a number and proof photo; win needs proof; goals lock for 30 minutes.
+- [x] Reward coupon appears in the cart, applies, and is used up by an order; 2 rewards a week.
+- [x] Assistant tab shows running goals; Home banner and header link.

@@ -30,8 +30,8 @@ export type AssistantApi = {
   voiceSupported: boolean;
   open: boolean;
   setOpen: (v: boolean) => void;
-  mode: 'chat' | 'mood';
-  setMode: (m: 'chat' | 'mood') => void;
+  mode: 'chat' | 'mood' | 'goals';
+  setMode: (m: 'chat' | 'mood' | 'goals') => void;
   ask: (message: string) => Promise<void>;
   confirm: (entryId: number, index: number, p: Proposal) => Promise<ApplyResult>;
   cancel: (entryId: number, index: number) => void;
@@ -82,7 +82,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const [listening, setListening] = useState(false);
   const [speak, setSpeak] = useState(false);
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<'chat' | 'mood'>('chat');
+  const [mode, setMode] = useState<'chat' | 'mood' | 'goals'>('chat');
   const [lastLang, setLastLang] = useState<Lang>('en');
   const nextId = useRef(1);
   const recognition = useRef<any>(null);

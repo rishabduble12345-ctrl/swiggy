@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ASSISTANT_NAME } from '../lib/brand';
+import { ASSISTANT_NAME, GOALS_NAME } from '../lib/brand';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useStore, cartCount } from '../store';
@@ -49,6 +49,7 @@ const mainLinks = [
   { to: '/group', label: 'Group order' },
   { to: '/snap', label: '📸 Snap & Eat' },
   { to: '/map', label: '🗺️ Food map' },
+  { to: '/shabaash', label: `🏆 ${GOALS_NAME}` },
   { to: '/tiffin', label: '🍱 Tiffin plans' },
   { to: '/wrapped', label: '✨ Swaad Wrap' },
   { to: '/orders', label: 'Orders' },

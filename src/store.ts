@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { RESTAURANTS, DISHES, PRODUCTS } from './data/repository';
 import { makeReferralCode } from './lib/pass';
+import type { Goal } from './lib/goals';
 
 export type CartLine = {
   id: string;            // line key: dish id, plus a suffix when size or add-ons differ
@@ -99,6 +100,11 @@ type State = {
   toggleTiffinSkip: (id: string, date: string) => void;
   pauseTiffin: (id: string, until: string | null) => void;
   cancelTiffin: (id: string) => void;
+  /** Shabaash goals: pledged, proved and rewarded. Proof photos stay in this browser. */
+  goals: Goal[];
+  addGoal: (g: Goal) => void;
+  updateGoal: (id: string, patch: Partial<Goal>) => void;
+  removeGoal: (id: string) => void;
   examWeek: boolean;
   setExamWeek: (on: boolean) => void;
   /** Suggestions the user dismissed, keyed by day and kind, so they stay dismissed for the day. */
@@ -176,6 +182,10 @@ export const useStore = create<State>()(
       mySaath: null,
       setMySaath: (v) => set({ mySaath: v }),
       tiffinSubs: [],
+      goals: [],
+      addGoal: (g) => set((st) => ({ goals: [g, ...(st.goals ?? [])] })),
+      updateGoal: (id, patch) => set((st) => ({ goals: (st.goals ?? []).map((g) => (g.id === id ? { ...g, ...patch } : g)) })),
+      removeGoal: (id) => set((st) => ({ goals: (st.goals ?? []).filter((g) => g.id !== id || g.status !== 'active') })),
       addTiffin: (v) => {
         const sub: TiffinSub = { ...v, id: 'TF' + uid().toUpperCase().slice(0, 6), createdAt: Date.now(), skips: [], pausedUntil: null, status: 'active' };
         set((st) => ({ tiffinSubs: [sub, ...(st.tiffinSubs ?? [])] }));
@@ -242,6 +252,7 @@ export const useStore = create<State>()(
         const id = 'CG' + Math.floor(100000 + Math.random() * 899999);
         set((s) => ({
           orders: [{ ...o, id, placedAt: Date.now(), arrivedAt: null, credited: 0, creditFiled: false }, ...s.orders],
+          goals: (s.goals ?? []).map((g) => (g.reward && s.coupon && g.reward.code === s.coupon.toUpperCase() && !g.reward.usedOn ? { ...g, reward: { ...g.reward, usedOn: id } } : g)),
           cart: {},
           coupon: null,
           tip: 0,

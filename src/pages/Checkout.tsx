@@ -6,6 +6,7 @@ import { PILOT_CAMPUS_IDS } from '../lib/pass';
 import { useGroup } from '../lib/useGroup';
 import { arrivalWindow, groupDiscount, groupDiscountRate, inr } from '../lib/logic';
 import { evaluateCoupon, summarise } from '../lib/cart';
+import { openRewards, rewardCoupon } from '../lib/goals';
 import { Button, Card, Pill, SectionTitle } from '../components/ui';
 import { DishThumb } from '../components/Thumb';
 
@@ -47,7 +48,7 @@ export default function Checkout() {
 
   // A group order uses the group discount. A solo cart can use a campus code and a tip.
   const groupDisc = useGroupOrder ? groupDiscount(subtotal, members) : 0;
-  const couponResult = useGroupOrder ? null : evaluateCoupon(coupon, subtotal);
+  const couponResult = useGroupOrder ? null : evaluateCoupon(coupon, subtotal, openRewards(useStore.getState().goals ?? []).map(rewardCoupon));
   const campusId = useStore((s) => s.campusId);
   const pilotFree = PILOT_CAMPUS_IDS.includes(campusId);
   const sum = summarise(subtotal, { coupon: couponResult, groupDiscount: groupDisc, tip: useGroupOrder ? 0 : tip, passFreeDelivery: pilotFree });

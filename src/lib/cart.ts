@@ -62,9 +62,9 @@ export type CouponResult =
   | { ok: true; coupon: Coupon; discount: number; deliveryWaived: boolean }
   | { ok: false; code: string; reason: string };
 
-export function evaluateCoupon(code: string | null, subtotal: number): CouponResult | null {
+export function evaluateCoupon(code: string | null, subtotal: number, personal: Coupon[] = []): CouponResult | null {
   if (!code) return null;
-  const coupon = COUPONS.find((c) => c.code === code.toUpperCase());
+  const coupon = [...COUPONS, ...personal].find((c) => c.code === code.toUpperCase());
   if (!coupon) return { ok: false, code, reason: `"${code}" is not a campus code.` };
   if (subtotal < coupon.minSubtotal) {
     return { ok: false, code, reason: `Add ${inr(coupon.minSubtotal - subtotal)} more to use ${coupon.code}.` };

@@ -127,3 +127,9 @@ Kitchens that want to sell to students apply at `/kitchen`. Applications are hel
 
 ### Database (optional)
 Set `DATABASE_URL` to a Postgres connection string and kitchen applications (and the apply rate limit) are stored there; tables are created on first use. Without it the app keeps them in memory. The connection stays on the server.
+
+## Shabaash (goals and rewards)
+
+`/shabaash` (name set in `src/lib/brand.ts`) lets a student pledge a goal (a run, an exam score, winning a contest, study hours, a daily habit or their own), pick a stretch level (Chill ₹30, Solid ₹60, Beast ₹100 off) and a deadline within 30 days. After it has been locked for 30 minutes they close it with the number they reached and a proof photo. A win unlocks a personal `SHAB-XXXXX` coupon that shows up in the cart and is used up by the order. Up to 3 goals run at once and up to 2 rewards are paid a week. Goals also show under the **Shabaash** tab inside the assistant. Rules live in `src/lib/goals.ts` with tests.
+
+Goals, proof photos (shrunk to small JPEGs) and rewards are stored in the browser only, and rewards are trust-based: nothing checks a proof photo.

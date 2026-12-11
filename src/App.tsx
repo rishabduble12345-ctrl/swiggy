@@ -24,6 +24,7 @@ import Executive from './pages/Executive';
 import Snap from './pages/Snap';
 import FoodMap from './pages/FoodMap';
 import Wrapped from './pages/Wrapped';
+import Shabaash from './pages/Shabaash';
 import Tiffin from './pages/Tiffin';
 import TiffinKitchen from './pages/TiffinKitchen';
 import KitchenApply from './pages/KitchenApply';
@@ -59,6 +60,7 @@ export default function App() {
         <Route path="/snap" element={<Snap />} />
         <Route path="/map" element={<FoodMap />} />
         <Route path="/wrapped" element={<Wrapped />} />
+        <Route path="/shabaash" element={<Shabaash />} />
         <Route path="/tiffin" element={<Tiffin />} />
         <Route path="/tiffin/:id" element={<TiffinKitchen />} />
         <Route path="/kitchen" element={<KitchenApply />} />

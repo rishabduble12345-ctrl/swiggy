@@ -4,6 +4,7 @@ import SaathCard from '../components/SaathCard';
 import { getRestaurant, RULES } from '../data/repository';
 import { useStore } from '../store';
 import { PILOT_CAMPUS_IDS } from '../lib/pass';
+import { rewardCoupon, openRewards } from '../lib/goals';
 import { COUPONS, evaluateCoupon, freeDeliveryNote, summarise, TIP_OPTIONS } from '../lib/cart';
 import { inr } from '../lib/logic';
 import { Button, Card, Pill, SectionTitle } from '../components/ui';
@@ -26,7 +27,9 @@ export default function Cart() {
 
   const lines = Object.values(cart);
   const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
-  const couponResult = evaluateCoupon(coupon, subtotal);
+  const goals = useStore((s) => s.goals ?? []);
+  const personal = openRewards(goals).map(rewardCoupon);
+  const couponResult = evaluateCoupon(coupon, subtotal, personal);
   const campusId = useStore((s) => s.campusId);
   const pilotFree = PILOT_CAMPUS_IDS.includes(campusId);
   const summary = summarise(subtotal, { coupon: couponResult, tip, passFreeDelivery: pilotFree });
@@ -46,7 +49,7 @@ export default function Cart() {
   const apply = () => {
     const c = code.trim().toUpperCase();
     if (!c) return;
-    const result = evaluateCoupon(c, subtotal);
+    const result = evaluateCoupon(c, subtotal, personal);
     if (result && !result.ok) { setError(result.reason); return; }
     applyCoupon(c);
     setCode('');
@@ -113,6 +116,14 @@ export default function Cart() {
           )}
           {coupon && couponResult && !couponResult.ok && (
             <p className="text-sm text-ink-muted">{couponResult.reason} The code is not applied.</p>
+          )}
+          {personal.length > 0 && (
+            <div className="space-y-1">
+              <p className="text-xs font-bold text-ink-muted">Your Shabaash rewards</p>
+              <div className="flex flex-wrap gap-2">{personal.map((c) => (
+                <button key={c.code} type="button" onClick={() => { applyCoupon(c.code); setError(''); }} className="min-h-[40px] rounded-full border border-brand bg-brand-soft px-3 text-sm font-bold text-brand-dark">🏆 {c.code} · ₹{c.value} off</button>
+              ))}</div>
+            </div>
           )}
           <p className="text-xs text-ink-muted">Try: {COUPONS.map((c) => c.code).join(', ')}. One code at a time.</p>
         </Card>
