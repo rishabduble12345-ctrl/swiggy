@@ -79,7 +79,7 @@ export function SearchBox({ value, onChange, items, onPick }: Props) {
   return (
     <div className="relative flex-1">
       <div className="flex items-stretch gap-2">
-        <label className="flex-1">
+        <label className="relative flex-1"><span aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl">🔍</span>
           <span className="sr-only">Search restaurants, cuisines or dishes</span>
           <input
             ref={inputRef}
@@ -94,7 +94,7 @@ export function SearchBox({ value, onChange, items, onPick }: Props) {
             aria-autocomplete="list"
             aria-expanded={showList}
             aria-controls="search-suggestions"
-            className="w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-base outline-none focus:border-brand"
+            className="w-full rounded-full border-2 border-transparent bg-white py-3.5 pl-12 pr-4 text-base shadow-[0_8px_30px_rgba(28,28,28,0.12)] outline-none transition placeholder:text-ink/40 focus:border-brand focus:shadow-[0_8px_34px_rgba(252,128,25,0.3)]"
           />
         </label>
         <button
@@ -102,14 +102,14 @@ export function SearchBox({ value, onChange, items, onPick }: Props) {
           onClick={startVoice}
           disabled={listening}
           aria-label={listening ? 'Listening' : 'Search by voice'}
-          className="min-h-[44px] shrink-0 rounded-xl border border-black/10 bg-white px-4 text-sm font-bold hover:border-brand disabled:opacity-60"
+          className="min-h-[52px] shrink-0 rounded-full bg-white px-5 text-sm font-extrabold shadow-[0_8px_30px_rgba(28,28,28,0.12)] transition hover:scale-105 disabled:opacity-60"
         >
-          {listening ? 'Listening…' : 'Speak'}
+          {listening ? 'Listening…' : '🎤 Speak'}
         </button>
       </div>
       {voiceNote && <p className="mt-1 text-sm text-ink-muted" role="status">{voiceNote}</p>}
       {showList && (
-        <ul id="search-suggestions" role="listbox" className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-black/10 bg-white shadow-card">
+        <ul id="search-suggestions" role="listbox" className="absolute z-20 mt-2 w-full overflow-hidden rounded-2xl border border-black/10 bg-white shadow-[0_18px_50px_rgba(28,28,28,0.2)]">
           {items.map((it) => (
             <li key={it.key} role="option" aria-selected={false}>
               <button

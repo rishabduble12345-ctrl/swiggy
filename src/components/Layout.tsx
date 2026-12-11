@@ -22,7 +22,7 @@ function CampusChip({ className = '' }: { className?: string }) {
   const setCampus = useStore((s) => s.setCampus);
   const campus = getCampus(campusId) ?? CAMPUSES[0];
   return (
-    <label className={`relative inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-black/10 bg-white px-3 text-left shadow-sm hover:border-brand ${className}`}>
+    <label className={`relative inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-black/10 bg-white/90 px-4 text-left shadow-sm transition hover:border-brand hover:shadow-md ${className}`}>
       <span aria-hidden="true" className="text-lg">📍</span>
       <span className="min-w-0 leading-tight">
         <span className="block text-[10px] font-bold uppercase tracking-wide text-ink-muted">Delivering to</span>
@@ -44,14 +44,14 @@ const tabs = [
 ];
 
 const mainLinks = [
-  { to: '/', label: 'Home' },
-  { to: '/discover', label: 'Discover' },
-  { to: '/group', label: 'Group order' },
-  { to: '/snap', label: '📸 Snap & Eat' },
-  { to: '/map', label: `🗺️ ${MAP_NAME}` },
-  { to: '/aura', label: `🏆 ${GOALS_NAME}` },
-  { to: '/tiffin', label: `🍱 ${TIFFIN_NAME}` },
-  { to: '/orders', label: 'Orders' },
+  { to: '/', label: 'Home', icon: '🏠' },
+  { to: '/discover', label: 'Discover', icon: '🔍' },
+  { to: '/group', label: 'Group order', icon: '👥' },
+  { to: '/snap', label: 'Snap & Eat', icon: '📸' },
+  { to: '/map', label: MAP_NAME, icon: '🗺️' },
+  { to: '/aura', label: GOALS_NAME, icon: '🏆' },
+  { to: '/tiffin', label: TIFFIN_NAME, icon: '🍱' },
+  { to: '/orders', label: 'Orders', icon: '🧾' },
 ];
 const moreLinks = [
   { to: '/wrapped', label: '✨ Swaad Wrap' },
@@ -66,16 +66,14 @@ const moreLinks = [
   { to: '/insights', label: 'Insights' },
 ];
 
-const linkCls = ({ isActive }: { isActive: boolean }) =>
-  `relative whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-bold transition-colors ${isActive ? 'text-brand-dark' : 'text-ink-muted hover:bg-black/5 hover:text-ink'}`;
-
 /** A top-bar link whose highlight pill slides to the active page. */
-function TopLink({ to, label }: { to: string; label: string }) {
+function TopLink({ to, label, icon }: { to: string; label: string; icon: string }) {
   return (
-    <NavLink to={to} end={to === '/'} className={linkCls}>
+    <NavLink to={to} end={to === '/'} className={({ isActive }) => `group relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-extrabold transition-colors ${isActive ? 'text-white' : 'text-ink/70 hover:text-ink'}`}>
       {({ isActive }) => (
         <>
-          {isActive && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-brand-soft shadow-[inset_0_0_0_1px_rgba(252,128,25,0.25)]" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+          {isActive && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-gradient-to-r from-[#FF9A3D] to-[#EE6A0C] shadow-[0_6px_18px_rgba(252,128,25,0.45)]" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
+          <span className="relative text-base transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-110" aria-hidden="true">{icon}</span>
           <span className="relative">{label}</span>
         </>
       )}
@@ -100,7 +98,7 @@ function MoreMenu() {
   return (
     <div ref={ref} className="relative">
       <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}
-        className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-bold ${active ? 'bg-brand-soft text-brand-dark' : 'text-ink-muted hover:bg-black/5 hover:text-ink'}`}>More ▾</button>
+        className={`whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-extrabold transition-colors ${active ? 'bg-brand-soft text-brand-dark' : 'text-ink/70 hover:text-ink'}`}>More ▾</button>
       {open && (
         <ul className="absolute right-0 top-full z-40 mt-2 w-48 rounded-2xl border border-black/10 bg-white p-2 shadow-xl">
           {moreLinks.map((n) => (
@@ -112,36 +110,61 @@ function MoreMenu() {
   );
 }
 
+/** The cart button. It gives a small bump whenever the count changes. */
+function CartButton({ count, compact = false }: { count: number; compact?: boolean }) {
+  const reduce = useReducedMotion();
+  return (
+    <Link to="/cart" className={`btn-primary relative inline-flex items-center gap-2 rounded-full font-extrabold text-white transition ${compact ? 'min-h-[40px] px-4 text-sm' : 'min-h-[44px] px-5'}`} aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}>
+      <span aria-hidden="true">🛒</span> Cart
+      <motion.span key={count} initial={reduce ? false : { scale: 1.6 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 18 }} className="rounded-full bg-white px-2 text-xs font-extrabold text-brand-dark tabular-nums">{count}</motion.span>
+    </Link>
+  );
+}
+
 export default function Layout({ children }: { children: ReactNode }) {
   const count = useStore((s) => cartCount(s.cart));
   const location = useLocation();
   useEffect(() => { window.scrollTo({ top: 0 }); }, [location.pathname]);
   const reduce = useReducedMotion();
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 60);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
 
   return (
     <div className="min-h-dvh flex flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
-      <header className="glass sticky top-0 z-30 border-b border-black/5">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
-          <Wordmark />
-          <div className="ml-auto flex items-center gap-2">
-            <CampusChip className="hidden sm:inline-flex" />
-            <Link to="/cart" className="btn-primary relative inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 font-bold text-white transition" aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`}>
-              Cart
-              <span className="rounded-full bg-white px-2 text-xs font-extrabold text-brand-dark tabular-nums">{count}</span>
-            </Link>
+      <header className="sticky top-0 z-30 px-3 pt-3 sm:px-4">
+        <div className={`glass mx-auto max-w-7xl rounded-[1.75rem] border border-white/70 transition-shadow duration-300 ${scrolled ? 'shadow-[0_14px_40px_rgba(28,28,28,0.14)]' : 'shadow-[0_6px_24px_rgba(28,28,28,0.07)]'}`}>
+          <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${scrolled ? 'md:grid-rows-[0fr]' : 'md:grid-rows-[1fr]'} grid-rows-[1fr]`}>
+            <div className="min-h-0 overflow-hidden">
+              <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                <Wordmark />
+                <Link to="/discover" className="group mx-auto hidden h-11 w-full max-w-md items-center gap-3 rounded-full border border-black/10 bg-white/80 px-4 text-sm text-ink-muted shadow-inner transition hover:border-brand hover:bg-white md:flex" aria-label="Search restaurants and dishes">
+                  <span aria-hidden="true">🔍</span><span className="truncate">Search biryani, dosa, cafés…</span><kbd className="ml-auto rounded-md border border-black/10 bg-white px-1.5 text-xs font-bold text-ink/60">/</kbd>
+                </Link>
+                <div className="ml-auto flex items-center gap-2 md:ml-0">
+                  <CampusChip className="hidden sm:inline-flex" />
+                  <CartButton count={count} />
+                </div>
+              </div>
+            </div>
           </div>
+          <div className="px-4 pb-2 sm:hidden"><CampusChip className="w-full" /></div>
+          <nav className="flex items-center gap-1 px-2 pb-2 sm:px-3 md:pt-1" aria-label="Main">
+            <div className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto rounded-full bg-black/[0.04] p-1 [scrollbar-width:none] md:justify-center">
+              {mainLinks.map((n) => <TopLink key={n.to} {...n} />)}
+              <MoreMenu />
+            </div>
+            <div className={`overflow-hidden transition-all duration-300 ${scrolled ? 'ml-1 hidden w-auto opacity-100 md:block' : 'hidden w-0 opacity-0'}`}><CartButton count={count} compact /></div>
+          </nav>
         </div>
-        <div className="mx-auto max-w-7xl px-4 pb-2 sm:hidden"><CampusChip className="w-full" /></div>
-        <nav className="mx-auto flex max-w-7xl items-center gap-1 px-4 pb-3" aria-label="Main">
-          <div className="flex min-w-0 gap-1 overflow-x-auto">
-            {mainLinks.map((n) => <TopLink key={n.to} to={n.to} label={n.label} />)}
-          </div>
-          <MoreMenu />
-        </nav>
       </header>
 
-      <main id="main" className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 pb-28 pt-6 md:pb-12">
+      <main id="main" className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 pb-32 pt-6 md:pb-12">
         <motion.div key={location.pathname} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: 'easeOut' }}>
           {children}
         </motion.div>
@@ -151,12 +174,17 @@ export default function Layout({ children }: { children: ReactNode }) {
         Built for Swiggy Food for Thought 2.0. Restaurants, prices, ratings and campus names are illustrative. Not affiliated with any restaurant or rival app. <Link to="/photo-credits" className="font-bold underline">Photo credits</Link>
       </footer>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-black/5 bg-white md:hidden" aria-label="Mobile">
-        <div className="grid grid-cols-5 pb-[env(safe-area-inset-bottom,0px)]">
+      <nav className="fixed inset-x-3 bottom-3 z-30 md:hidden" aria-label="Mobile">
+        <div className="glass grid grid-cols-5 rounded-[1.75rem] border border-white/70 p-1.5 shadow-[0_12px_36px_rgba(28,28,28,0.2)] pb-[max(0.375rem,env(safe-area-inset-bottom,0px))]">
           {tabs.map((t) => (
-            <NavLink key={t.to} to={t.to} end={t.to === '/'} className={({ isActive }) => `flex min-h-[56px] flex-col items-center justify-center text-[11px] font-bold ${isActive ? 'text-brand-dark' : 'text-ink-muted'}`}>
-              <span className="text-lg leading-none" aria-hidden="true">{t.icon}</span>
-              {t.label}
+            <NavLink key={t.to} to={t.to} end={t.to === '/'} className={({ isActive }) => `relative flex min-h-[52px] flex-col items-center justify-center rounded-2xl text-[11px] font-extrabold transition-colors ${isActive ? 'text-white' : 'text-ink-muted'}`}>
+              {({ isActive }) => (
+                <>
+                  {isActive && <motion.span layoutId="dock-pill" className="absolute inset-0 rounded-2xl bg-gradient-to-br from-[#FF9A3D] to-[#EE6A0C] shadow-[0_6px_16px_rgba(252,128,25,0.45)]" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
+                  <span className="relative text-lg leading-none" aria-hidden="true">{t.icon}</span>
+                  <span className="relative">{t.label}</span>
+                </>
+              )}
             </NavLink>
           ))}
         </div>

@@ -69,3 +69,14 @@ body {
 .floaty { animation: floaty 6s ease-in-out infinite; }
 .shimmer-text { background-image: linear-gradient(100deg, #fff 0%, #FFD9B0 30%, #fff 55%, #FFD9B0 80%, #fff 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 6s linear infinite; }
 .dot-grid { background-image: radial-gradient(rgba(255,255,255,0.14) 1px, transparent 1px); background-size: 22px 22px; }
+
+@keyframes card-in { from { opacity: 0; transform: translateY(18px) scale(0.98); } to { opacity: 1; transform: none; } }
+.card-in { animation: card-in 0.5s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes bump { 0%,100% { transform: scale(1); } 40% { transform: scale(1.12); } }
+@keyframes wiggle { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-8deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-5deg); } 80% { transform: rotate(4deg); } }
+.wiggle { animation: wiggle 1.2s ease-in-out 1s 2; }
+input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { transition: border-color .2s, box-shadow .2s; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(252, 128, 25, 0.22); border-color: #FC8019; }
+* { scrollbar-width: thin; scrollbar-color: rgba(252,128,25,.45) transparent; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(0.92); } to { opacity: 1; transform: none; } }
+.toast-in { animation: toast-in 0.35s cubic-bezier(.2,1.2,.4,1) both; }

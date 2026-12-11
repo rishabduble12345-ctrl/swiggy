@@ -149,3 +149,5 @@ Aura points are the currency. They are earned and spent on `/aura` and kept on t
 ### Look and feel
 
 The orange palette is unchanged. The header is frosted glass with a sliding highlight, the home page has a dark hero with drifting glows and a tile grid for the extra features, cards lift on hover and tiles have a pointer spotlight. Motion respects the reduced-motion setting. Feature names live in `src/lib/brand.ts` (`GOALS_NAME`, `TIFFIN_NAME`, `MAP_NAME`).
+
+The header is a floating glass capsule: the search link and cart sit on top and fold away as you scroll, and the nav row has icons with a sliding pill. On phones it becomes a floating bottom dock. Discover opens with a "What are you craving?" hero, a cuisine emoji rail and image-first restaurant cards. The Bhukkad assistant has a gradient panel, quick-action tiles and an "Ask Bhukkad" launcher. Head-to-head challenges stay friendly: the winner gets a Swiggy-issued coupon that works at any restaurant, and Swiggy Campus never holds, tracks or moves money between friends.

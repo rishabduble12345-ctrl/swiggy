@@ -189,7 +189,7 @@ export default function Duels() {
         <h2 id="duels-title" className="text-lg font-black">Your challenges ({mine.length})</h2>
         {mine.length === 0 ? <Card className="p-6 text-center text-sm text-ink-muted">No challenges yet. Create one and send the code to a friend.</Card>
           : <ul className="grid gap-3 lg:grid-cols-2">{mine.map((m) => <DuelCard key={m.code} code={m.code} token={m.token} view={views[m.code]} reload={reload} />)}</ul>}
-        <p className="text-xs text-ink-muted">Results are self-reported. The loser can confirm or dispute, and a dispute cancels the prize. Rewards count towards the {MAX_REWARDS_PER_WEEK} a week limit.</p>
+        <p className="text-xs text-ink-muted">Results are self-reported. The loser can confirm or dispute, and a dispute cancels the prize. The prize is a coupon that works at any restaurant. Swiggy Campus never holds, tracks or moves money between friends, so keep these challenges friendly. Rewards count towards the {MAX_REWARDS_PER_WEEK} a week limit.</p>
       </section>
     </div>
   );

@@ -23,11 +23,11 @@ export function ChatPanel(props: Props) {
   const a = useAssistant();
   const tab = (m: 'chat' | 'mood' | 'goals', label: string) => (
     <button type="button" role="tab" aria-selected={a.mode === m} onClick={() => a.setMode(m)}
-      className={`min-h-[44px] flex-1 border-b-2 px-3 text-sm font-extrabold ${a.mode === m ? 'border-brand text-brand-dark' : 'border-transparent text-ink-muted hover:text-ink'}`}>{label}</button>
+      className={`min-h-[40px] flex-1 rounded-full px-3 text-sm font-extrabold transition ${a.mode === m ? 'bg-ink text-white shadow-md' : 'text-ink-muted hover:bg-black/5 hover:text-ink'}`}>{label}</button>
   );
   return (
     <div className={`flex min-h-0 flex-col ${props.className ?? ''}`}>
-      <div role="tablist" aria-label="Assistant mode" className="flex border-b border-black/5 bg-white">
+      <div role="tablist" aria-label="Assistant mode" className="mx-3 mb-2 flex gap-1 rounded-full bg-black/[0.05] p-1">
         {tab('chat', '💬 Chat')}{tab('mood', '🤔 Kya khaun?')}{tab('goals', `🏆 ${GOALS_NAME}`)}
       </div>
       {a.mode === 'mood' ? <MoodPanel className="min-h-0 flex-1" /> : a.mode === 'goals' ? <GoalsPanel className="min-h-0 flex-1" /> : <ChatBody {...props} className="min-h-0 flex-1" />}
@@ -58,13 +58,13 @@ function ChatBody({ inputId, suggestions, intro = 'Try one of these:', className
             <p className="text-sm text-ink-muted">{intro}</p>
             <div className="flex flex-wrap gap-2">
               {suggestions.map((s) => (
-                <button key={s} type="button" onClick={() => void a.ask(s)} className="min-h-[44px] rounded-full border border-black/10 bg-white px-4 text-left text-sm font-bold hover:border-brand">{s}</button>
+                <button key={s} type="button" onClick={() => void a.ask(s)} className="min-h-[44px] rounded-full border border-black/10 bg-white px-4 text-left text-sm font-bold transition hover:-translate-y-0.5 hover:border-brand hover:bg-brand-soft hover:shadow-md active:scale-95">{s}</button>
               ))}
             </div>
           </div>
         )}
         {a.entries.map((en) => en.role === 'user' ? (
-          <div key={en.id} className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-brand px-4 py-2 text-white">{en.text}</div>
+          <div key={en.id} className="zing-pop ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-br from-[#FF9A3D] to-[#EE6A0C] px-4 py-2.5 text-white shadow-[0_6px_16px_rgba(252,128,25,0.3)]">{en.text}</div>
         ) : (
           <div key={en.id} className="zing-pop flex max-w-[96%] items-start gap-2">
             <ZingAvatar size={28} />
@@ -116,7 +116,7 @@ function ChatBody({ inputId, suggestions, intro = 'Try one of these:', className
           onChange={(e) => a.setText(e.target.value)}
           maxLength={500}
           placeholder="Ask in English or Hindi"
-          className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-black/10 px-4 outline-none focus:border-brand"
+          className="min-h-[46px] min-w-0 flex-1 rounded-full border border-black/10 bg-white px-5 outline-none"
         />
         <button
           type="button"
@@ -125,9 +125,9 @@ function ChatBody({ inputId, suggestions, intro = 'Try one of these:', className
           aria-pressed={a.listening}
           aria-label={a.listening ? 'Stop listening' : 'Speak your message'}
           title={a.voiceSupported ? '' : 'Voice input needs a browser with speech recognition. Type instead.'}
-          className={`min-h-[44px] rounded-xl border px-3 font-bold disabled:opacity-40 ${a.listening ? 'border-brand bg-brand-soft' : 'border-black/10 bg-white'}`}
+          className={`min-h-[46px] rounded-full border px-4 font-bold transition disabled:opacity-40 ${a.listening ? 'border-brand bg-brand-soft' : 'border-black/10 bg-white hover:border-brand'}`}
         >
-          {a.listening ? 'Listening' : 'Mic'}
+          {a.listening ? 'Listening' : '🎤'}
         </button>
         <Button type="submit" disabled={a.busy || !a.text.trim()}>Send</Button>
       </form>

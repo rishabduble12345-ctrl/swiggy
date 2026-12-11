@@ -26,8 +26,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {items.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto max-w-md rounded-xl px-4 py-3 text-sm font-bold text-white shadow-card ${t.tone === 'error' ? 'bg-late' : t.tone === 'info' ? 'bg-ink' : 'bg-ok'}`}
+            className={`toast-in pointer-events-auto flex max-w-md items-center gap-2.5 rounded-full py-2.5 pl-3 pr-5 text-sm font-extrabold text-white shadow-[0_14px_36px_rgba(28,28,28,0.3)] ring-1 ring-white/20 ${t.tone === 'error' ? 'bg-late' : t.tone === 'info' ? 'bg-ink' : 'bg-gradient-to-r from-[#1E8E3E] to-[#2FB457]'}`}
           >
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/25 text-xs" aria-hidden="true">{t.tone === 'error' ? '!' : t.tone === 'info' ? 'i' : '✓'}</span>
             {t.message}
           </div>
         ))}

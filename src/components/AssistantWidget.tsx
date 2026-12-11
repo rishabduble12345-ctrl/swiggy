@@ -58,19 +58,19 @@ export function AssistantWidget() {
           ref={panelRef}
           role="dialog"
           aria-label={`${ASSISTANT_NAME}, the campus assistant`}
-          className="zing-pop fixed bottom-[9.5rem] right-4 z-40 flex h-[min(78dvh,640px)] w-[min(calc(100vw-2rem),400px)] flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-2xl md:bottom-24"
+          className="zing-pop fixed bottom-[9.5rem] right-4 z-40 flex h-[min(78dvh,660px)] w-[min(calc(100vw-2rem),420px)] flex-col overflow-hidden rounded-[1.75rem] border border-white/60 bg-white shadow-[0_30px_80px_rgba(28,28,28,0.35)] ring-1 ring-black/5 md:bottom-24"
         >
-          <header className="flex items-center justify-between gap-2 bg-gradient-to-r from-brand to-brand-dark px-4 py-3 text-white">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="rounded-full bg-white/95 p-0.5"><ZingAvatar size={38} /></span>
+          <header className="relative flex items-center justify-between gap-2 overflow-hidden bg-gradient-to-br from-[#FF9A3D] via-[#FC8019] to-[#D9480F] px-4 py-4 text-white"><span className="blob-a pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/25 blur-2xl" aria-hidden="true" /><span className="dot-grid pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
+            <div className="relative flex min-w-0 items-center gap-3">
+              <span className="rounded-full bg-white/95 p-0.5 shadow-lg"><ZingAvatar size={38} /></span>
               <div className="min-w-0">
                 <p className="flex items-center gap-2 font-display text-lg font-black leading-tight">{ASSISTANT_NAME} <span className="inline-flex items-center gap-1 text-[11px] font-bold text-white/90"><span className="h-2 w-2 rounded-full bg-green-300" aria-hidden="true" />online</span></p>
                 <p className="truncate text-xs text-white/90">{ASSISTANT_TAGLINE}</p>
               </div>
             </div>
-            <div className="flex shrink-0 items-center gap-1">
-              <Link to="/assistant" onClick={() => a.setOpen(false)} className="rounded-lg px-2 py-2 text-xs font-bold underline hover:bg-white/10">Full page</Link>
-              <button type="button" onClick={() => a.setOpen(false)} aria-label="Close assistant" className="flex h-9 w-9 items-center justify-center rounded-lg text-xl font-bold hover:bg-white/10">×</button>
+            <div className="relative flex shrink-0 items-center gap-1">
+              <Link to="/assistant" onClick={() => a.setOpen(false)} className="rounded-full bg-white/20 px-3 py-1.5 text-xs font-extrabold backdrop-blur transition hover:bg-white/30">Full page</Link>
+              <button type="button" onClick={() => a.setOpen(false)} aria-label="Close assistant" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-xl font-bold backdrop-blur transition hover:rotate-90 hover:bg-white/30">×</button>
             </div>
           </header>
           <ZingActions onGo={() => a.setOpen(false)} />
@@ -83,7 +83,7 @@ export function AssistantWidget() {
         </div>
       )}
       {teaser && !a.open && (
-        <div className="zing-pop fixed bottom-[4.9rem] right-20 z-40 flex max-w-[220px] items-start gap-2 rounded-2xl rounded-br-sm bg-white px-4 py-3 text-sm font-bold shadow-xl ring-1 ring-black/5 md:bottom-8" role="status">
+        <div className="zing-pop fixed bottom-[5.6rem] right-4 z-40 flex max-w-[230px] items-start gap-2 rounded-2xl rounded-br-sm bg-white px-4 py-3 text-sm font-bold shadow-[0_14px_40px_rgba(28,28,28,0.22)] ring-1 ring-black/5 md:bottom-24" role="status">
           <span>Hungry or stuck? Ask {ASSISTANT_NAME}.</span>
           <button type="button" onClick={() => setTeaser(false)} aria-label="Dismiss" className="-mr-1 text-ink-muted hover:text-ink">×</button>
         </div>
@@ -93,9 +93,12 @@ export function AssistantWidget() {
         onClick={() => a.setOpen(!a.open)}
         aria-expanded={a.open}
         aria-label={a.open ? `Close ${ASSISTANT_NAME}, the campus assistant` : `Open ${ASSISTANT_NAME}, the campus assistant`}
-        className={`fixed bottom-[4.75rem] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-lg ring-2 ring-brand transition hover:scale-105 md:bottom-6`}
+        className="group fixed bottom-[5.75rem] right-4 z-40 flex h-14 items-center gap-2 rounded-full bg-gradient-to-r from-[#FF9A3D] to-[#EE6A0C] pl-1.5 pr-5 font-extrabold text-white shadow-[0_12px_32px_rgba(252,128,25,0.55)] ring-2 ring-white transition hover:scale-105 active:scale-95 md:bottom-6"
       >
-        {a.open ? <span aria-hidden="true" className="text-3xl font-bold leading-none text-brand-dark">×</span> : <span className="zing-bob inline-flex"><ZingAvatar size={52} pulse /></span>}
+        {a.open
+          ? <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center text-3xl font-bold leading-none">×</span>
+          : <span className="zing-bob inline-flex rounded-full bg-white"><ZingAvatar size={44} pulse /></span>}
+        <span className="hidden sm:inline">{a.open ? 'Close' : `Ask ${ASSISTANT_NAME}`}</span>
       </button>
     </>
   );
