@@ -30,6 +30,12 @@ export const FOODS: FoodTerm[] = [
   { id: 'chicken', label: 'Chicken', re: /chicken/ },
   { id: 'soup-steak', label: 'Soup, steak & sizzlers', re: /soup|steak|sizzler|fish/ },
 ];
+export const FOOD_EMOJI: Record<string, string> = {
+  biryani: '🍛', pizza: '🍕', burger: '🍔', dosa: '🫓', 'idli-vada': '🍘', paneer: '🧀', 'butter-chicken': '🍗', 'tikka-kebab': '🍢',
+  momos: '🥟', noodles: '🍜', rolls: '🌯', sandwich: '🥪', pasta: '🍝', 'salad-bowl': '🥗', thali: '🍱', chaat: '🧆',
+  'fries-snacks': '🍟', 'cake-dessert': '🍰', 'shake-juice': '🥤', 'coffee-chai': '☕', 'egg-mutton': '🍳', chicken: '🍗', 'soup-steak': '🥩',
+};
+export const emojiFor = (id: string) => FOOD_EMOJI[id] ?? '🍽️';
 export const FOOD_IDS = FOODS.map((f) => f.id);
 
 const byId = new Map(FOODS.map((f) => [f.id, f]));

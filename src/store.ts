@@ -83,6 +83,11 @@ type State = {
   /** The student's open chat with a customer executive: id plus the secret that proves it is theirs. */
   supportChat: { id: string; token: string } | null;
   setSupportChat: (c: { id: string; token: string } | null) => void;
+  /** Saath Mein: which neighbour pings to show, and the ping this device has live (it expires in 15 minutes). */
+  saathMode: 'off' | 'match' | 'all';
+  setSaathMode: (m: 'off' | 'match' | 'all') => void;
+  mySaath: { id: string; groupId: string; memberId: string; alias: string; restaurantId: string; until: number } | null;
+  setMySaath: (s: State['mySaath']) => void;
   examWeek: boolean;
   setExamWeek: (on: boolean) => void;
   /** Suggestions the user dismissed, keyed by day and kind, so they stay dismissed for the day. */
@@ -155,6 +160,10 @@ export const useStore = create<State>()(
       setDeals: (d) => set((s) => ({ deals: { ...DEFAULT_DEALS, ...s.deals, ...d } })),
       supportChat: null,
       setSupportChat: (c) => set({ supportChat: c }),
+      saathMode: 'match',
+      setSaathMode: (m) => set({ saathMode: m }),
+      mySaath: null,
+      setMySaath: (v) => set({ mySaath: v }),
       examWeek: false,
       setExamWeek: (on) => set({ examWeek: on }),
       dismissed: {},

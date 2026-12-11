@@ -23,6 +23,7 @@ import Support from './pages/Support';
 import Executive from './pages/Executive';
 import Snap from './pages/Snap';
 import FoodMap from './pages/FoodMap';
+import Wrapped from './pages/Wrapped';
 import NotFound from './pages/NotFound';
 
 export default function App() {
@@ -54,6 +55,7 @@ export default function App() {
         <Route path="/executive" element={<Executive />} />
         <Route path="/snap" element={<Snap />} />
         <Route path="/map" element={<FoodMap />} />
+        <Route path="/wrapped" element={<Wrapped />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Layout>

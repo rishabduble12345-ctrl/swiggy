@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import SaathCard from '../components/SaathCard';
 import { getRestaurant, RULES } from '../data/repository';
 import { useStore } from '../store';
 import { PILOT_CAMPUS_IDS } from '../lib/pass';
@@ -143,6 +144,7 @@ export default function Cart() {
             />
           </label>
         </Card>
+        {restaurantId && <SaathCard restaurantId={restaurantId} />}
       </div>
 
       <aside className="space-y-4 lg:sticky lg:top-28 lg:h-fit">

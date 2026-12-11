@@ -8,6 +8,7 @@ import { runAgent } from '../src/lib/agent/loop';
 import { sanitizeContext } from '../src/lib/agent/context';
 import { modelFromEnv } from './agent/model';
 import * as support from './support';
+import * as saath from './saath';
 import { parseDataUrl, readFoodPhoto, MAX_IMAGE_CHARS } from './vision';
 import { randomBytes } from 'node:crypto';
 
@@ -172,6 +173,23 @@ app.post('/api/support/desk/threads/:id/resolve', (req, res) => {
   try { const n = deskName(req); res.json({ thread: support.studentView(support.deskResolve(req.params.id, n)) }); } catch (e) { fail(res, e); }
 });
 app.post('/api/support/desk/logout', (req, res) => { support.deskLogout(deskToken(req)); res.json({ ok: true }); });
+
+// ---- Saath Mein: anonymous "I'm ordering, want to club?" pings between students on one campus ----
+let saathWindow: number[] = [];
+app.post('/api/saath/signals', (req, res) => {
+  const now = Date.now();
+  saathWindow = saathWindow.filter((t) => now - t < 60_000);
+  if (saathWindow.length >= 40) return res.status(429).json({ error: 'Lots of pings right now. Try again in a minute.' });
+  saathWindow.push(now);
+  try { res.status(201).json(saath.createSignal(req.body ?? {})); } catch (e) { res.status(400).json({ error: (e as Error).message }); }
+});
+app.get('/api/saath/signals', (req, res) => res.json({ signals: saath.listSignals(req.query.campusId, req.query.restaurantId) }));
+app.post('/api/saath/signals/:id/join', (req, res) => {
+  try { res.json(saath.joinSignal(req.params.id)); } catch (e) { res.status(400).json({ error: (e as Error).message }); }
+});
+app.delete('/api/saath/signals/:id', (req, res) => {
+  try { saath.cancelSignal(req.params.id, req.header('x-member-id')); res.json({ ok: true }); } catch (e) { res.status(403).json({ error: (e as Error).message }); }
+});
 
 // ---- Static app and SPA fallback ----
 const dist = path.join(ROOT, 'dist');

@@ -3,14 +3,35 @@ import { ASSISTANT_NAME } from '../lib/brand';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useStore, cartCount } from '../store';
+import { CAMPUSES, getCampus } from '../data/repository';
 import { AssistantWidget } from './AssistantWidget';
+import SaathBeacon from './SaathBeacon';
 
 export function Wordmark() {
   return (
-    <Link to="/" className="flex items-baseline gap-2 rounded-lg" aria-label="Swiggy Campus home">
-      <span className="font-display text-2xl font-black tracking-tight text-brand">Swiggy</span>
-      <span className="font-display text-base font-extrabold text-ink">Campus</span>
+    <Link to="/" className="flex shrink-0 items-baseline gap-1.5 rounded-lg" aria-label="Swiggy Campus home">
+      <span className="font-display text-[1.7rem] font-black leading-none tracking-tight text-brand">Swiggy</span>
+      <span className="rounded-md bg-ink px-1.5 py-0.5 font-display text-lg font-extrabold leading-none tracking-wide text-white">Campus</span>
     </Link>
+  );
+}
+
+/** Where we deliver. Sits on the right, and doubles as the campus switcher. */
+function CampusChip({ className = '' }: { className?: string }) {
+  const campusId = useStore((s) => s.campusId);
+  const setCampus = useStore((s) => s.setCampus);
+  const campus = getCampus(campusId) ?? CAMPUSES[0];
+  return (
+    <label className={`relative inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-black/10 bg-white px-3 text-left shadow-sm hover:border-brand ${className}`}>
+      <span aria-hidden="true" className="text-lg">📍</span>
+      <span className="min-w-0 leading-tight">
+        <span className="block text-[10px] font-bold uppercase tracking-wide text-ink-muted">Delivering to</span>
+        <span className="block truncate text-sm font-extrabold">{campus.name} <span className="hidden font-bold text-ink-muted sm:inline">· {campus.deliveryPoint}</span> <span aria-hidden="true" className="text-xs">▾</span></span>
+      </span>
+      <select aria-label="Change campus" value={campus.id} onChange={(e) => setCampus(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
+        {CAMPUSES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+      </select>
+    </label>
   );
 }
 
@@ -28,10 +49,11 @@ const mainLinks = [
   { to: '/group', label: 'Group order' },
   { to: '/snap', label: '📸 Snap & Eat' },
   { to: '/map', label: '🗺️ Food map' },
+  { to: '/wrapped', label: '✨ Swaad Wrap' },
   { to: '/orders', label: 'Orders' },
-  { to: '/help', label: 'Help' },
 ];
 const moreLinks = [
+  { to: '/help', label: 'Help' },
   { to: '/price-check', label: 'Price check' },
   { to: '/dineout', label: 'Dineout' },
   { to: '/occasions', label: 'Occasions' },
@@ -86,14 +108,15 @@ export default function Layout({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-black/5 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
           <Wordmark />
-          <span className="hidden text-sm text-ink-muted md:inline">Delivering to <b className="text-ink">Campus Gate 2</b></span>
           <div className="ml-auto flex items-center gap-2">
+            <CampusChip className="hidden sm:inline-flex" />
             <Link to="/cart" className="relative inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand px-4 font-bold text-white hover:bg-brand-dark" aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`}>
               Cart
               <span className="rounded-full bg-white px-2 text-xs font-extrabold text-brand-dark tabular-nums">{count}</span>
             </Link>
           </div>
         </div>
+        <div className="mx-auto max-w-7xl px-4 pb-2 sm:hidden"><CampusChip className="w-full" /></div>
         <nav className="mx-auto flex max-w-7xl items-center gap-1 px-4 pb-3" aria-label="Main">
           <div className="flex min-w-0 gap-1 overflow-x-auto">
             {mainLinks.map((n) => <NavLink key={n.to} to={n.to} end={n.to === '/'} className={linkCls}>{n.label}</NavLink>)}
@@ -122,6 +145,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           ))}
         </div>
       </nav>
+      <SaathBeacon />
       <AssistantWidget />
     </div>
   );

@@ -118,3 +118,8 @@ The MCP adapter and its settings, the source badge, the emoji tiles, the old sin
 
 - Kya khaun?: pass. The "not very hungry, something sweet, not heavy, not too sugary" request (English, Hinglish and Devanagari) returns only light, lightly sweet dishes. Caveat: rule-based, so unusual phrasing may be missed; it says what it understood.
 - City Food map: pass with mocked browser location near Victoria Memorial. Caveat: landmarks and foods are a hand-picked list of 27 places in 6 cities, not live data; coordinates are approximate.
+
+## Added later: Swaad Wrap, Saath Mein
+
+- Swaad Wrap: pass (slides, share card download, sample for empty history). Caveat: based on orders stored on the device; sample data shown when there are none.
+- Saath Mein: pass in a two-browser test (ping, banner on the neighbour's device, join into a shared group, nicknames only). Caveats: in-app notifications only; pings and groups are in server memory; two real people must be on the site at the same time.

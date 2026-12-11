@@ -112,3 +112,9 @@ Students open **Talk to a person** (nav, mobile tab or the Bhukkad header) to ch
 - **Assistant name.** It is one constant, `ASSISTANT_NAME` in `src/lib/brand.ts`.
 - **Kya khaun?** A tab inside the assistant for students who do not know what to eat. They describe a mood in English, Hindi or Hinglish ("not very hungry, something sweet but light, not too sugary") and get the best dish at each matching campus restaurant, with the reasons. It is rule-based over the bundled menu (`src/lib/mood.ts`), so it works with no key. The chat also routes such messages to the same logic (`suggest_food` tool).
 - **Food map, around the city.** Uses the browser's location only on request, to find the nearest landmark from a hand-written list of famous places and foods in six cities (`src/data/landmarks.ts`). Search a place or pick a city instead. Pins are drawn on a schematic map; no map service is called and the location is never sent or saved.
+
+## Swaad Wrap, Saath Mein, header and map
+
+- **Swaad Wrap** (`/wrapped`): a story-style recap (orders, favourite spot and dish, food personality, time of day, money saved) worked out on the device from the student's own order history (`src/lib/wrapped.ts`). Students with no orders see a clearly labelled sample. "Save card" draws a PNG on the device.
+- **Saath Mein** (cart page): a student can ping their campus "I'm ordering from X". Neighbours ordering from the same restaurant (or everyone, their choice) get an in-app banner and can club into the same group order. Only a server-made nickname, the restaurant and dishes are shared: never a name, hostel, phone or account. Pings live in server memory for 15 minutes (`server/saath.ts`). Notifications are in-app while the site is open; phone push would need a service worker and is not built.
+- The header shows a bigger Swiggy / Campus wordmark with the delivery campus as a switcher chip on the right. The Food map has an illustrated, pin-based look.
