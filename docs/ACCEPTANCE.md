@@ -135,3 +135,9 @@ The MCP adapter and its settings, the source badge, the emoji tiles, the old sin
 - [x] Close with a number and proof photo; win needs proof; goals lock for 30 minutes.
 - [x] Reward coupon appears in the cart, applies, and is used up by an order; 2 rewards a week.
 - [x] Assistant tab shows running goals; Home banner and header link.
+
+## Head-to-head challenges
+- [x] Create a challenge, share a code or link, a second student joins with it.
+- [x] Opponent's result hidden until you submit; higher number wins; ties and no-shows have no winner.
+- [x] Loser can confirm or dispute; winner claims the reward after confirmation or 60 minutes.
+- [x] Only nicknames are shared between students.

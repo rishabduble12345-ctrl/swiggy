@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import Duels from '../components/Duels';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useStore } from '../store';
 import { Button, Card, SectionTitle } from '../components/ui';
@@ -24,6 +26,8 @@ function Confetti() {
 }
 
 export default function Shabaash() {
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'duels' || params.get('join') ? 'duels' : 'solo';
   const goals = useStore((s) => s.goals ?? []);
   const addGoal = useStore((s) => s.addGoal);
   const toast = useToast();
@@ -74,6 +78,13 @@ export default function Shabaash() {
         ))}
       </dl>
 
+      <div role="tablist" aria-label="Shabaash mode" className="flex gap-2">
+        {([['solo', '🎯 My goals'], ['duels', '⚔️ Head-to-head']] as const).map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setParams(id === 'duels' ? { tab: 'duels' } : {})} className={`min-h-[44px] rounded-full px-5 text-sm font-extrabold ${tab === id ? 'bg-ink text-white' : 'border border-black/10 bg-white hover:border-brand'}`}>{label}</button>
+        ))}
+      </div>
+
+      {tab === 'duels' ? <Duels /> : <>
       <section aria-labelledby="set-title" className="space-y-3">
         <SectionTitle title="Set a goal" sub={`Up to ${MAX_ACTIVE} at a time. Pick it, lock it, then prove it.`} />
         <h2 id="set-title" className="sr-only">Set a goal</h2>
@@ -119,6 +130,7 @@ export default function Shabaash() {
           <ul className="grid gap-3 lg:grid-cols-2">{done.map((g) => <DoneGoal key={g.id} goal={g} />)}</ul>
         </section>
       )}
+      </>}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { sanitizeContext } from '../src/lib/agent/context';
 import { modelFromEnv } from './agent/model';
 import * as support from './support';
 import * as saath from './saath';
+import * as duels from './duels';
 import { parseDataUrl, readFoodPhoto, MAX_IMAGE_CHARS } from './vision';
 import { randomBytes } from 'node:crypto';
 
@@ -192,6 +193,24 @@ app.post('/api/saath/signals', (req, res) => {
   saathWindow.push(now);
   try { res.status(201).json(saath.createSignal(req.body ?? {})); } catch (e) { res.status(400).json({ error: (e as Error).message }); }
 });
+// ---- Head-to-head challenges ----
+let duelWindow: number[] = [];
+const duelToken = (req: express.Request) => req.header('x-duel-token');
+app.post('/api/duels', (req, res) => {
+  const now = Date.now();
+  duelWindow = duelWindow.filter((t) => now - t < 60_000);
+  if (duelWindow.length >= 30) return res.status(429).json({ error: 'Lots of challenges right now. Try again in a minute.' });
+  duelWindow.push(now);
+  try { res.status(201).json(duels.createDuel(req.body ?? {})); } catch (e) { fail(res, e); }
+});
+app.get('/api/duels/:code/preview', (req, res) => { try { res.json({ duel: duels.preview(req.params.code) }); } catch (e) { fail(res, e, 404); } });
+app.post('/api/duels/:code/join', (req, res) => { try { res.json(duels.joinDuel(req.params.code)); } catch (e) { fail(res, e); } });
+app.get('/api/duels/:code', (req, res) => { try { res.json({ duel: duels.getDuel(req.params.code, duelToken(req)) }); } catch (e) { fail(res, e, 404); } });
+app.post('/api/duels/:code/result', (req, res) => { try { res.json({ duel: duels.submitResult(req.params.code, duelToken(req), req.body?.value) }); } catch (e) { fail(res, e); } });
+app.post('/api/duels/:code/confirm', (req, res) => { try { res.json({ duel: duels.respond(req.params.code, duelToken(req), 'confirm') }); } catch (e) { fail(res, e); } });
+app.post('/api/duels/:code/dispute', (req, res) => { try { res.json({ duel: duels.respond(req.params.code, duelToken(req), 'dispute') }); } catch (e) { fail(res, e); } });
+app.delete('/api/duels/:code', (req, res) => { try { res.json({ duel: duels.cancelDuel(req.params.code, duelToken(req)) }); } catch (e) { fail(res, e, 403); } });
+
 app.get('/api/saath/signals', (req, res) => res.json({ signals: saath.listSignals(req.query.campusId, req.query.restaurantId) }));
 app.post('/api/saath/signals/:id/join', (req, res) => {
   try { res.json(saath.joinSignal(req.params.id)); } catch (e) { res.status(400).json({ error: (e as Error).message }); }

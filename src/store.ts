@@ -105,6 +105,10 @@ type State = {
   addGoal: (g: Goal) => void;
   updateGoal: (id: string, patch: Partial<Goal>) => void;
   removeGoal: (id: string) => void;
+  /** Head-to-head challenges this browser is in. The token proves which player you are. */
+  duels: { code: string; token: string }[];
+  addDuel: (d: { code: string; token: string }) => void;
+  removeDuel: (code: string) => void;
   examWeek: boolean;
   setExamWeek: (on: boolean) => void;
   /** Suggestions the user dismissed, keyed by day and kind, so they stay dismissed for the day. */
@@ -183,6 +187,9 @@ export const useStore = create<State>()(
       setMySaath: (v) => set({ mySaath: v }),
       tiffinSubs: [],
       goals: [],
+      duels: [],
+      addDuel: (d) => set((st) => ({ duels: [d, ...(st.duels ?? []).filter((x) => x.code !== d.code)].slice(0, 20) })),
+      removeDuel: (code) => set((st) => ({ duels: (st.duels ?? []).filter((x) => x.code !== code) })),
       addGoal: (g) => set((st) => ({ goals: [g, ...(st.goals ?? [])] })),
       updateGoal: (id, patch) => set((st) => ({ goals: (st.goals ?? []).map((g) => (g.id === id ? { ...g, ...patch } : g)) })),
       removeGoal: (id) => set((st) => ({ goals: (st.goals ?? []).filter((g) => g.id !== id || g.status !== 'active') })),
