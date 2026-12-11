@@ -75,6 +75,20 @@ export function composeToolReply(lang: Lang, tool: string, result: ToolResult): 
       return L(lang, `Ready to add these from ${d.restaurant} for ${inr(d.addedTotal)}. Confirm below.`, `${d.restaurant} से ये आइटम ${inr(d.addedTotal)} में जोड़ने के लिए नीचे पुष्टि करें।`);
     case 'apply_coupon':
       return L(lang, `${d.code} saves ${inr(d.discount)}${d.deliveryWaived ? ' and waives delivery' : ''}. Confirm below to apply it.`, `${d.code} से ${inr(d.discount)} की बचत होगी। लागू करने के लिए नीचे पुष्टि करें।`);
+    case 'explain_offers': {
+      const where = d.restaurant ? ` at ${d.restaurant}` : '';
+      const ok = (d.coupons as any[]).filter((c) => c.eligible).map((c) => c.code);
+      const no = (d.coupons as any[]).filter((c) => !c.eligible).map((c) => `${c.code} (${c.reason})`);
+      const p = d.pass;
+      const codes = d.restaurant
+        ? `Codes${where}: ${ok.length ? `${ok.join(', ')} work` : 'none work'}${no.length ? `. Not valid: ${no.join(' ')}` : ''}.`
+        : `Codes: ${(d.coupons as any[]).map((c) => `${c.code} (${c.rule})`).join(' ')} Open a restaurant to see which work there.`;
+      const passText = !p.covered
+        ? ` ${p.name} does not cover this partner: ${p.coverReason}`
+        : ` ${p.name}: free delivery on ${inr(p.freeDeliveryMin)}+ and ${p.itemPct}% off covered dishes, up to ${inr(p.itemCap)} an order. Dishes under ${inr(p.minDishPrice)} and beverage or dessert partners are left out. ${p.member ? 'You are a member.' : 'Joining is free in the pilot, on the Campus Pass page.'}`;
+      return L(lang, codes + passText,
+        `कोड${where}: ${ok.length ? ok.join(', ') + ' चलेंगे' : 'कोई नहीं चलेगा'}${no.length ? `। नहीं चलेंगे: ${no.join(' ')}` : ''}। कैंपस पास: ₹${p.freeDeliveryMin}+ पर फ्री डिलीवरी और कवर किए गए आइटम पर ${p.itemPct}% छूट (अधिकतम ₹${p.itemCap})। ₹${p.minDishPrice} से कम के आइटम शामिल नहीं हैं।`);
+    }
     case 'create_group_order':
       return L(lang, `Ready to start a group order at ${d.restaurant}. Confirm below.`, `${d.restaurant} पर ग्रुप ऑर्डर शुरू करने के लिए नीचे पुष्टि करें।`);
     case 'add_to_group':

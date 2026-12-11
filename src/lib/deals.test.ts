@@ -29,7 +29,9 @@ describe('parseOffer', () => {
 
 describe('dealFor', () => {
   it('picks the coupon that saves the most', () => {
-    expect(dealFor(mk('a', { costForTwo: 400 }), S).couponCode).toBe('HOSTEL50');
+    expect(dealFor(mk('a', { costForTwo: 400, campusPick: true }), S).couponCode).toBe('HOSTEL50');
+    // HOSTEL50 is for Campus Picks only, so a restaurant that is not one never gets it.
+    expect(dealFor(mk('a', { costForTwo: 400 }), S).couponCode).not.toBe('HOSTEL50');
     const big = dealFor(mk('b', { costForTwo: 900 }), S);
     expect(big.couponCode).toBe('CAMPUS10');
     expect(big.couponSaving).toBe(90);

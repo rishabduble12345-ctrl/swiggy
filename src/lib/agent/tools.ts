@@ -3,7 +3,8 @@
 import { suggestFood } from '../mood';
 import { CAFES, DISHES, PRICE_CHECK, listDishes, listRestaurantsFor } from '../../data/repository';
 import type { Dish, Restaurant } from '../../data/types';
-import { evaluateCoupon, summarise } from '../cart';
+import { COUPONS, couponEligibility, evaluateCoupon, summarise } from '../cart';
+import { PASS_NAME, PASS_RULES, passBenefit } from '../membership';
 import { cookOrOrderNudge } from '../nudge';
 import { bookingFee, validateBooking } from '../dineout';
 import { resolveHelp } from '../help';
@@ -128,7 +129,7 @@ export const TOOLS: ToolDef[] = [
     run: (input, ctx) => {
       if (ctx.cart.lines.length === 0) return { ok: false, error: 'no_cart' };
       const code = String(input.code).toUpperCase();
-      const res = evaluateCoupon(code, ctx.cart.subtotal);
+      const res = evaluateCoupon(code, ctx.cart.subtotal, [], ctx.cart.restaurantId ? campusRestaurant(ctx.cart.restaurantId, ctx) : null);
       if (!res) return { ok: false, error: 'unknown_code' };
       if (!res.ok) return { ok: false, error: 'coupon_rejected', data: { code, reason: res.reason } };
       const saves = res.discount;
@@ -136,6 +137,24 @@ export const TOOLS: ToolDef[] = [
         ok: true,
         data: { code, discount: res.discount, deliveryWaived: res.deliveryWaived },
         proposal: { kind: 'apply_coupon', code, summary: `Apply ${code}: saves ${inr(saves)}${res.deliveryWaived ? ' and waives delivery' : ''}` },
+      };
+    },
+  },
+  {
+    name: 'explain_offers',
+    description: 'Explain which campus codes work at a restaurant and why, and what Campus Pass gives. Read only.',
+    schema: { type: 'object', properties: { restaurantId: { type: 'string', maxLength: 80 } }, required: [] },
+    run: (input, ctx) => {
+      const id = typeof input.restaurantId === 'string' && input.restaurantId ? input.restaurantId : ctx.cart.restaurantId;
+      const r = id ? campusRestaurant(id, ctx) : null;
+      const pass = passBenefit(r, ctx.cart.lines, 25);
+      return {
+        ok: true,
+        data: {
+          restaurant: r?.name ?? null,
+          coupons: COUPONS.map((c) => ({ code: c.code, ...couponEligibility(c, r), rule: c.scope?.rule ?? '' })),
+          pass: { member: Boolean(ctx.passMember), covered: pass.covered, coverReason: pass.coverReason, freeDeliveryMin: PASS_RULES.freeDeliveryMin, itemPct: PASS_RULES.itemPct, itemCap: PASS_RULES.itemCap, minDishPrice: PASS_RULES.minDishPrice, worth: pass.worth, name: PASS_NAME },
+        },
       };
     },
   },

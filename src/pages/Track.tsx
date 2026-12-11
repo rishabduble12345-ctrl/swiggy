@@ -10,6 +10,7 @@ import { RatingStars } from '../components/RatingStars';
 import { GateBadge, GateTimeField } from '../components/GateBits';
 import { clockIST, gateCheck } from '../lib/gate';
 import { progress, trackOrder } from '../lib/tracking';
+import { cheese } from '../lib/cheese';
 
 const plural = (n: number, word: string) => `${n} ${n === 1 ? word : word + 's'}`;
 const clock = clockIST;
@@ -145,6 +146,7 @@ export default function Track() {
                 ))}
               </ul>
             </div>
+            {lv.state !== 'delivered' && <p className="text-sm font-bold text-brand-dark">{cheese('track', Math.floor(now / 20000))}</p>}
             <p className="text-xs text-ink-muted">Estimates are worked out from the clock and counted down live. Delays and their reasons are shown here as soon as they are known. Live rider location is not connected.</p>
           </div>
         </Card>

@@ -4,6 +4,8 @@ import { useStore } from '../store';
 import { dayKey, BADGES, passStatus } from '../lib/pass';
 import { ReferralCard } from '../components/ReferralCard';
 import { Button, Card, Pill, Progress, SectionTitle, Stat } from '../components/ui';
+import { PASS_NAME, PASS_RULES, PASS_TERMS } from '../lib/membership';
+import { inr } from '../lib/logic';
 
 export default function CampusPass() {
   const campusId = useStore((s) => s.campusId);
@@ -12,6 +14,8 @@ export default function CampusPass() {
   const campus = getCampus(campusId) ?? CAMPUSES[0];
   const pass = passStatus(campusId, passChoices, dayKey(new Date()));
   const progress = pass.nextBadge ? pass.streak / pass.nextBadge.min : 1;
+  const member = useStore((s) => s.passMember);
+  const setMember = useStore((s) => s.setPassMember);
 
   return (
     <div className="space-y-8">
@@ -20,6 +24,25 @@ export default function CampusPass() {
         page
         sub="Free delivery on pilot campuses, and streak badges for choosing a group order over cooking. Everything here is stored on this device."
       />
+
+      <Card className="space-y-4 border-brand/30 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-black">🎟️ {PASS_NAME} membership</h2>
+            <p className="text-sm text-ink-muted">{member ? 'You are a member. The savings show in your cart and at checkout.' : 'Free to join during the pilot. No payment is taken.'}</p>
+          </div>
+          <Button variant={member ? 'outline' : 'primary'} onClick={() => setMember(!member)}>{member ? 'Leave the pass' : `Join ${PASS_NAME}`}</Button>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-2xl bg-brand-soft p-4"><p className="text-3xl font-black">{inr(PASS_RULES.freeDeliveryMin)}+</p><p className="text-sm font-bold">Free delivery</p></div>
+          <div className="rounded-2xl bg-brand-soft p-4"><p className="text-3xl font-black">{PASS_RULES.itemPct}%</p><p className="text-sm font-bold">Off covered dishes, up to {inr(PASS_RULES.itemCap)}</p></div>
+          <div className="rounded-2xl bg-brand-soft p-4"><p className="text-3xl font-black">0 surprises</p><p className="text-sm font-bold">Every rule shown before you order</p></div>
+        </div>
+        <div>
+          <h3 className="font-extrabold">The rules, in full</h3>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">{PASS_TERMS.map((t) => <li key={t}>{t}</li>)}</ul>
+        </div>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <Card className="space-y-5 p-6">

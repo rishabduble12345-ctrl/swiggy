@@ -9,6 +9,9 @@ import { COUPONS, evaluateCoupon, freeDeliveryNote, summarise, TIP_OPTIONS } fro
 import { inr } from '../lib/logic';
 import { Button, Card, Pill, SectionTitle } from '../components/ui';
 import { DishThumb } from '../components/Thumb';
+import { OffersPanel } from '../components/OffersPanel';
+import { passBenefit } from '../lib/membership';
+import { cheese } from '../lib/cheese';
 
 export default function Cart() {
   const cart = useStore((s) => s.cart);
@@ -29,12 +32,14 @@ export default function Cart() {
   const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
   const goals = useStore((s) => s.goals ?? []);
   const personal = openRewards(goals).map(rewardCoupon);
-  const couponResult = evaluateCoupon(coupon, subtotal, personal);
   const campusId = useStore((s) => s.campusId);
+  const member = useStore((s) => s.passMember);
   const pilotFree = PILOT_CAMPUS_IDS.includes(campusId);
-  const summary = summarise(subtotal, { coupon: couponResult, tip, passFreeDelivery: pilotFree });
   const restaurantId = lines.find((l) => l.restaurantId)?.restaurantId;
   const restaurant = restaurantId ? getRestaurant(restaurantId) : undefined;
+  const couponResult = evaluateCoupon(coupon, subtotal, personal, restaurant);
+  const pass = passBenefit(restaurant, lines, RULES.deliveryFee);
+  const summary = summarise(subtotal, { coupon: couponResult, tip, passFreeDelivery: pilotFree || (member && pass.freeDelivery), passDiscount: member ? pass.itemDiscount : 0 });
 
   if (lines.length === 0) {
     return (
@@ -49,14 +54,14 @@ export default function Cart() {
   const apply = () => {
     const c = code.trim().toUpperCase();
     if (!c) return;
-    const result = evaluateCoupon(c, subtotal, personal);
+    const result = evaluateCoupon(c, subtotal, personal, restaurant);
     if (result && !result.ok) { setError(result.reason); return; }
     applyCoupon(c);
     setCode('');
     setError('');
   };
 
-  const afterDiscounts = Math.max(0, subtotal - summary.couponDiscount);
+  const afterDiscounts = Math.max(0, subtotal - summary.couponDiscount - summary.passDiscount);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
@@ -89,6 +94,8 @@ export default function Cart() {
             </div>
           ))}
         </Card>
+
+        <OffersPanel restaurant={restaurant} lines={lines} deliveryFee={RULES.deliveryFee} appliedCode={coupon} extra={personal} onApply={(c) => { applyCoupon(c); setError(''); }} />
 
         <Card className="space-y-3 p-5">
           <h2 className="font-extrabold">Campus codes</h2>
@@ -165,13 +172,15 @@ export default function Cart() {
           {summary.couponDiscount > 0 && (
             <div className="flex justify-between text-sm text-ok"><span>{couponResult?.ok && couponResult.coupon.code}</span><span className="tabular-nums">−{inr(summary.couponDiscount)}</span></div>
           )}
+          {summary.passDiscount > 0 && <div className="flex justify-between text-sm text-ok"><span>Campus Pass</span><span className="tabular-nums">−{inr(summary.passDiscount)}</span></div>}
           <div className="flex justify-between text-sm">
-            <span>Delivery fee</span>
+            <span>Delivery fee{member && pass.freeDelivery && !pilotFree ? ' (Campus Pass)' : ''}</span>
             <span className="tabular-nums">{summary.deliveryFee === 0 ? 'Free' : inr(summary.deliveryFee)}</span>
           </div>
           <p className="text-xs text-ink-muted">{pilotFree ? 'Free delivery with Campus Pass on pilot campuses.' : `${freeDeliveryNote(afterDiscounts)} Free delivery from ${inr(RULES.freeDeliveryAbove)}.`}</p>
           {summary.tip > 0 && <div className="flex justify-between text-sm"><span>Tip</span><span className="tabular-nums">{inr(summary.tip)}</span></div>}
           <div className="mt-2 flex justify-between border-t border-black/10 pt-3 text-lg font-black"><span>To pay</span><span className="tabular-nums">{inr(summary.total)}</span></div>
+          <p className="pt-2 text-xs font-bold text-brand-dark">{cheese('cart', Math.floor(Date.now() / 20000))}</p>
           <p className="pt-2 text-xs text-ink-muted">Want a group discount? Start a group order from the Group page. Group discounts and campus codes do not stack.</p>
         </Card>
         <Card className="space-y-3 p-5">

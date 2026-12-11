@@ -8,6 +8,7 @@ import { FoodImage } from '../components/FoodImage';
 import { imageUrl } from '../data/images';
 import { Button, Card, Pill } from '../components/ui';
 import { useToast } from '../components/Toast';
+import { OffersPanel } from '../components/OffersPanel';
 
 type Tab = 'all' | 'bestseller' | 'veg' | 'nonveg';
 const TABS: { id: Tab; label: string }[] = [
@@ -121,6 +122,8 @@ export default function Restaurant() {
         </div>
         <p className="px-4 pb-4 text-sm text-ink-muted">Why this rank: {whyThisRank(r)}.</p>
       </Card>
+
+      <OffersPanel restaurant={r} />
 
       <Card className="border-brand/30 bg-brand-soft/60 p-4">
         <p className="text-sm"><b>Delivery window promise:</b> arrives within {RULES.windowMinutes} minutes of the estimated time. If it doesn't, a {inr(RULES.lateCreditAmount)} credit is added to your wallet automatically.</p>

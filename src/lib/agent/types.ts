@@ -30,6 +30,8 @@ export type AgentContext = {
   orders: AgentOrder[];
   memory: { diet: 'any' | 'veg'; budget: number | null };
   examWeek: boolean;
+  /** Whether the student has joined Campus Pass. */
+  passMember?: boolean;
   groupId: string | null;
   memberId: string | null;
 };

@@ -13,6 +13,9 @@ import { GateBadge, GateTimeField } from '../components/GateBits';
 import { RUN_WINDOW_MIN, clockIST, gateCheck, openRuns, runFromKey, untilLabel } from '../lib/gate';
 import { openingRunCount, runApi } from '../lib/runApi';
 import { GATE_NAME } from '../lib/brand';
+import { OffersPanel } from '../components/OffersPanel';
+import { passBenefit } from '../lib/membership';
+import { cheese } from '../lib/cheese';
 
 const clock = clockIST;
 
@@ -60,11 +63,13 @@ export default function Checkout() {
 
   // A group order uses the group discount. A solo cart can use a campus code and a tip.
   const groupDisc = useGroupOrder ? groupDiscount(subtotal, members) : 0;
-  const couponResult = useGroupOrder ? null : evaluateCoupon(coupon, subtotal, openRewards(useStore.getState().goals ?? []).map(rewardCoupon));
-  const campusId = useStore((s) => s.campusId);
-  const pilotFree = PILOT_CAMPUS_IDS.includes(campusId);
-  const sum = summarise(subtotal, { coupon: couponResult, groupDiscount: groupDisc, tip: useGroupOrder ? 0 : tip, passFreeDelivery: pilotFree });
   const restaurant = RESTAURANTS.find((r) => r.id === restaurantId);
+  const couponResult = useGroupOrder ? null : evaluateCoupon(coupon, subtotal, openRewards(useStore.getState().goals ?? []).map(rewardCoupon), restaurant);
+  const campusId = useStore((s) => s.campusId);
+  const member = useStore((s) => s.passMember);
+  const pilotFree = PILOT_CAMPUS_IDS.includes(campusId);
+  const pass = passBenefit(restaurant, lines, RULES.deliveryFee, !useGroupOrder);
+  const sum = summarise(subtotal, { coupon: couponResult, groupDiscount: groupDisc, passDiscount: member ? pass.itemDiscount : 0, tip: useGroupOrder ? 0 : tip, passFreeDelivery: pilotFree || (member && pass.freeDelivery) });
   const run = runKey ? runFromKey(runKey, now) : null;
   const eta = run ? Math.max(1, Math.ceil((run.dropStart - now) / 60_000)) : restaurant?.etaMinutes ?? 30;
   const windowMin = run ? RUN_WINDOW_MIN : RULES.windowMinutes;
@@ -93,7 +98,7 @@ export default function Checkout() {
       gateClose,
       run: run ? { key: run.key, label: run.label, emoji: run.emoji } : null,
       total: sum.total,
-      discount: sum.couponDiscount + sum.groupDiscount,
+      discount: sum.couponDiscount + sum.groupDiscount + sum.passDiscount,
       deliveryFee: sum.deliveryFee,
       restaurantName: restaurant?.name ?? 'Campus order',
       restaurantId: restaurant?.id,
@@ -130,6 +135,7 @@ export default function Checkout() {
           ) : (
             <p className="text-sm text-ink-muted">No group discount on your own cart. <Link to="/group" className="font-bold text-brand-dark">Start a group order</Link> to unlock 5% for two people, or 10% for three to four.</p>
           )}
+          {sum.passDiscount > 0 && <div className="flex justify-between text-sm"><span>Campus Pass ({'5'}% off covered dishes)</span><span className="tabular-nums text-ok">−{inr(sum.passDiscount)}</span></div>}
           {sum.couponDiscount > 0 && (
             <div className="flex justify-between text-sm">
               <span>Campus code {couponResult?.ok && <Pill tone="ok">{couponResult.coupon.code}</Pill>}</span>
@@ -149,6 +155,8 @@ export default function Checkout() {
           {useGroupOrder && <p className="text-xs text-ink-muted">Split across members: about {inr(Math.round(sum.total / members))} each, before rounding.</p>}
           {notes && <p className="text-xs text-ink-muted">Notes for the rider: {notes}</p>}
         </Card>
+
+        <OffersPanel restaurant={restaurant} lines={lines} deliveryFee={RULES.deliveryFee} solo={!useGroupOrder} appliedCode={couponResult?.ok ? couponResult.coupon.code : null} />
 
         <Card className="space-y-4 p-5">
           <div>
@@ -192,6 +200,7 @@ export default function Checkout() {
           <GateBadge check={gate} />
         </Card>
         <Card className="space-y-3 p-5">
+          <p className="text-sm font-bold text-brand-dark">{cheese('checkout', Math.floor(now / 20000))}</p>
           <p className="text-sm text-ink-muted">Pay {inr(sum.total)} to place this order. Payment is simulated in this build, so no money is taken.</p>
           <Button className="w-full" onClick={place} disabled={busy || gate.state === 'closed'}>{busy ? 'Placing…' : `Place order · ${inr(sum.total)}`}</Button>
           {gate.state === 'closed' && <p role="alert" className="text-sm font-bold text-late">Your gate will be closed. Choose a later {GATE_NAME} or an earlier time above.</p>}

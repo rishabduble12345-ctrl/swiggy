@@ -40,6 +40,7 @@ export function sanitizeContext(raw: unknown, now: number): AgentContext {
       budget: typeof r.memory?.budget === 'number' ? r.memory.budget : null,
     },
     examWeek: Boolean(r.examWeek),
+    passMember: Boolean(r.passMember),
     groupId: typeof r.groupId === 'string' ? r.groupId.slice(0, 40) : null,
     memberId: typeof r.memberId === 'string' ? r.memberId.slice(0, 40) : null,
   };

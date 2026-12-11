@@ -1,6 +1,6 @@
 // Cart rules: menu options, line keys, campus coupons and the order summary.
 // Used by the restaurant page, the cart page and checkout, so the three always agree.
-import type { Dish } from '../data/types';
+import type { Dish, Restaurant } from '../data/types';
 import { RULES } from '../data/repository';
 import { deliveryFee, inr } from './logic';
 
@@ -51,21 +51,43 @@ export function describeChoice(menu: MenuOptions, c: Choice): string {
 }
 
 // ---- Campus coupons (fictional codes, one at a time) ----
-export type Coupon = { code: string; label: string; minSubtotal: number; kind: 'percent' | 'flat' | 'delivery'; value: number; cap: number };
+/** Where a code works. Every rule here is shown to the student before they try the code. */
+export type CouponScope = {
+  /** Plain-words rule, e.g. "Campus Picks only". */
+  rule: string;
+  campusPickOnly?: boolean;
+  maxEtaMinutes?: number;
+  excludeCuisines?: string[];
+};
+export type Coupon = { code: string; label: string; minSubtotal: number; kind: 'percent' | 'flat' | 'delivery'; value: number; cap: number; scope?: CouponScope };
 export const COUPONS: Coupon[] = [
-  { code: 'CAMPUS10', label: '10% off, up to ₹100, on orders of ₹300+', minSubtotal: 300, kind: 'percent', value: 10, cap: 100 },
-  { code: 'HOSTEL50', label: '₹50 off orders of ₹400+', minSubtotal: 400, kind: 'flat', value: 50, cap: 50 },
-  { code: 'FREEDELIVERY', label: 'Free delivery on any order', minSubtotal: 0, kind: 'delivery', value: 0, cap: 0 },
+  { code: 'CAMPUS10', label: '10% off, up to ₹100, on orders of ₹300+', minSubtotal: 300, kind: 'percent', value: 10, cap: 100, scope: { rule: 'Every restaurant except beverage and juice partners.', excludeCuisines: ['Beverages', 'Juice'] } },
+  { code: 'HOSTEL50', label: '₹50 off orders of ₹400+', minSubtotal: 400, kind: 'flat', value: 50, cap: 50, scope: { rule: 'Campus Picks only.', campusPickOnly: true } },
+  { code: 'FREEDELIVERY', label: 'Free delivery on any order', minSubtotal: 0, kind: 'delivery', value: 0, cap: 0, scope: { rule: 'Restaurants that deliver within 40 minutes.', maxEtaMinutes: 40 } },
 ];
+
+export type Eligibility = { eligible: boolean; reason: string };
+/** Whether a code can be used at a restaurant, with the reason in plain words either way. */
+export function couponEligibility(c: Coupon, r: Pick<Restaurant, 'name' | 'campusPick' | 'etaMinutes' | 'cuisines'> | null | undefined): Eligibility {
+  const sc = c.scope;
+  if (!sc) return { eligible: true, reason: 'Works at every restaurant.' };
+  if (!r) return { eligible: true, reason: sc.rule };
+  if (sc.campusPickOnly && !r.campusPick) return { eligible: false, reason: `${c.code} works only at Campus Picks. ${r.name} is not one.` };
+  if (sc.maxEtaMinutes !== undefined && r.etaMinutes > sc.maxEtaMinutes) return { eligible: false, reason: `${c.code} needs delivery within ${sc.maxEtaMinutes} min. ${r.name} takes about ${r.etaMinutes} min.` };
+  if (sc.excludeCuisines && r.cuisines.length > 0 && r.cuisines.every((x) => sc.excludeCuisines!.includes(x))) return { eligible: false, reason: `${c.code} does not work at ${r.cuisines.join(' or ').toLowerCase()} partners like ${r.name}.` };
+  return { eligible: true, reason: `Works at ${r.name}.` };
+}
 
 export type CouponResult =
   | { ok: true; coupon: Coupon; discount: number; deliveryWaived: boolean }
   | { ok: false; code: string; reason: string };
 
-export function evaluateCoupon(code: string | null, subtotal: number, personal: Coupon[] = []): CouponResult | null {
+export function evaluateCoupon(code: string | null, subtotal: number, personal: Coupon[] = [], restaurant?: Pick<Restaurant, 'name' | 'campusPick' | 'etaMinutes' | 'cuisines'> | null): CouponResult | null {
   if (!code) return null;
   const coupon = [...COUPONS, ...personal].find((c) => c.code === code.toUpperCase());
   if (!coupon) return { ok: false, code, reason: `"${code}" is not a campus code.` };
+  const fit = couponEligibility(coupon, restaurant);
+  if (!fit.eligible) return { ok: false, code, reason: fit.reason };
   if (subtotal < coupon.minSubtotal) {
     return { ok: false, code, reason: `Add ${inr(coupon.minSubtotal - subtotal)} more to use ${coupon.code}.` };
   }
@@ -78,20 +100,23 @@ export type Summary = {
   subtotal: number;
   couponDiscount: number;
   groupDiscount: number;
+  /** Campus Pass item discount, 0 for non-members. */
+  passDiscount: number;
   deliveryFee: number;
   tip: number;
   total: number;
 };
 
 /** The one place the order total is worked out: items, discounts, delivery fee, tip. */
-export function summarise(subtotal: number, opts: { coupon?: CouponResult | null; groupDiscount?: number; tip?: number; passFreeDelivery?: boolean } = {}): Summary {
+export function summarise(subtotal: number, opts: { coupon?: CouponResult | null; groupDiscount?: number; passDiscount?: number; tip?: number; passFreeDelivery?: boolean } = {}): Summary {
   const couponDiscount = opts.coupon?.ok ? opts.coupon.discount : 0;
   const waived = opts.coupon?.ok ? opts.coupon.deliveryWaived : false;
   const groupDiscount = opts.groupDiscount ?? 0;
   const tip = opts.tip ?? 0;
-  const afterDiscounts = Math.max(0, subtotal - couponDiscount - groupDiscount);
+  const passDiscount = opts.passDiscount ?? 0;
+  const afterDiscounts = Math.max(0, subtotal - couponDiscount - groupDiscount - passDiscount);
   const fee = waived || opts.passFreeDelivery ? 0 : deliveryFee(afterDiscounts);
-  return { subtotal, couponDiscount, groupDiscount, deliveryFee: fee, tip, total: afterDiscounts + fee + tip };
+  return { subtotal, couponDiscount, groupDiscount, passDiscount, deliveryFee: fee, tip, total: afterDiscounts + fee + tip };
 }
 
 export const freeDeliveryNote = (afterDiscounts: number) =>

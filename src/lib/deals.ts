@@ -85,7 +85,7 @@ export function dealFor(r: Restaurant, s: DealSettings): Omit<Deal, 'score' | 'r
   // Best coupon: most rupees saved, counting the delivery fee a coupon waives.
   let best: { code: string | null; value: number; saving: number; delivery: number } = { code: null, value: 0, saving: 0, delivery: 0 };
   for (const c of COUPONS) {
-    const res = evaluateCoupon(c.code, basket);
+    const res = evaluateCoupon(c.code, basket, [], r);
     if (!res || !res.ok) continue;
     const delivery = res.deliveryWaived && !offer.freeDelivery ? baseFee : 0;
     const value = res.discount + delivery;

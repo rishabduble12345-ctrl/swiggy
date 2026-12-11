@@ -92,6 +92,12 @@ export function planRequest(text: string, ctx: AgentContext): Plan {
     return { lang, calls: [{ name: 'suggest_food', input: { text } }] };
   }
 
+  // Membership and "does this code work here?" questions get a plain-words explanation, not a blind apply.
+  if (has(/campus pass|membership|\bpass\b|member (benefit|offer|discount)|which (codes?|coupons?|offers?)|(codes?|coupons?|offers?) (work|valid|apply)|(work|valid|eligible|apply)\b.{0,20}(code|coupon|offer)|can i use|मेंबरशिप|पास के फायदे|कौन सा कोड|कोड.{0,10}(चल|लागू)/i)) {
+    const r = findRestaurant(lower, ctx);
+    return { lang, calls: [{ name: 'explain_offers', input: r ? { restaurantId: r.id } : {} }] };
+  }
+
   // Coupons: any campus code named in the message.
   const coupon = COUPONS.find((c) => text.toUpperCase().includes(c.code));
   if (coupon) return { lang, calls: [{ name: 'apply_coupon', input: { code: coupon.code } }] };

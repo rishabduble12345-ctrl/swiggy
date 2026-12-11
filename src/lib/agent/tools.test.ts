@@ -26,6 +26,7 @@ const VALID: Record<string, { input: unknown; ctx: AgentContext }> = {
   get_menu: { input: { restaurantId: restaurant.id }, ctx: baseContext() },
   build_cart: { input: { restaurantId: restaurant.id, items: [{ dishId: dish.id, qty: 2 }] }, ctx: baseContext() },
   apply_coupon: { input: { code: 'CAMPUS10' }, ctx: bigCart() },
+  explain_offers: { input: { restaurantId: restaurant.id }, ctx: baseContext() },
   create_group_order: { input: { restaurantId: restaurant.id, host: 'Asha' }, ctx: baseContext() },
   add_to_group: { input: { groupId: 'abcd1234', dishId: dish.id, qty: 1 }, ctx: baseContext({ groupId: 'abcd1234', memberId: 'm1' }) },
   compute_group_saving: { input: { people: 4, subtotal: 800 }, ctx: baseContext() },
@@ -42,9 +43,9 @@ const VALID: Record<string, { input: unknown; ctx: AgentContext }> = {
 };
 
 describe('tool registry', () => {
-  it('has the seventeen tools the assistant needs, each with a unique name and description', () => {
-    expect(TOOLS).toHaveLength(17);
-    expect(new Set(TOOLS.map((t) => t.name)).size).toBe(17);
+  it('has the eighteen tools the assistant needs, each with a unique name and description', () => {
+    expect(TOOLS).toHaveLength(18);
+    expect(new Set(TOOLS.map((t) => t.name)).size).toBe(18);
     for (const t of TOOLS) expect(t.description.length).toBeGreaterThan(10);
   });
   it('has a valid sample for every tool', () => {
@@ -152,5 +153,16 @@ describe('tool behaviour', () => {
     expect(TOOL_BY_NAME.get('place_order')!.run({}, baseContext())).toMatchObject({ ok: false, error: 'no_cart' });
     const r = TOOL_BY_NAME.get('place_order')!.run({}, inCart());
     expect(r.ok && r.proposal?.kind).toBe('open_checkout');
+  });
+});
+
+describe('explain_offers', () => {
+  it('says which codes work at the cart restaurant and what the pass covers', () => {
+    const res = TOOL_BY_NAME.get('explain_offers')!.run({}, bigCart());
+    expect(res.ok).toBe(true);
+    const d = (res as any).data;
+    expect(d.coupons).toHaveLength(3);
+    expect(d.coupons.every((c: any) => typeof c.reason === 'string' && c.reason.length > 0)).toBe(true);
+    expect(d.pass.freeDeliveryMin).toBe(199);
   });
 });

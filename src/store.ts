@@ -161,6 +161,9 @@ type State = {
   clearCart: () => void;
   applyCoupon: (code: string | null) => void;
   /** When the student's gate closes, "HH:MM" in India time, or null if not set. */
+  /** Whether the student has joined Campus Pass (free during the pilot). */
+  passMember: boolean;
+  setPassMember: (on: boolean) => void;
   gateClose: string | null;
   setGateClose: (hm: string | null) => void;
   setTip: (amount: number) => void;
@@ -297,6 +300,8 @@ export const useStore = create<State>()(
         }),
       clearCart: () => set({ cart: {}, coupon: null }),
       applyCoupon: (code) => set({ coupon: code }),
+      passMember: false,
+      setPassMember: (on) => set({ passMember: on }),
       gateClose: null,
       setGateClose: (hm) => set({ gateClose: hm }),
       setTip: (amount) => set({ tip: amount }),

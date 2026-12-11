@@ -55,6 +55,7 @@ function contextFromStore(): AgentContext {
     now: Date.now(),
     campusId: s.campusId,
     memberName: s.memberName,
+    passMember: s.passMember,
     cart: {
       restaurantId: lines.find((l) => l.restaurantId)?.restaurantId ?? null,
       lines: lines.map((l) => ({ dishId: l.dishId, name: l.name, qty: l.qty, price: l.price })),

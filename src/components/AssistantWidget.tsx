@@ -5,11 +5,13 @@ import { ChatPanel } from './ChatPanel';
 import { useAssistant } from './AssistantProvider';
 import ZingActions from './ZingActions';
 import { ZingAvatar } from './ZingAvatar';
+import { useStore, cartCount as cartCount_ } from '../store';
+import { bubbleLine } from '../lib/cheese';
 
 /** Starter questions that match the page the student is on. Each one is something the agent has a tool for. */
 export function suggestionsFor(pathname: string): string[] {
   if (pathname.startsWith('/cart') || pathname.startsWith('/checkout')) {
-    return ['Apply code FREEDELIVERY', 'How much would a group of 4 save?', 'Place my order'];
+    return ['Which codes work at this restaurant?', 'What does Campus Pass give me?', 'How much would a group of 4 save?', 'Place my order'];
   }
   if (pathname.startsWith('/track') || pathname.startsWith('/orders') || pathname.startsWith('/help')) {
     return ['Where is my order?', 'My order is late, can I get credit?', 'An item was missing, I want a refund'];
@@ -20,7 +22,7 @@ export function suggestionsFor(pathname: string): string[] {
   if (pathname.startsWith('/group')) {
     return ['Start a group order', 'How much would a group of 5 save?', 'Where is my order?'];
   }
-  return ['Find biryani near me', 'Should I cook or order for 4?', 'Where is my order?', 'How do your prices compare with rivals?', 'बिरयानी खोजो'];
+  return ['Find biryani near me', 'What does Campus Pass give me?', 'Should I cook or order for 4?', 'Where is my order?', 'How do your prices compare with rivals?', 'बिरयानी खोजो'];
 }
 
 export function AssistantWidget() {
@@ -29,6 +31,30 @@ export function AssistantWidget() {
   const panelRef = useRef<HTMLDivElement>(null);
   const hidden = pathname.startsWith('/assistant');
   const [teaser, setTeaser] = useState(false);
+  const cartCount = useStore((st) => cartCount_(st.cart));
+  const member = useStore((st) => st.passMember);
+  const [line, setLine] = useState(`Hungry or stuck? Ask ${ASSISTANT_NAME}.`);
+  const [tick, setTick] = useState(0);
+  const live = useRef({ path: pathname, cartCount, member, open: a.open });
+  live.current = { path: pathname, cartCount, member, open: a.open };
+
+  // Every 15 seconds Bhukkad sends a cheesy line, like a food app notification. It shows as a bubble when the chat is
+  // closed and as a strip inside the chat when it is open.
+  useEffect(() => {
+    if (hidden) return;
+    const id = setInterval(() => setTick((t) => t + 1), 15000);
+    return () => clearInterval(id);
+  }, [hidden]);
+  useEffect(() => {
+    if (tick === 0 || hidden) return;
+    const c = live.current;
+    const hourIST = new Date(Date.now() + 5.5 * 3600_000).getUTCHours();
+    setLine(bubbleLine({ tick, hourIST, cartCount: c.cartCount, member: c.member, path: c.path }));
+    if (c.open) return;
+    setTeaser(true);
+    const h = setTimeout(() => setTeaser(false), 8000);
+    return () => clearTimeout(h);
+  }, [tick, hidden]);
 
   // A small hello bubble, once per visit, a few seconds after the page loads.
   useEffect(() => {
@@ -73,6 +99,7 @@ export function AssistantWidget() {
               <button type="button" onClick={() => a.setOpen(false)} aria-label="Close assistant" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-xl font-bold backdrop-blur transition hover:rotate-90 hover:bg-white/30">×</button>
             </div>
           </header>
+          <p key={line} aria-live="off" className="toast-in mx-3 mt-3 rounded-2xl bg-brand-soft px-3 py-2 text-sm font-bold text-brand-dark">💬 {line}</p>
           <ZingActions onGo={() => a.setOpen(false)} />
           <ChatPanel
             inputId="widget-input"
@@ -83,8 +110,8 @@ export function AssistantWidget() {
         </div>
       )}
       {teaser && !a.open && (
-        <div className="zing-pop fixed bottom-[5.6rem] right-4 z-40 flex max-w-[230px] items-start gap-2 rounded-2xl rounded-br-sm bg-white px-4 py-3 text-sm font-bold shadow-[0_14px_40px_rgba(28,28,28,0.22)] ring-1 ring-black/5 md:bottom-24" role="status">
-          <span>Hungry or stuck? Ask {ASSISTANT_NAME}.</span>
+        <div key={line} className="zing-pop fixed bottom-[5.6rem] right-4 z-40 flex max-w-[250px] items-start gap-2 rounded-2xl rounded-br-sm bg-white px-4 py-3 text-sm font-bold shadow-[0_14px_40px_rgba(28,28,28,0.22)] ring-1 ring-black/5 md:bottom-24" aria-live="off">
+          <button type="button" onClick={() => { setTeaser(false); a.setOpen(true); }} className="text-left">{line}</button>
           <button type="button" onClick={() => setTeaser(false)} aria-label="Dismiss" className="-mr-1 text-ink-muted hover:text-ink">×</button>
         </div>
       )}
