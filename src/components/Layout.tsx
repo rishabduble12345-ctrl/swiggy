@@ -49,6 +49,7 @@ const mainLinks = [
   { to: '/group', label: 'Group order' },
   { to: '/snap', label: '📸 Snap & Eat' },
   { to: '/map', label: '🗺️ Food map' },
+  { to: '/tiffin', label: '🍱 Tiffin plans' },
   { to: '/wrapped', label: '✨ Swaad Wrap' },
   { to: '/orders', label: 'Orders' },
 ];

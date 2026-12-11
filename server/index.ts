@@ -1,3 +1,4 @@
+import * as kitchens from './kitchens';
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -171,6 +172,13 @@ app.post('/api/support/desk/threads/:id/reply', (req, res) => {
 });
 app.post('/api/support/desk/threads/:id/resolve', (req, res) => {
   try { const n = deskName(req); res.json({ thread: support.studentView(support.deskResolve(req.params.id, n)) }); } catch (e) { fail(res, e); }
+});
+// ---- Kitchens that want to sell to students ----
+app.post('/api/kitchens/applications', (req, res) => {
+  try { const a = kitchens.apply(req.body ?? {}, req.ip ?? 'x'); res.json({ id: a.id }); } catch (e) { fail(res, e); }
+});
+app.get('/api/kitchens/applications', (req, res) => {
+  try { deskName(req); res.json({ applications: kitchens.list() }); } catch (e) { fail(res, e, 401); }
 });
 app.post('/api/support/desk/logout', (req, res) => { support.deskLogout(deskToken(req)); res.json({ ok: true }); });
 

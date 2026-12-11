@@ -61,6 +61,11 @@ export type SurveyResponse = {
   living: string;
 };
 
+export type TiffinSub = {
+  id: string; kitchenId: string; planId: string; slot: string; startDate: string; days: 'mon-sat' | 'mon-sun';
+  hostel: string; campusId: string; total: number; createdAt: number; skips: string[]; pausedUntil: string | null; status: 'active' | 'cancelled';
+};
+
 type State = {
   cart: Record<string, CartLine>;
   coupon: string | null;
@@ -88,6 +93,12 @@ type State = {
   setSaathMode: (m: 'off' | 'match' | 'all') => void;
   mySaath: { id: string; groupId: string; memberId: string; alias: string; restaurantId: string; until: number } | null;
   setMySaath: (s: State['mySaath']) => void;
+  /** Monthly tiffin plans started on this device. */
+  tiffinSubs: TiffinSub[];
+  addTiffin: (s: Omit<TiffinSub, 'id' | 'createdAt' | 'skips' | 'pausedUntil' | 'status'>) => TiffinSub;
+  toggleTiffinSkip: (id: string, date: string) => void;
+  pauseTiffin: (id: string, until: string | null) => void;
+  cancelTiffin: (id: string) => void;
   examWeek: boolean;
   setExamWeek: (on: boolean) => void;
   /** Suggestions the user dismissed, keyed by day and kind, so they stay dismissed for the day. */
@@ -164,6 +175,15 @@ export const useStore = create<State>()(
       setSaathMode: (m) => set({ saathMode: m }),
       mySaath: null,
       setMySaath: (v) => set({ mySaath: v }),
+      tiffinSubs: [],
+      addTiffin: (v) => {
+        const sub: TiffinSub = { ...v, id: 'TF' + uid().toUpperCase().slice(0, 6), createdAt: Date.now(), skips: [], pausedUntil: null, status: 'active' };
+        set((st) => ({ tiffinSubs: [sub, ...(st.tiffinSubs ?? [])] }));
+        return sub;
+      },
+      toggleTiffinSkip: (id, date) => set((st) => ({ tiffinSubs: (st.tiffinSubs ?? []).map((t) => (t.id === id ? { ...t, skips: t.skips.includes(date) ? t.skips.filter((d) => d !== date) : [...t.skips, date] } : t)) })),
+      pauseTiffin: (id, until) => set((st) => ({ tiffinSubs: (st.tiffinSubs ?? []).map((t) => (t.id === id ? { ...t, pausedUntil: until } : t)) })),
+      cancelTiffin: (id) => set((st) => ({ tiffinSubs: (st.tiffinSubs ?? []).map((t) => (t.id === id ? { ...t, status: 'cancelled' as const } : t)) })),
       examWeek: false,
       setExamWeek: (on) => set({ examWeek: on }),
       dismissed: {},

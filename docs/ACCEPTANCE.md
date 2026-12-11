@@ -123,3 +123,9 @@ The MCP adapter and its settings, the source badge, the emoji tiles, the old sin
 
 - Swaad Wrap: pass (slides, share card download, sample for empty history). Caveat: based on orders stored on the device; sample data shown when there are none.
 - Saath Mein: pass in a two-browser test (ping, banner on the neighbour's device, join into a shared group, nicknames only). Caveats: in-app notifications only; pings and groups are in server memory; two real people must be on the site at the same time.
+
+## Tiffin plans
+- [x] `/tiffin` lists kitchens for the selected campus, filters by meal and veg.
+- [x] Subscribe flow: slot with seats left, start date from tomorrow, hostel, 30-day quote.
+- [x] My plans: skip with 8-hour notice, pause, resume, cancel.
+- [x] `/kitchen` application form; desk lists applications on `/executive`.

@@ -118,3 +118,9 @@ Students open **Talk to a person** (nav, mobile tab or the Bhukkad header) to ch
 - **Swaad Wrap** (`/wrapped`): a story-style recap (orders, favourite spot and dish, food personality, time of day, money saved) worked out on the device from the student's own order history (`src/lib/wrapped.ts`). Students with no orders see a clearly labelled sample. "Save card" draws a PNG on the device.
 - **Saath Mein** (cart page): a student can ping their campus "I'm ordering from X". Neighbours ordering from the same restaurant (or everyone, their choice) get an in-app banner and can club into the same group order. Only a server-made nickname, the restaurant and dishes are shared: never a name, hostel, phone or account. Pings live in server memory for 15 minutes (`server/saath.ts`). Notifications are in-app while the site is open; phone push would need a service worker and is not built.
 - The header shows a bigger Swiggy / Campus wordmark with the delivery campus as a switcher chip on the right. The Food map has an illustrated, pin-based look.
+
+## Tiffin plans (monthly meals by time slot)
+
+`/tiffin` lists small cloud kitchens and tiffin makers near the selected campus. A student picks a plan, a time slot (with seats left), a start date and a hostel, and sees the 30-day price (10% below daily prices). **My plans** shows the next deliveries, with skip (needs 8 hours' notice), pause for 3 or 7 days, and cancel; skipped and paused meals show as credit on the next month. Kitchens, prices and seats are illustrative, and plans are stored in the browser; no payment is taken.
+
+Kitchens that want to sell to students apply at `/kitchen`. Applications are held in server memory (`server/kitchens.ts`, capped, rate-limited) and listed for the customer team on `/executive` after signing in with the desk PIN.

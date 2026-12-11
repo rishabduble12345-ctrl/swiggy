@@ -4,6 +4,31 @@ import { Button, Card, Pill, SectionTitle } from '../components/ui';
 import { TOPIC_LABELS, supportApi, type SupportThread } from '../lib/supportApi';
 
 const KEY = 'swiggy-campus-desk';
+type Application = { id: string; kitchen: string; owner: string; phone: string; area: string; campus: string; meals: string[]; veg: string; pricePerMeal: number; capacity: number; note: string; createdAt: number };
+
+function KitchenApplications({ token }: { token: string }) {
+  const [apps, setApps] = useState<Application[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch('/api/kitchens/applications', { headers: { 'x-desk-token': token } }).then((r) => r.json()).then((d) => { if (live) setApps(d.applications ?? []); }).catch(() => { if (live) setApps([]); });
+    return () => { live = false; };
+  }, [token]);
+  return (
+    <Card className="space-y-2 p-3">
+      <p className="px-1 text-xs font-bold uppercase tracking-wide text-ink-muted">Kitchen applications ({apps?.length ?? 0})</p>
+      {apps && apps.length === 0 && <p className="p-2 text-sm text-ink-muted">No applications yet.</p>}
+      {(apps ?? []).map((a) => (
+        <div key={a.id} className="rounded-xl border border-black/10 p-3 text-sm">
+          <p className="flex justify-between gap-2"><b>{a.kitchen}</b><span className="text-ink-muted">{a.id}</span></p>
+          <p>{a.owner} · <a className="font-bold text-brand-dark" href={`tel:${a.phone}`}>{a.phone}</a></p>
+          <p className="text-ink-muted">{a.area} · {a.campus} · {a.meals.join(', ')} · ₹{a.pricePerMeal} a meal · {a.capacity} a day · {a.veg === 'veg' ? 'pure veg' : 'veg and non-veg'}</p>
+          {a.note && <p className="mt-1">{a.note}</p>}
+        </div>
+      ))}
+    </Card>
+  );
+}
+
 const read = () => { try { return JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as { token: string; name: string } | null; } catch { return null; } };
 
 /** Team-only desk where customer executives answer students. Signed in with the desk PIN. */
@@ -64,6 +89,7 @@ export default function Executive() {
       <SectionTitle page title="Customer team desk" sub={`Signed in as ${me.name}. Students see this name. You are shown as online while this page is open.`}
         action={<Button variant="outline" onClick={() => { void fetch('/api/support/desk/logout', { method: 'POST', headers: { 'x-desk-token': me.token } }); out(); }}>Sign out</Button>} />
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-bold text-late">{error}</p>}
+      <KitchenApplications token={me.token} />
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
         <Card className="space-y-2 p-3">
           <p className="px-1 text-xs font-bold uppercase tracking-wide text-ink-muted">Queue ({list.filter((t) => t.status !== 'resolved').length})</p>
