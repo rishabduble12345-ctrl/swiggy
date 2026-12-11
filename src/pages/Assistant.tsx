@@ -1,3 +1,4 @@
+import ZingActions from '../components/ZingActions';
 import { useStore } from '../store';
 import { cookOrOrderNudge } from '../lib/nudge';
 import { inr } from '../lib/logic';
@@ -19,6 +20,8 @@ export default function Assistant() {
         page
         sub="Ask in English or Hindi. Zing looks things up for you and asks you to confirm any change before it happens."
       />
+
+      <Card className="overflow-hidden"><ZingActions /></Card>
 
       {showNudge && nudge && (
         <Card role="status" className="flex flex-wrap items-center justify-between gap-3 border-brand/30 bg-brand-soft/60 p-4">

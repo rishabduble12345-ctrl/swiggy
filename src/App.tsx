@@ -21,6 +21,8 @@ import CampusPass from './pages/CampusPass';
 import PhotoCredits from './pages/PhotoCredits';
 import Support from './pages/Support';
 import Executive from './pages/Executive';
+import Snap from './pages/Snap';
+import FoodMap from './pages/FoodMap';
 import NotFound from './pages/NotFound';
 
 export default function App() {
@@ -50,6 +52,8 @@ export default function App() {
         <Route path="/photo-credits" element={<PhotoCredits />} />
         <Route path="/support" element={<Support />} />
         <Route path="/executive" element={<Executive />} />
+        <Route path="/snap" element={<Snap />} />
+        <Route path="/map" element={<FoodMap />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Layout>

@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useStore, cartCount } from '../store';
@@ -19,25 +19,59 @@ const tabs = [
   { to: '/group', label: 'Group', icon: '👥' },
   { to: '/track', label: 'Track', icon: '🛵' },
   { to: '/assistant', label: 'Zing', icon: '✨' },
-  { to: '/support', label: 'Human', icon: '🎧' },
 ];
 
-const navLinks = [
+const mainLinks = [
   { to: '/', label: 'Home' },
   { to: '/discover', label: 'Discover' },
   { to: '/group', label: 'Group order' },
-  { to: '/price-check', label: 'Price check' },
+  { to: '/snap', label: '📸 Snap & Eat' },
+  { to: '/map', label: '🗺️ Food map' },
+  { to: '/orders', label: 'Orders' },
   { to: '/help', label: 'Help' },
-  { to: '/support', label: '🎧 Talk to a person' },
-  { to: '/pilot', label: 'Pilot' },
-  { to: '/validate', label: 'Validate' },
-  { to: '/insights', label: 'Insights' },
+];
+const moreLinks = [
+  { to: '/price-check', label: 'Price check' },
   { to: '/dineout', label: 'Dineout' },
   { to: '/occasions', label: 'Occasions' },
   { to: '/campus-pass', label: 'Campus Pass' },
-  { to: '/orders', label: 'Orders' },
   { to: '/profile', label: 'Profile' },
+  { to: '/pilot', label: 'Pilot' },
+  { to: '/validate', label: 'Validate' },
+  { to: '/insights', label: 'Insights' },
 ];
+
+const linkCls = ({ isActive }: { isActive: boolean }) =>
+  `whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-bold ${isActive ? 'bg-brand-soft text-brand-dark' : 'text-ink-muted hover:bg-black/5 hover:text-ink'}`;
+
+/** Less-used pages live under "More" so the top bar stays short. */
+function MoreMenu() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const { pathname } = useLocation();
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', onDown); document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  const active = moreLinks.some((m) => pathname.startsWith(m.to));
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}
+        className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-bold ${active ? 'bg-brand-soft text-brand-dark' : 'text-ink-muted hover:bg-black/5 hover:text-ink'}`}>More ▾</button>
+      {open && (
+        <ul className="absolute right-0 top-full z-40 mt-2 w-48 rounded-2xl border border-black/10 bg-white p-2 shadow-xl">
+          {moreLinks.map((n) => (
+            <li key={n.to}><NavLink to={n.to} className={({ isActive }) => `block rounded-xl px-3 py-2 text-sm font-bold ${isActive ? 'bg-brand-soft text-brand-dark' : 'hover:bg-black/5'}`}>{n.label}</NavLink></li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 export default function Layout({ children }: { children: ReactNode }) {
   const count = useStore((s) => cartCount(s.cart));
@@ -49,7 +83,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     <div className="min-h-dvh flex flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
       <header className="sticky top-0 z-30 border-b border-black/5 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
           <Wordmark />
           <span className="hidden text-sm text-ink-muted md:inline">Delivering to <b className="text-ink">Campus Gate 2</b></span>
           <div className="ml-auto flex items-center gap-2">
@@ -59,27 +93,26 @@ export default function Layout({ children }: { children: ReactNode }) {
             </Link>
           </div>
         </div>
-        <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-3" aria-label="Main">
-          {navLinks.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => `whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-bold ${n.to === '/support' ? (isActive ? 'bg-brand text-white' : 'border border-brand text-brand-dark hover:bg-brand-soft') : isActive ? 'bg-brand-soft text-brand-dark' : 'text-ink-muted hover:bg-black/5 hover:text-ink'}`}>
-              {n.label}
-            </NavLink>
-          ))}
+        <nav className="mx-auto flex max-w-7xl items-center gap-1 px-4 pb-3" aria-label="Main">
+          <div className="flex min-w-0 gap-1 overflow-x-auto">
+            {mainLinks.map((n) => <NavLink key={n.to} to={n.to} end={n.to === '/'} className={linkCls}>{n.label}</NavLink>)}
+          </div>
+          <MoreMenu />
         </nav>
       </header>
 
-      <main id="main" className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pb-28 pt-6 md:pb-12">
+      <main id="main" className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 pb-28 pt-6 md:pb-12">
         <motion.div key={location.pathname} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: 'easeOut' }}>
           {children}
         </motion.div>
       </main>
 
-      <footer className="mx-auto hidden w-full max-w-6xl px-4 pb-10 text-xs text-ink-muted md:block">
+      <footer className="mx-auto hidden w-full max-w-7xl px-4 pb-10 text-xs text-ink-muted md:block">
         Built for Swiggy Food for Thought 2.0. Restaurants, prices, ratings and campus names are illustrative. Not affiliated with any restaurant or rival app. <Link to="/photo-credits" className="font-bold underline">Photo credits</Link>
       </footer>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-black/5 bg-white md:hidden" aria-label="Mobile">
-        <div className="grid grid-cols-6 pb-[env(safe-area-inset-bottom,0px)]">
+        <div className="grid grid-cols-5 pb-[env(safe-area-inset-bottom,0px)]">
           {tabs.map((t) => (
             <NavLink key={t.to} to={t.to} end={t.to === '/'} className={({ isActive }) => `flex min-h-[56px] flex-col items-center justify-center text-[11px] font-bold ${isActive ? 'text-brand-dark' : 'text-ink-muted'}`}>
               <span className="text-lg leading-none" aria-hidden="true">{t.icon}</span>

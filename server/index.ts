@@ -8,6 +8,7 @@ import { runAgent } from '../src/lib/agent/loop';
 import { sanitizeContext } from '../src/lib/agent/context';
 import { modelFromEnv } from './agent/model';
 import * as support from './support';
+import { parseDataUrl, readFoodPhoto, MAX_IMAGE_CHARS } from './vision';
 import { randomBytes } from 'node:crypto';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -22,6 +23,19 @@ const CONFIG = {
 
 const app = express();
 app.disable('x-powered-by');
+// ---- Snap & Eat: read a food photo (model key stays on the server; photo is not stored) ----
+let snapWindow: number[] = [];
+app.post('/api/snap', express.json({ limit: `${Math.ceil(MAX_IMAGE_CHARS * 1.1)}b` }), async (req, res) => {
+  const now = Date.now();
+  snapWindow = snapWindow.filter((t) => now - t < 60_000);
+  if (snapWindow.length >= 30) return res.status(429).json({ error: 'Lots of photos right now. Try again in a minute.' });
+  snapWindow.push(now);
+  const image = parseDataUrl(req.body?.image);
+  if (!image) return res.status(400).json({ error: 'Use a JPEG, PNG or WebP photo under about 450 KB.' });
+  try { res.json(await readFoodPhoto(image)); }
+  catch { res.json({ terms: [], fallback: true }); }
+});
+
 app.use(express.json({ limit: '32kb' }));
 
 const page = (title: string, text: string) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

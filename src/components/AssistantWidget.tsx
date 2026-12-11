@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChatPanel } from './ChatPanel';
 import { useAssistant } from './AssistantProvider';
+import ZingActions from './ZingActions';
 import { ZingAvatar } from './ZingAvatar';
 
 /** Starter questions that match the page the student is on. Each one is something the agent has a tool for. */
@@ -56,7 +57,7 @@ export function AssistantWidget() {
           ref={panelRef}
           role="dialog"
           aria-label="Zing, the campus assistant"
-          className="zing-pop fixed bottom-[9.5rem] right-4 z-40 flex h-[min(70dvh,560px)] w-[min(calc(100vw-2rem),400px)] flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-2xl md:bottom-24"
+          className="zing-pop fixed bottom-[9.5rem] right-4 z-40 flex h-[min(78dvh,640px)] w-[min(calc(100vw-2rem),400px)] flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-2xl md:bottom-24"
         >
           <header className="flex items-center justify-between gap-2 bg-gradient-to-r from-brand to-brand-dark px-4 py-3 text-white">
             <div className="flex min-w-0 items-center gap-3">
@@ -67,11 +68,11 @@ export function AssistantWidget() {
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <Link to="/support" onClick={() => a.setOpen(false)} aria-label="Talk to a person" className="rounded-full bg-white px-3 py-2 text-xs font-extrabold text-brand-dark hover:bg-brand-soft">🎧 <span className="hidden sm:inline">Talk to a person</span><span className="sm:hidden">Human</span></Link>
-              <Link to="/assistant" onClick={() => a.setOpen(false)} className="hidden rounded-lg px-2 py-2 text-xs font-bold underline hover:bg-white/10 sm:block">Full page</Link>
+              <Link to="/assistant" onClick={() => a.setOpen(false)} className="rounded-lg px-2 py-2 text-xs font-bold underline hover:bg-white/10">Full page</Link>
               <button type="button" onClick={() => a.setOpen(false)} aria-label="Close assistant" className="flex h-9 w-9 items-center justify-center rounded-lg text-xl font-bold hover:bg-white/10">×</button>
             </div>
           </header>
+          <ZingActions onGo={() => a.setOpen(false)} />
           <ChatPanel
             inputId="widget-input"
             suggestions={suggestionsFor(pathname)}

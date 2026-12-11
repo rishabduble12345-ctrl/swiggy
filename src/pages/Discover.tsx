@@ -109,6 +109,8 @@ export default function Discover() {
         onPick={(id) => navigate(`/restaurant/${id}`)}
       />
 
+      <div className="grid gap-6 lg:grid-cols-[290px_minmax(0,1fr)] lg:items-start">
+      <aside aria-label="Filters and sort" className="lg:sticky lg:top-36 lg:max-h-[calc(100dvh-10rem)] lg:overflow-y-auto lg:rounded-2xl">
       <div className="space-y-4 rounded-2xl border border-black/5 bg-white p-4 shadow-card" role="group" aria-label="Filters">
         <div>
           <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">Cuisine (pick one or more)</p>
@@ -116,7 +118,7 @@ export default function Discover() {
             {allCuisines.map((c) => <Chip key={c} on={filters.cuisines.includes(c)} onClick={() => toggleCuisine(c)}>{c}</Chip>)}
           </div>
         </div>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1">
           <div>
             <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">Cost for two</p>
             <div className="flex flex-wrap gap-2">
@@ -148,6 +150,8 @@ export default function Discover() {
         </div>
       </div>
 
+      </aside>
+      <div className="min-w-0 space-y-6">
       <JugaadPanel
         s={deals}
         set={(d) => {
@@ -188,7 +192,7 @@ export default function Discover() {
         </Card>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {view.items.map((r) => <RestaurantCard key={r.id} r={r} deal={dealOf.get(r.id)} />)}
           </div>
           {view.hasMore && (
@@ -200,6 +204,8 @@ export default function Discover() {
           )}
         </>
       )}
+      </div>
+      </div>
     </div>
   );
 }

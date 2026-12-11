@@ -100,3 +100,9 @@ On Discover, turn on **Jugaad Mode** and the site works out, for every restauran
 ## Talk to a person (live support)
 
 Students open **Talk to a person** (nav, mobile tab or the Zing header) to chat with a customer executive. Executives sign in at `/executive` with a desk PIN, take chats and reply. Set `SUPPORT_DESK_PIN` on the server; if it is not set, a random PIN is printed in the server log at start. The page tells students honestly whether anyone is online and never answers for a person. Chats live in server memory (cleared on restart, expire after 48 hours). A person has to keep `/executive` open for the team to show as online.
+
+## Snap & Eat and Food map
+
+- **Snap & Eat** (`/snap`): drop a food screenshot or photo (or paste one). The picture is shrunk in the browser. If `AI_API_KEY` is set, the server asks the model which food types it shows, once, and the photo is not stored. Without the key nothing is sent anywhere: the page uses the file name and lets the student tap what they see. Matching restaurants are ranked best deal first (`src/lib/foodfinder.ts`).
+- **Food map** (`/map`): an illustrated map of eight campus-side spots built from the bundled data (no map service). Tapping anywhere picks the nearest spot and shows the famous place, today's trending foods and offers (`src/lib/foodmap.ts`).
+- Zing's header shows quick links to Talk to a person, Snap & Eat and Food map. The top bar keeps a short list, with the rest under More.
