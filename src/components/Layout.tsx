@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ASSISTANT_NAME, GOALS_NAME, MAP_NAME, TIFFIN_NAME } from '../lib/brand';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useStore, cartCount } from '../store';
-import { CAMPUSES, getCampus } from '../data/repository';
+import { CAMPUSES, DISHES, RESTAURANTS, getCampus, listRestaurantsFor } from '../data/repository';
+import { suggest } from '../lib/browse';
+import { SearchBox, type SearchItem } from './SearchBox';
 import { AssistantWidget } from './AssistantWidget';
 import SaathBeacon from './SaathBeacon';
 
@@ -110,6 +112,29 @@ function MoreMenu() {
   );
 }
 
+/** Header search: type here on any page, pick a suggestion, or press Enter to see all matches in Discover. */
+function HeaderSearch() {
+  const [q, setQ] = useState('');
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const campusId = useStore((s) => s.campusId);
+  const scope = useMemo(() => listRestaurantsFor(campusId), [campusId]);
+  const names = useMemo(() => new Map(RESTAURANTS.map((r) => [r.id, r.name])), []);
+  const sg = suggest(scope, DISHES, q);
+  const items: SearchItem[] = [
+    ...sg.restaurants.map((r) => ({ key: `r-${r.id}`, label: r.name, sub: `${r.cuisine} · ★ ${r.rating.toFixed(1)}`, restaurantId: r.id })),
+    ...sg.dishes.map((d) => ({ key: `d-${d.id}`, label: d.name, sub: `Dish at ${names.get(d.restaurantId) ?? ''}`, restaurantId: d.restaurantId })),
+  ];
+  useEffect(() => { if (pathname === '/discover') setQ(''); }, [pathname]);
+  return (
+    <div className="mx-auto hidden w-full max-w-md md:block">
+      <SearchBox compact hotkey={pathname !== '/discover'} value={q} onChange={setQ} items={items}
+        onPick={(id) => { setQ(''); navigate(`/restaurant/${id}`); }}
+        onSubmit={() => { const t = q.trim(); setQ(''); navigate(`/discover?q=${encodeURIComponent(t)}`); }} />
+    </div>
+  );
+}
+
 /** The cart button. It gives a small bump whenever the count changes. */
 function CartButton({ count, compact = false }: { count: number; compact?: boolean }) {
   const reduce = useReducedMotion();
@@ -143,9 +168,8 @@ export default function Layout({ children }: { children: ReactNode }) {
             <div className="min-h-0 overflow-hidden">
               <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
                 <Wordmark />
-                <Link to="/discover" className="group mx-auto hidden h-11 w-full max-w-md items-center gap-3 rounded-full border border-black/10 bg-white/80 px-4 text-sm text-ink-muted shadow-inner transition hover:border-brand hover:bg-white md:flex" aria-label="Search restaurants and dishes">
-                  <span aria-hidden="true">🔍</span><span className="truncate">Search biryani, dosa, cafés…</span><kbd className="ml-auto rounded-md border border-black/10 bg-white px-1.5 text-xs font-bold text-ink/60">/</kbd>
-                </Link>
+                <HeaderSearch />
+
                 <div className="ml-auto flex items-center gap-2 md:ml-0">
                   <CampusChip className="hidden sm:inline-flex" />
                   <CartButton count={count} />
@@ -155,8 +179,10 @@ export default function Layout({ children }: { children: ReactNode }) {
           </div>
           <div className="px-4 pb-2 sm:hidden"><CampusChip className="w-full" /></div>
           <nav className="flex items-center gap-1 px-2 pb-2 sm:px-3 md:pt-1" aria-label="Main">
-            <div className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto rounded-full bg-black/[0.04] p-1 [scrollbar-width:none] md:justify-center">
-              {mainLinks.map((n) => <TopLink key={n.to} {...n} />)}
+            <div className="flex min-w-0 flex-1 items-center rounded-full bg-black/[0.04] p-1 md:justify-center">
+              <div className="flex min-w-0 gap-0.5 overflow-x-auto [scrollbar-width:none]">
+                {mainLinks.map((n) => <TopLink key={n.to} {...n} />)}
+              </div>
               <MoreMenu />
             </div>
             <div className={`overflow-hidden transition-all duration-300 ${scrolled ? 'ml-1 hidden w-auto opacity-100 md:block' : 'hidden w-0 opacity-0'}`}><CartButton count={count} compact /></div>

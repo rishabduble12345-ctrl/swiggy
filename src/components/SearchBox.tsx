@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 export type SearchItem = { key: string; label: string; sub: string; restaurantId: string };
 
@@ -28,9 +28,15 @@ type Props = {
   onChange: (v: string) => void;
   items: SearchItem[];
   onPick: (restaurantId: string) => void;
+  /** Enter pressed with text in the box. */
+  onSubmit?: () => void;
+  /** Slim version for the header. */
+  compact?: boolean;
+  hotkey?: boolean;
 };
 
-export function SearchBox({ value, onChange, items, onPick }: Props) {
+export function SearchBox({ value, onChange, items, onPick, onSubmit, compact = false, hotkey = true }: Props) {
+  const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [listening, setListening] = useState(false);
@@ -39,14 +45,14 @@ export function SearchBox({ value, onChange, items, onPick }: Props) {
   // "/" focuses search from anywhere on the page, unless the user is already typing.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === '/' && !isTyping(e.target)) {
+      if (hotkey && e.key === '/' && !isTyping(e.target)) {
         e.preventDefault();
         inputRef.current?.focus();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [hotkey]);
 
   const startVoice = () => {
     const Recognizer = getRecognizer();
@@ -79,7 +85,7 @@ export function SearchBox({ value, onChange, items, onPick }: Props) {
   return (
     <div className="relative flex-1">
       <div className="flex items-stretch gap-2">
-        <label className="relative flex-1"><span aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl">🔍</span>
+        <label className="relative flex-1"><span aria-hidden="true" className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 ${compact ? 'text-base' : 'text-xl'}`}>🔍</span>
           <span className="sr-only">Search restaurants, cuisines or dishes</span>
           <input
             ref={inputRef}
@@ -88,16 +94,16 @@ export function SearchBox({ value, onChange, items, onPick }: Props) {
             onChange={(e) => { onChange(e.target.value); setOpen(true); }}
             onFocus={() => setOpen(true)}
             onBlur={() => setOpen(false)}
-            onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
-            placeholder="Search restaurants, cuisines or dishes ( / )"
+            onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); if (e.key === 'Enter' && onSubmit && value.trim()) { setOpen(false); onSubmit(); } }}
+            placeholder={compact ? 'Search biryani, dosa, cafés…' : 'Search restaurants, cuisines or dishes ( / )'}
             autoComplete="off"
             aria-autocomplete="list"
             aria-expanded={showList}
-            aria-controls="search-suggestions"
-            className="w-full rounded-full border-2 border-transparent bg-white py-3.5 pl-12 pr-4 text-base shadow-[0_8px_30px_rgba(28,28,28,0.12)] outline-none transition placeholder:text-ink/40 focus:border-brand focus:shadow-[0_8px_34px_rgba(252,128,25,0.3)]"
+            aria-controls={listId}
+            className={`w-full rounded-full border-2 bg-white pr-4 shadow-[0_8px_30px_rgba(28,28,28,0.12)] ${compact ? 'h-11 border-black/10 pl-11 text-sm shadow-none' : 'border-transparent py-3.5 pl-12 text-base'} outline-none transition placeholder:text-ink/40 focus:border-brand focus:shadow-[0_8px_34px_rgba(252,128,25,0.3)]`}
           />
         </label>
-        <button
+        {!compact && <button
           type="button"
           onClick={startVoice}
           disabled={listening}
@@ -105,11 +111,11 @@ export function SearchBox({ value, onChange, items, onPick }: Props) {
           className="min-h-[52px] shrink-0 rounded-full bg-white px-5 text-sm font-extrabold shadow-[0_8px_30px_rgba(28,28,28,0.12)] transition hover:scale-105 disabled:opacity-60"
         >
           {listening ? 'Listening…' : '🎤 Speak'}
-        </button>
+        </button>}
       </div>
       {voiceNote && <p className="mt-1 text-sm text-ink-muted" role="status">{voiceNote}</p>}
       {showList && (
-        <ul id="search-suggestions" role="listbox" className="absolute z-20 mt-2 w-full overflow-hidden rounded-2xl border border-black/10 bg-white shadow-[0_18px_50px_rgba(28,28,28,0.2)]">
+        <ul id={listId} role="listbox" className="absolute z-50 mt-2 w-full overflow-hidden rounded-2xl border border-black/10 bg-white shadow-[0_18px_50px_rgba(28,28,28,0.2)]">
           {items.map((it) => (
             <li key={it.key} role="option" aria-selected={false}>
               <button

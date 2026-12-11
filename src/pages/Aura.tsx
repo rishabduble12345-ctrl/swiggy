@@ -165,7 +165,7 @@ export default function Aura() {
             <p className="text-sm font-bold uppercase tracking-wide text-white/90">📣 Swiggy cheers for every win</p>
             <h1 className="mt-1 text-4xl font-black sm:text-5xl">{GOALS_NAME}</h1>
             <p className="mt-1 text-lg font-bold">{GOALS_TAGLINE}</p>
-            <p className="mt-2 max-w-xl text-white/95">We do not just deliver food. We celebrate the small wins in your day. Play daily food games, keep a healthy streak, explore places and win bets with friends. Turn your Aura into coupons.</p>
+            <p className="mt-2 max-w-xl text-white/95">We do not just deliver food. We celebrate the small wins in your day. Play daily food games, keep a healthy streak, explore places and take on friends. Turn your Aura into coupons.</p>
           </div>
           <div className="rounded-2xl bg-white/15 px-5 py-3 text-center backdrop-blur" aria-label="Your Aura">
             <p className="text-xs font-bold uppercase tracking-wide">Your Aura</p>
