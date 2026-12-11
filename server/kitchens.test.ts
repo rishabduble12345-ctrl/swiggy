@@ -5,20 +5,20 @@ const ok = { kitchen: 'Test Kitchen', owner: 'Asha', phone: '98765 43210', area:
 beforeEach(reset);
 
 describe('kitchen applications', () => {
-  it('accepts a good application and cleans it', () => {
-    const a = apply({ ...ok, kitchen: '<b>Test</b> Kitchen' });
+  it('accepts a good application and cleans it', async () => {
+    const a = await apply({ ...ok, kitchen: '<b>Test</b> Kitchen' });
     expect(a.meals).toEqual(['lunch']);
     expect(a.kitchen).not.toContain('<');
-    expect(list()).toHaveLength(1);
+    expect(await list()).toHaveLength(1);
   });
-  it('rejects bad input', () => {
-    expect(() => apply({ ...ok, phone: '123' })).toThrow();
-    expect(() => apply({ ...ok, meals: [] })).toThrow();
-    expect(() => apply({ ...ok, pricePerMeal: 5 })).toThrow();
-    expect(() => apply({ ...ok, capacity: 0 })).toThrow();
+  it('rejects bad input', async () => {
+    await expect(apply({ ...ok, phone: '123' })).rejects.toThrow();
+    await expect(apply({ ...ok, meals: [] })).rejects.toThrow();
+    await expect(apply({ ...ok, pricePerMeal: 5 })).rejects.toThrow();
+    await expect(apply({ ...ok, capacity: 0 })).rejects.toThrow();
   });
-  it('limits one connection to 5 an hour', () => {
-    for (let i = 0; i < 5; i++) apply(ok, 'ip');
-    expect(() => apply(ok, 'ip')).toThrow(/Too many/);
+  it('limits one connection to 5 an hour', async () => {
+    for (let i = 0; i < 5; i++) await apply(ok, 'ip');
+    await expect(apply(ok, 'ip')).rejects.toThrow(/Too many/);
   });
 });

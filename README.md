@@ -124,3 +124,6 @@ Students open **Talk to a person** (nav, mobile tab or the Bhukkad header) to ch
 `/tiffin` lists small cloud kitchens and tiffin makers near the selected campus. A student picks a plan, a time slot (with seats left), a start date and a hostel, and sees the 30-day price (10% below daily prices). **My plans** shows the next deliveries, with skip (needs 8 hours' notice), pause for 3 or 7 days, and cancel; skipped and paused meals show as credit on the next month. Kitchens, prices and seats are illustrative, and plans are stored in the browser; no payment is taken.
 
 Kitchens that want to sell to students apply at `/kitchen`. Applications are held in server memory (`server/kitchens.ts`, capped, rate-limited) and listed for the customer team on `/executive` after signing in with the desk PIN.
+
+### Database (optional)
+Set `DATABASE_URL` to a Postgres connection string and kitchen applications (and the apply rate limit) are stored there; tables are created on first use. Without it the app keeps them in memory. The connection stays on the server.

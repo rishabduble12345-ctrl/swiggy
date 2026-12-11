@@ -175,10 +175,11 @@ app.post('/api/support/desk/threads/:id/resolve', (req, res) => {
 });
 // ---- Kitchens that want to sell to students ----
 app.post('/api/kitchens/applications', (req, res) => {
-  try { const a = kitchens.apply(req.body ?? {}, req.ip ?? 'x'); res.json({ id: a.id }); } catch (e) { fail(res, e); }
+  kitchens.apply(req.body ?? {}, req.ip ?? 'x').then((a) => res.json({ id: a.id })).catch((e) => fail(res, e, /Too many/.test(e.message) ? 429 : e.code ? 503 : 400));
 });
 app.get('/api/kitchens/applications', (req, res) => {
-  try { deskName(req); res.json({ applications: kitchens.list() }); } catch (e) { fail(res, e, 401); }
+  try { deskName(req); } catch (e) { return fail(res, e, 401); }
+  kitchens.list().then((applications) => res.json({ applications })).catch(() => res.status(503).json({ error: 'The database is not reachable right now.' }));
 });
 app.post('/api/support/desk/logout', (req, res) => { support.deskLogout(deskToken(req)); res.json({ ok: true }); });
 
