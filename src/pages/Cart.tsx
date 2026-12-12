@@ -13,7 +13,8 @@ import { OffersPanel } from '../components/OffersPanel';
 import { passBenefit } from '../lib/membership';
 import { cheese } from '../lib/cheese';
 import { AllInBadge, EkBagCard, WahiBillCard } from '../components/BillBits';
-import { martLines, martSubtotal } from '../lib/bag';
+import { useBag } from '../lib/useBag';
+import { orderValue } from '../lib/bag';
 
 export default function Cart() {
   const cart = useStore((s) => s.cart);
@@ -41,10 +42,8 @@ export default function Cart() {
   const restaurant = restaurantId ? getRestaurant(restaurantId) : undefined;
   const couponResult = evaluateCoupon(coupon, subtotal, personal, restaurant);
   const pass = passBenefit(restaurant, lines, RULES.deliveryFee);
-  const bagOn = useStore((s) => s.bagOn ?? false);
-  const martBasketNow = useStore((s) => s.martBasket);
-  const mart = bagOn ? martLines(martBasketNow) : [];
-  const summary = summarise(subtotal, { coupon: couponResult, tip, passFreeDelivery: pilotFree || (member && pass.freeDelivery), passDiscount: member ? pass.itemDiscount : 0, martSubtotal: martSubtotal(mart) });
+  const { picked, lines: mart, sub: martSub } = useBag();
+  const summary = summarise(subtotal, { coupon: couponResult, tip, passFreeDelivery: pilotFree || (member && pass.freeDelivery), passDiscount: member ? pass.itemDiscount : 0, martSubtotal: martSub });
 
   if (lines.length === 0) {
     return (
@@ -70,7 +69,7 @@ export default function Cart() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <div>
           <SectionTitle title="Your cart" page sub="A cart holds one restaurant at a time." />
           {restaurant && (
@@ -98,10 +97,10 @@ export default function Cart() {
               <button type="button" onClick={() => setQty(l.id, 0)} className="min-h-[44px] text-sm font-bold text-late underline">Remove</button>
             </div>
           ))}
-          {mart.map((m) => (
-            <div key={m.id} className="flex items-center justify-between gap-3 bg-violet-50/70 p-4">
-              <span className="flex min-w-0 items-center gap-3"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white text-2xl" aria-hidden="true">{m.emoji}</span><span className="min-w-0"><span className="block font-bold">{m.qty} × {m.name}</span><span className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-extrabold text-violet-700">Instamart · Ek Bag</span></span></span>
-              <span className="font-bold tabular-nums">{inr(m.price * m.qty)}</span>
+          {picked.map((o) => (
+            <div key={o.id} className="flex items-center justify-between gap-3 bg-violet-50/70 p-4">
+              <span className="flex min-w-0 items-center gap-3"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white text-2xl" aria-hidden="true">🛍️</span><span className="min-w-0"><span className="block font-bold">Instamart: {o.title}</span><span className="text-xs font-bold text-violet-700">Order #{o.id} · clubbed with Ek Bag</span></span></span>
+              <span className="font-bold tabular-nums">{inr(orderValue(o))}</span>
             </div>
           ))}
         </Card>

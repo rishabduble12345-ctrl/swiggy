@@ -44,7 +44,7 @@ export type Order = {
   rating?: number;      // 1-5, set by the customer after delivery
   gateClose?: string | null;   // the student's gate closing time when they ordered, "HH:MM"
   run?: { key: string; label: string; emoji: string } | null;   // set when the order rides a Gate Run
-  bag?: { martTotal: number; units: number; feeSaved: number } | null;   // set when Instamart items were clubbed in with Ek Bag
+  bag?: { martTotal: number; units: number; feeSaved: number; orders?: string[] } | null;   // set when Instamart items were clubbed in with Ek Bag
 };
 export type TableBooking = {
   id: string;          // 'TB' + 6 digits
@@ -168,12 +168,11 @@ type State = {
   gateClose: string | null;
   setGateClose: (hm: string | null) => void;
   /** Hostel Drops this device is part of (drop id -> member id), the wing and nickname last used, and late credits already claimed. */
-  /** Instamart basket (item id -> quantity) and whether it is clubbed into the next food order. */
-  martBasket: Record<string, number>;
-  bagOn: boolean;
-  setMartQty: (id: string, qty: number) => void;
-  clearMart: () => void;
-  setBagOn: (on: boolean) => void;
+  /** Instamart orders chosen to club into the next food order, and ones already clubbed. */
+  clubIds: string[];
+  clubDone: string[];
+  toggleClub: (id: string) => void;
+  finishClub: (ids: string[]) => void;
   myDrops: Record<string, string>;
   dropWing: string;
   dropNick: string;
@@ -318,11 +317,10 @@ export const useStore = create<State>()(
       setPassMember: (on) => set({ passMember: on }),
       gateClose: null,
       setGateClose: (hm) => set({ gateClose: hm }),
-      martBasket: {},
-      bagOn: false,
-      setMartQty: (id, qty) => set((s) => { const b = { ...(s.martBasket ?? {}) }; if (qty <= 0) delete b[id]; else b[id] = Math.min(qty, 10); return { martBasket: b }; }),
-      clearMart: () => set({ martBasket: {}, bagOn: false }),
-      setBagOn: (on) => set({ bagOn: on }),
+      clubIds: [],
+      clubDone: [],
+      toggleClub: (id) => set((s) => { const c = s.clubIds ?? []; return { clubIds: c.includes(id) ? c.filter((x) => x !== id) : [...c, id] }; }),
+      finishClub: (ids) => set((s) => ({ clubIds: [], clubDone: [...(s.clubDone ?? []), ...ids] })),
       myDrops: {},
       dropWing: '',
       dropNick: '',

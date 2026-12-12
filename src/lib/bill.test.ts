@@ -43,3 +43,19 @@ describe('Ek Bag', () => {
     expect(s.deliveryFee).toBe(0); expect(s.martFeeSaved).toBe(25);
   });
 });
+import { canClub, clubbedLines, instamartOrders, orderValue } from './bag';
+describe('Instamart orders to club', () => {
+  it('are stable per device and have valid items', () => {
+    const a = instamartOrders('devA'); const b = instamartOrders('devA'); const c = instamartOrders('devB');
+    expect(a).toEqual(b); expect(a[0].id).not.toBe(c[0].id);
+    for (const o of a) expect(orderValue(o)).toBeGreaterThan(0);
+  });
+  it('an order that is out for delivery cannot be clubbed', () => {
+    const o = instamartOrders('devA');
+    expect(o.filter(canClub).length).toBe(3); expect(o.find((x) => x.status === 'out')).toBeTruthy();
+  });
+  it('merges chosen orders and totals them', () => {
+    const o = instamartOrders('devA').filter(canClub).slice(0, 2);
+    expect(martSubtotal(clubbedLines(o))).toBe(orderValue(o[0]) + orderValue(o[1]));
+  });
+});

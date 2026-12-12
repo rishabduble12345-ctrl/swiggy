@@ -17,7 +17,8 @@ import { OffersPanel } from '../components/OffersPanel';
 import { passBenefit } from '../lib/membership';
 import { cheese } from '../lib/cheese';
 import { AllInBadge, EkBagCard, WahiBillCard } from '../components/BillBits';
-import { martLines, martSubtotal } from '../lib/bag';
+import { useBag } from '../lib/useBag';
+import { orderValue } from '../lib/bag';
 
 const clock = clockIST;
 
@@ -71,11 +72,9 @@ export default function Checkout() {
   const member = useStore((s) => s.passMember);
   const pilotFree = PILOT_CAMPUS_IDS.includes(campusId);
   const pass = passBenefit(restaurant, lines, RULES.deliveryFee, !useGroupOrder);
-  const bagOn = useStore((s) => s.bagOn ?? false);
-  const martBasket = useStore((s) => s.martBasket);
-  const clearMart = useStore((s) => s.clearMart);
-  const mart = bagOn ? martLines(martBasket) : [];
-  const sum = summarise(subtotal, { martSubtotal: martSubtotal(mart), coupon: couponResult, groupDiscount: groupDisc, passDiscount: member ? pass.itemDiscount : 0, tip: useGroupOrder ? 0 : tip, passFreeDelivery: pilotFree || (member && pass.freeDelivery) });
+  const { picked, lines: mart, sub: martSub } = useBag();
+  const finishClub = useStore((s) => s.finishClub);
+  const sum = summarise(subtotal, { martSubtotal: martSub, coupon: couponResult, groupDiscount: groupDisc, passDiscount: member ? pass.itemDiscount : 0, tip: useGroupOrder ? 0 : tip, passFreeDelivery: pilotFree || (member && pass.freeDelivery) });
   const run = runKey ? runFromKey(runKey, now) : null;
   const eta = run ? Math.max(1, Math.ceil((run.dropStart - now) / 60_000)) : restaurant?.etaMinutes ?? 30;
   const windowMin = run ? RUN_WINDOW_MIN : RULES.windowMinutes;
@@ -109,18 +108,18 @@ export default function Checkout() {
       restaurantName: restaurant?.name ?? 'Campus order',
       restaurantId: restaurant?.id,
       items: [...lines, ...mart.map((m) => ({ name: `Instamart: ${m.name} (${m.unit})`, qty: m.qty, price: m.price }))],
-      bag: mart.length > 0 ? { martTotal: sum.martSubtotal, units: mart.reduce((a, m) => a + m.qty, 0), feeSaved: sum.martFeeSaved } : null,
+      bag: mart.length > 0 ? { martTotal: sum.martSubtotal, units: mart.reduce((a, m) => a + m.qty, 0), feeSaved: sum.martFeeSaved, orders: picked.map((o) => o.id) } : null,
       tip: sum.tip,
       couponCode: couponResult?.ok ? couponResult.coupon.code : null,
       notes,
     });
-    if (mart.length > 0) clearMart();
+    if (picked.length > 0) finishClub(picked.map((o) => o.id));
     navigate(`/track/${id}`);
   };
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <SectionTitle title="Checkout" sub={useGroupOrder ? `Group order from ${restaurant?.name} · ${members} ${members === 1 ? 'person' : 'people'}` : restaurant ? `From ${restaurant.name}` : 'Your cart'} />
 
         <Card className="divide-y divide-black/5">
@@ -130,10 +129,10 @@ export default function Checkout() {
               <span className="tabular-nums">{inr(l.price * l.qty)}</span>
             </div>
           ))}
-          {mart.map((m) => (
-            <div key={m.id} className="flex items-center justify-between gap-3 bg-violet-50/60 p-4">
-              <span className="flex min-w-0 items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-xl" aria-hidden="true">{m.emoji}</span><span>{m.qty} × {m.name} <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-extrabold text-violet-700">Instamart</span></span></span>
-              <span className="tabular-nums">{inr(m.price * m.qty)}</span>
+          {picked.map((o) => (
+            <div key={o.id} className="flex items-center justify-between gap-3 bg-violet-50/60 p-4">
+              <span className="flex min-w-0 items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-xl" aria-hidden="true">🛍️</span><span>Instamart: {o.title} <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-extrabold text-violet-700">#{o.id} · Ek Bag</span></span></span>
+              <span className="tabular-nums">{inr(orderValue(o))}</span>
             </div>
           ))}
         </Card>
