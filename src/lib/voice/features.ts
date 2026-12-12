@@ -2,6 +2,7 @@
 // reorders, cart edits, and opening any page of the app. Rules only, like the rest of the conversation.
 import { listRestaurantsFor } from '../../data/repository';
 import { PASS_RULES } from '../membership';
+import { MODES, VIBE_NAME, modeById } from '../modes';
 import { norm, pickIndexes } from './parse';
 import type { Ctx, Option, Turn, VState } from './flow';
 
@@ -64,6 +65,11 @@ const byWord = (text: string, names: { id: string; name: string }[]) => {
   return scored.length && (!scored[1] || scored[1].s < scored[0].s) ? scored[0].n : null;
 };
 
+function modesTurn(ctx: Ctx): Turn {
+  const options = MODES.map((m, i) => opt(`mode-${m.id}`, 'mode', m.name, `${m.blurb}`, `Number ${i + 1}, ${m.name}, ${m.blurb.toLowerCase()}.`, m.emoji, { ref: m.id }));
+  return t({ step: 'pickFeature', kind: 'mode', options }, `${VIBE_NAME}. Pick a mood and I will filter for you. ${options.map((o) => o.say).join(' ')} Say a number.`, options, [], 'Say a number, or a mode like "jain".');
+}
+
 /** What the student said, if it is about a feature rather than food. Null when it is not one. */
 export function featureTurn(text: string, state: VState, ctx: Ctx): Turn | null {
   const n = norm(text);
@@ -81,6 +87,9 @@ export function featureTurn(text: string, state: VState, ctx: Ctx): Turn | null 
     if (/\b(cancel|never ?mind|skip|no)\b/.test(n)) return idle('Okay, no group order.');
     return t(state, 'Which restaurant should the group order at? Say its name.', [], [], 'Say a restaurant name.');
   }
+
+  // Vibe Switch list. A mode said with food ("jain pizza") goes to the normal search instead.
+  if (/\b(vibe switch|vibe|modes|eating mode|diet mode)\b/.test(n) && !MODES.some((m) => modeById(m.id) && n.includes(m.name.toLowerCase()))) return modesTurn(ctx);
 
   // Cart edits by name: "remove the biryani", "make the biryani 3".
   const lineHit = byWord(text, ctx.cart.lines.map((l) => ({ id: l.dishId, name: l.name })));
@@ -149,6 +158,7 @@ export function featureTurn(text: string, state: VState, ctx: Ctx): Turn | null 
 function pickFeature(text: string, state: Extract<VState, { step: 'pickFeature' }>, ctx: Ctx): Turn | null {
   const n = norm(text);
   const opts = state.options;
+  if (state.kind === 'mode') return null;
   if (/\b(skip|none|no|cancel|never ?mind|back)\b/.test(n) && !/\b(one|two|three|four|1|2|3|4)\b/.test(n)) return idle(`Okay, leaving that as it is.${cartLeft(ctx)}`);
   if (state.kind === 'run') {
     if (/\b(asap|as soon as possible|right now|normal|regular|now)\b/.test(n)) return idle(`Okay, normal delivery as soon as it is ready.${cartLeft(ctx)}`, [{ type: 'run', key: null }]);

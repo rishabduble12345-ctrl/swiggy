@@ -1,6 +1,7 @@
 // Understanding what a student says. Works on the text a speech recogniser (or the keyboard) gives us, in English and
 // everyday Hinglish. Pure functions, no browser needed, so the whole conversation can be tested.
 import { termsFromText } from '../foodfinder';
+import type { ModeId } from '../modes';
 
 export const norm = (t: string) => t.toLowerCase().replace(/[’']/g, '').replace(/₹/g, ' rs ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -80,8 +81,21 @@ export type Query = {
   maxPrice: number | null;
   sort: 'deal' | 'cheap' | 'fast' | 'rating';
   qty: number | null;
+  /** A Vibe Switch mode said aloud: "jain", "vegan", "something healthy". */
+  mode: ModeId | null;
 };
-const STOP = new Set('i want need would like to eat order get me some a an the please can you for from give show find have khana khani chahiye chaiye mujhe mereko mujhko kuch koi and or with of in on at my is are this that it any something food hungry hai ho kar do dena de bhai yaar bolo lao laao dikhao se kam tak under below less than within upto up rs rupees rupee max budget cheap sasta fast quick quickly jaldi best top rated good veg vegetarian non nonveg only just really very place near here campus'.split(' '));
+const MODE_WORDS: [ModeId, RegExp][] = [
+  ['gourmet', /\b(gourmet|fine dining|fancy|premium|classy)\b/],
+  ['healthy', /\b(healthy|health|diet|light food|low cal(orie)?s?|eat healthy)\b/],
+  ['jain', /\bjain\b/],
+  ['vegan', /\b(vegan|plant based)\b/],
+  ['protein', /\b(high protein|protein|gym)\b/],
+  ['budget', /\b(budget bite|budget mode|budget food|pocket friendly|sasta mode)\b/],
+  ['sweet', /\b(sweet tooth|sweet mode|something sweet|meetha)\b/],
+  ['comfort', /\b(comfort( food| mode)?|ghar jaisa|ghar ka khana)\b/],
+];
+export const modeIn = (text: string): ModeId | null => MODE_WORDS.find(([, re]) => re.test(norm(text)))?.[0] ?? null;
+const STOP = new Set('i want need would like to eat order get me some a an the please can you for from give show find have khana khani chahiye chaiye mujhe mereko mujhko kuch koi and or with of in on at my is are this that it any something food hungry hai ho kar do dena de bhai yaar bolo lao laao dikhao se kam tak under below less than within upto up rs rupees rupee max budget cheap sasta fast quick quickly jaldi best top rated good veg vegetarian non nonveg only just really very place near here campus gourmet fancy premium classy healthy health diet light cal calorie calories jain vegan plant based protein gym budget bite pocket friendly sweet tooth meetha comfort ghar jaisa mode modes'.split(' '));
 export function parseQuery(text: string): Query {
   const t = norm(text);
   const terms = termsFromText(t);
@@ -95,6 +109,7 @@ export function parseQuery(text: string): Query {
     maxPrice: price ? Number(price[1]) : null,
     sort: /\b(cheap|cheapest|sasta|budget|low price)\b/.test(t) ? 'cheap' : /\b(fast|fastest|quick|quickly|jaldi|asap)\b/.test(t) ? 'fast' : /\b(best|top rated|highest rated|good rating)\b/.test(t) ? 'rating' : 'deal',
     qty: quantityOf(t),
+    mode: modeIn(t),
   };
 }
-export const hasFoodWords = (q: Query) => q.terms.length > 0 || q.words.length > 0;
+export const hasFoodWords = (q: Query) => q.terms.length > 0 || q.words.length > 0 || q.mode !== null;

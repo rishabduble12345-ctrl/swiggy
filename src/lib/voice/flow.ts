@@ -2,9 +2,10 @@
 // photos), they pick one, and a few words later the order is placed. Nothing is placed without a spoken or tapped "yes".
 // Pure: given the current step, what was said and a snapshot of the cart, it returns what to say, what to show and
 // which actions the page should apply. Rules only, so it works with no model and no network.
-import { DISHES, listRestaurantsFor } from '../../data/repository';
+import { DISHES, getRestaurant, listRestaurantsFor } from '../../data/repository';
 import type { Dish, Restaurant } from '../../data/types';
 import { FOODS, findFood } from '../foodfinder';
+import { modeById, MODES } from '../modes';
 import { featureTurn } from './features';
 import { hasFoodWords, intentsOf, norm, parseQuery, pickIndex, pickIndexes, quantityOf, type Query } from './parse';
 
@@ -12,7 +13,7 @@ export const PAGE_SIZE = 4;
 
 export type Option = {
   key: string;
-  kind: 'restaurant' | 'dish' | 'bag' | 'run' | 'coupon';
+  kind: 'restaurant' | 'dish' | 'bag' | 'run' | 'coupon' | 'mode';
   /** Empty for options that are not about one restaurant (Instamart orders, Gate Runs, codes). */
   restaurantId: string;
   emoji?: string;
@@ -34,7 +35,7 @@ export type VState =
   | { step: 'idle' }
   | { step: 'pickRestaurant'; options: Option[]; all: Option[]; offset: number; query: Query }
   | { step: 'pickDish'; restaurantId: string; options: Option[]; all: Option[]; offset: number; query: Query }
-  | { step: 'pickFeature'; kind: 'bag' | 'run' | 'coupon'; options: Option[] }
+  | { step: 'pickFeature'; kind: 'bag' | 'run' | 'coupon' | 'mode'; options: Option[] }
   | { step: 'askGroup' }
   | { step: 'afterAdd'; restaurantId: string; lastDishId: string; query: Query | null }
   | { step: 'switch'; pending: Option; query: Query }
@@ -85,7 +86,12 @@ const HINT_START = 'Try: "biryani under 250", "veg pizza", or "something cheap".
 const turn = (state: VState, say: string, options: Option[] = [], actions: Action[] = [], hint = ''): Turn => ({ state, say, options, actions, hint });
 
 const FOOD_RE: Record<string, RegExp> = Object.fromEntries(FOODS.map((f) => [f.id, f.re]));
-const passes = (d: Dish, q: Query) => (!q.veg || d.veg === 'veg') && (!q.nonveg || d.veg !== 'veg') && (q.maxPrice === null || d.price <= q.maxPrice);
+const passes = (d: Dish, q: Query, r?: Restaurant | null) => {
+  if ((q.veg && d.veg !== 'veg') || (q.nonveg && d.veg === 'veg') || (q.maxPrice !== null && d.price > q.maxPrice)) return false;
+  const m = modeById(q.mode);
+  const rest = r ?? (m ? getRestaurant(d.restaurantId) : null);
+  return !m || !rest || ((!m.restaurant || m.restaurant(rest)) && m.dish(d, rest));
+};
 const named = (d: Dish, q: Query) => {
   const n = d.name.toLowerCase();
   if (q.terms.length) return q.terms.some((t) => FOOD_RE[t]?.test(n));
@@ -116,7 +122,8 @@ export function searchRestaurants(q: Query, campusId: string): Option[] {
   const scope = listRestaurantsFor(campusId);
   const by = new Map<string, Dish[]>();
   for (const d of DISHES) {
-    if (!scope.some((r) => r.id === d.restaurantId) || !passes(d, q) || !named(d, q)) continue;
+    const dr = scope.find((r) => r.id === d.restaurantId);
+    if (!dr || !passes(d, q, dr) || !named(d, q)) continue;
     by.set(d.restaurantId, [...(by.get(d.restaurantId) ?? []), d]);
   }
   // A restaurant named in the request ("Masala Lane") shows up even if no dish name matches.
@@ -124,7 +131,7 @@ export function searchRestaurants(q: Query, campusId: string): Option[] {
     for (const r of scope) {
       const rn = norm(r.name);
       if (!by.has(r.id) && q.words.some((w) => w.length >= 4 && rn.includes(w))) {
-        const ds = DISHES.filter((d) => d.restaurantId === r.id && passes(d, q));
+        const ds = DISHES.filter((d) => d.restaurantId === r.id && passes(d, q, r));
         if (ds.length) by.set(r.id, ds);
       }
     }
@@ -145,7 +152,8 @@ export function menuOrder(restaurantId: string, q: Query | null): Dish[] {
   const all = DISHES.filter((d) => d.restaurantId === restaurantId);
   let pool = all;
   if (q) {
-    const ok = all.filter((d) => passes(d, q));
+    const rr = getRestaurant(restaurantId);
+    const ok = all.filter((d) => passes(d, q, rr));
     const hit = ok.filter((d) => (q.terms.length || q.words.length) && named(d, q));
     pool = hit.length ? hit : ok.length ? ok : all;
   }
@@ -158,9 +166,12 @@ const range = (n: number) => (n <= 1 ? 'Say one.' : n === 2 ? 'Say one or two.' 
 
 function showRestaurants(q: Query, all: Option[], offset: number, ctx: Ctx, intro = ''): Turn {
   const page = all.slice(offset, offset + PAGE_SIZE).map((o, i) => ({ ...o, say: o.say.replace(/^Number \d+/, `Number ${i + 1}`) }));
-  const what = q.terms.length ? q.terms.map((t) => t.replace('-', ' ')).join(' and ') : q.words.join(' ') || 'that';
+  const md = modeById(q.mode);
+  const base = q.terms.length ? q.terms.map((t) => t.replace('-', ' ')).join(' and ') : q.words.join(' ');
+  const what = md ? `${md.name} mode${base ? ` ${base}` : ''}` : base || 'that';
   const more = offset + PAGE_SIZE < all.length ? ' Or say "more options".' : '';
-  const say = `${intro}${offset === 0 ? `I found ${plural(all.length, 'place')} for ${what}${q.veg ? ', veg only' : ''}${q.maxPrice ? `, under ${rs(q.maxPrice)}` : ''}. ` : 'Here are more. '}${listSay(page)} ${range(page.length)}${more}`;
+  const careful = md && (md.id === 'jain' || md.id === 'vegan') && offset === 0 ? ' This is a guide, so please confirm with the kitchen.' : '';
+  const say = `${intro}${offset === 0 ? `I found ${plural(all.length, 'place')} for ${what}${q.veg ? ', veg only' : ''}${q.maxPrice ? `, under ${rs(q.maxPrice)}` : ''}.${careful} ` : 'Here are more. '}${listSay(page)} ${range(page.length)}${more}`;
   return turn({ step: 'pickRestaurant', options: page, all, offset, query: q }, say, page, [], 'Say a number, or a restaurant name.');
 }
 
@@ -170,7 +181,7 @@ function showDishes(restaurantId: string, q: Query | null, ctx: Ctx, intro = '',
   const all = pool.map((d, i) => dishOption(d, r, i));
   const page = all.slice(offset, offset + PAGE_SIZE).map((o, i) => ({ ...o, say: o.say.replace(/^Number \d+/, `Number ${i + 1}`) }));
   const more = offset + PAGE_SIZE < all.length ? ' Or say "more dishes".' : '';
-  const query = q ?? { terms: [], words: [], veg: false, nonveg: false, maxPrice: null, sort: 'deal' as const, qty: null };
+  const query = q ?? { terms: [], words: [], veg: false, nonveg: false, maxPrice: null, sort: 'deal' as const, qty: null, mode: null };
   return turn({ step: 'pickDish', restaurantId, options: page, all, offset, query }, `${intro}${offset === 0 ? `At ${r.name}: ` : 'More at ' + r.name + ': '}${listSay(page)} ${range(page.length)} You can pick several, like "one and three".${more}`, page, [], 'Say a number, or "one and three". Say "place order" when done.');
 }
 
@@ -204,7 +215,7 @@ export function greeting(ctx: Ctx): Turn {
   return turn({ step: 'idle' }, GREETING, [], [], HINT_START);
 }
 
-const HELP = 'Say a food, like "veg pizza under 200", and pick by number. You can add several dishes, even from different searches, as long as they are from the same restaurant. I can also do the rest of the app: say "apply a code", "club my Instamart orders", "deliver with the dinner Gate Run", "start a group order", "order again", "join Campus Pass", "remove the biryani", "track my order", or "open Junta Charts". Say "place order" when you are done, "repeat" to hear me again, or "exit" to leave voice mode.';
+const HELP = 'Say a food, like "veg pizza under 200", and pick by number. Say a mode too, like "jain food", "something healthy", "vegan", "gourmet", "high protein", "budget bite", "sweet tooth" or "comfort food", or just "vibe switch" to hear them all. You can add several dishes, even from different searches, as long as they are from the same restaurant. I can also do the rest of the app: say "apply a code", "club my Instamart orders", "deliver with the dinner Gate Run", "start a group order", "order again", "join Campus Pass", "remove the biryani", "track my order", or "open Junta Charts". Say "place order" when you are done, "repeat" to hear me again, or "exit" to leave voice mode.';
 
 /** Starts a fresh search from what was said. */
 function startSearch(q: Query, ctx: Ctx, intro = '', skipCart = false): Turn {
@@ -213,7 +224,7 @@ function startSearch(q: Query, ctx: Ctx, intro = '', skipCart = false): Turn {
   const mine = ctx.cart.restaurantId && !skipCart && ctx.cart.lines.length ? all.find((o) => o.restaurantId === ctx.cart.restaurantId) : undefined;
   if (mine) return showDishes(mine.restaurantId, q, ctx, `${mine.label} is already in your cart, so I will add to it. Say "other places" for different restaurants. `);
   if (all.length === 0) {
-    const what = q.terms.length ? q.terms.join(' ') : q.words.join(' ') || 'that';
+    const what = (modeById(q.mode) ? `${modeById(q.mode)!.name} mode ` : '') + (q.terms.length ? q.terms.join(' ') : q.words.join(' ')) || 'that';
     return turn({ step: 'idle' }, `${intro}I could not find ${what}${q.veg ? ' in veg' : ''}${q.maxPrice ? ` under ${rs(q.maxPrice)}` : ''} on your campus. Try another food, or a higher budget.`, [], [], HINT_START);
   }
   // One place only, or a restaurant named outright: skip the list and read its dishes.
@@ -303,6 +314,11 @@ export function respond(state: VState, said: string, ctx: Ctx): Turn {
       break;
     }
     case 'pickFeature': {
+      if (state.kind === 'mode') {
+        const i = pickIndexes(text, state.options.length)[0];
+        const m = i !== undefined ? MODES.find((x) => x.id === state.options[i].ref) : undefined;
+        if (m) return startSearch({ terms: [], words: [], veg: false, nonveg: false, maxPrice: null, sort: 'deal', qty: null, mode: m.id }, ctx);
+      }
       if (has('checkout') && ctx.cart.lines.length) return confirmTurn(ctx);
       if (has('repeat')) return turn(state, listSay(state.options), state.options);
       break;

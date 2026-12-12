@@ -166,3 +166,29 @@ describe('more than food', () => {
     expect(say({ step: 'idle' }, 'take me to aura', rich).actions).toEqual([{ type: 'go', path: '/aura' }]);
   });
 });
+
+describe('Vibe Switch by voice', () => {
+  it('understands mode words', () => {
+    expect(parseQuery('jain food').mode).toBe('jain'); expect(parseQuery('something healthy').mode).toBe('healthy');
+    expect(parseQuery('vegan pizza').mode).toBe('vegan'); expect(parseQuery('gourmet').mode).toBe('gourmet');
+    expect(parseQuery('biryani').mode).toBeNull();
+    expect(parseQuery('jain food').words).not.toContain('jain');
+  });
+  it('"jain food" lists only places with Jain dishes, and its dishes fit the mode', () => {
+    const t = say({ step: 'idle' }, 'I want jain food');
+    expect(t.state.step).toBe('pickRestaurant'); expect(t.say).toMatch(/Jain mode/); expect(t.say).toMatch(/confirm with the kitchen/);
+    const d = say(t.state, 'one');
+    expect(d.state.step).toBe('pickDish');
+    for (const o of d.options) expect(o.sub).not.toMatch(/Non-veg/);
+  });
+  it('a mode and a food together', () => {
+    const t = say({ step: 'idle' }, 'vegan burger');
+    if (t.state.step === 'pickRestaurant' || t.state.step === 'pickDish') for (const o of t.options) if (o.kind === 'dish') expect(o.label.toLowerCase()).not.toMatch(/cheese|paneer|butter/);
+  });
+  it('"vibe switch" lists the eight modes and a number picks one', () => {
+    const t = say({ step: 'idle' }, 'vibe switch');
+    expect(t.state.step).toBe('pickFeature'); expect(t.options).toHaveLength(8);
+    const r = say(t.state, 'six');
+    expect(r.say).toMatch(/Budget bite mode/);
+  });
+});
