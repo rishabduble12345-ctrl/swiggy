@@ -197,3 +197,11 @@ Logic is in `src/lib/drop.ts` and `server/drops.ts` (in memory, 24 hours, cleare
 ## Jhund Bonus (reward for ordering in the Gate Run window)
 
 One rider trip for many orders costs less per order than many trips, so Gate Run shares that saving: every order on a run gets the discount the run has unlocked (₹10 at 10 orders, ₹20 at 20, ₹30 at 30), with a ₹150 food minimum. It stacks with campus codes and Campus Pass, and each new order helps unlock the next step for everyone on the run. Shown as a reward ladder on every run (`src/components/JhundBits.tsx`), as a chip on each window at checkout, as a line in "Every discount, shown", and as a nudge in the cart. Tiers and minimum are illustrative (`src/lib/jhund.ts`). Run order counts start from an illustrative number and grow as students join.
+
+## Bol Do (voice only mode)
+
+A "Voice only" switch in the header (and a button in the Bhukkad panel) turns the whole screen into a single voice assistant. Say what you want ("mujhe biryani khani hai"); it lists up to four places with photos, rating, time and price, reads them aloud and in writing, and you pick by saying a number or a name until the order is placed.
+
+- Rules-based and runs on the bundled campus data: English and Hinglish (Latin letters), no AI key, no network calls from our code.
+- Safeguards: an order is only placed after an explicit "yes"; option cards need a second tap to choose; all buttons are 56px or larger.
+- Speech recognition is the browser's own (Chrome may send audio to its provider); a typed box is always there. Toggles: reads aloud, hands-free. Esc or "exit voice mode" leaves.

@@ -8,6 +8,9 @@ import { buildSearchItems } from '../lib/searchItems';
 import { dueAt } from '../lib/tracking';
 import { SearchBox } from './SearchBox';
 import { AssistantWidget } from './AssistantWidget';
+import { VoiceMode } from './VoiceMode';
+import { markGesture } from '../lib/voice/session';
+import { VOICE_NAME } from '../lib/brand';
 import SaathBeacon from './SaathBeacon';
 
 export function Wordmark() {
@@ -157,6 +160,19 @@ function CartButton({ count, compact = false }: { count: number; compact?: boole
   );
 }
 
+/** Switches the whole page to voice only mode: a talking assistant with big photo cards, no clutter. */
+function VoiceToggle({ className = '' }: { className?: string }) {
+  const on = useStore((s) => s.voiceOnly);
+  const setVoice = useStore((s) => s.setVoice);
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={`${VOICE_NAME}: voice only mode`} onClick={() => { markGesture(); setVoice({ voiceOnly: !on }); }}
+      className={`group inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 px-3 text-sm font-extrabold transition active:scale-95 ${on ? 'border-violet-600 bg-violet-600 text-white' : 'border-violet-200 bg-violet-50 text-violet-700 hover:border-violet-400'} ${className}`}>
+      <span aria-hidden="true">🎙️</span><span>Voice only</span>
+      <span className={`relative h-5 w-9 rounded-full transition ${on ? 'bg-white/40' : 'bg-violet-200'}`} aria-hidden="true"><span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? 'left-[18px]' : 'left-0.5'}`} /></span>
+    </button>
+  );
+}
+
 export default function Layout({ children }: { children: ReactNode }) {
   const count = useStore((s) => cartCount(s.cart));
   const location = useLocation();
@@ -168,6 +184,8 @@ export default function Layout({ children }: { children: ReactNode }) {
     const tick = () => { const n = Date.now(); for (const o of useStore.getState().orders) if (o.arrivedAt === null) { const due = dueAt(o, n).due; if (n >= due) setArrival(o.id, due); } };
     tick(); const t = setInterval(tick, 20000); return () => clearInterval(t);
   }, [setArrival]);
+  const voiceOnly = useStore((s) => s.voiceOnly);
+  if (voiceOnly) return <VoiceMode />;
   return (
     <div className="min-h-dvh flex flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
@@ -181,6 +199,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                 <HeaderSearch />
 
                 <div className="ml-auto flex items-center gap-2 md:ml-0">
+                  <VoiceToggle className="hidden sm:inline-flex" />
                   <CampusChip className="hidden sm:inline-flex" />
                   <CartButton count={count} />
                 </div>
@@ -189,7 +208,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           </div>
           <div className="space-y-2 px-4 pb-2 md:hidden">
             <HeaderSearch mobile />
-            <CampusChip className="w-full sm:hidden" />
+            <div className="flex gap-2 sm:hidden"><VoiceToggle /><CampusChip className="min-w-0 flex-1" /></div>
           </div>
           <nav className="flex items-center gap-1 px-2 pb-2 sm:px-3 md:pt-1" aria-label="Main">
             <div className="flex min-w-0 flex-1 items-center rounded-full bg-black/[0.04] p-1 md:justify-center">

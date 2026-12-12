@@ -1,0 +1,259 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { DISHES, getRestaurant } from '../data/repository';
+import { imageUrl } from '../data/images';
+import { useStore, cartCount, cartTotal } from '../store';
+import { VOICE_NAME, VOICE_TAGLINE } from '../lib/brand';
+import { inr } from '../lib/logic';
+import { greeting, respond, type Option, type Turn, type VState } from '../lib/voice/flow';
+import { applyActions, makeCtx } from '../lib/voice/order';
+import { canSpeak, getRecognizer, hadGesture, markGesture } from '../lib/voice/session';
+import { FoodImage } from './FoodImage';
+
+type Status = 'idle' | 'listening' | 'thinking' | 'speaking';
+const dishLookup = (id: string) => DISHES.find((d) => d.id === id);
+
+/**
+ * Voice only mode. The whole page becomes one talking assistant: say what you want, hear a short list of options, see
+ * them as big photo cards, pick by voice or by tapping twice, and confirm. Everything is large and spaced out so a
+ * stray touch cannot place an order; nothing is placed without a clear "yes".
+ */
+export function VoiceMode() {
+  const navigate = useNavigate();
+  const speakOn = useStore((s) => s.voiceSpeak);
+  const hands = useStore((s) => s.voiceHands);
+  const setVoice = useStore((s) => s.setVoice);
+  const count = useStore((s) => cartCount(s.cart));
+  const total = useStore((s) => cartTotal(s.cart));
+  const [started, setStarted] = useState(hadGesture());
+  const [status, setStatus] = useState<Status>('idle');
+  const [vstate, setVstate] = useState<VState>({ step: 'idle' });
+  const [turn, setTurn] = useState<Turn>(() => greeting(makeCtx()));
+  const [heard, setHeard] = useState('');
+  const [note, setNote] = useState('');
+  const [typed, setTyped] = useState('');
+  const [picked, setPicked] = useState<string | null>(null);
+  const [placed, setPlaced] = useState<{ id: string; say: string } | null>(null);
+  const rec = useRef<ReturnType<NonNullable<ReturnType<typeof getRecognizer>> extends new () => infer R ? () => R : never> | null>(null);
+  const retries = useRef(0);
+  const live = useRef({ vstate, speakOn, hands, picked, turn });
+  live.current = { vstate, speakOn, hands, picked, turn };
+  const Recognizer = useMemo(() => getRecognizer(), []);
+
+  const stopListening = useCallback(() => { try { rec.current?.abort(); } catch { /* already stopped */ } rec.current = null; }, []);
+  const stopSpeaking = useCallback(() => { if (canSpeak()) window.speechSynthesis.cancel(); }, []);
+
+  const listen = useCallback(() => {
+    if (!Recognizer) { setNote('This browser cannot listen. Type below instead.'); setStatus('idle'); return; }
+    stopSpeaking(); stopListening();
+    const r = new Recognizer();
+    r.lang = 'en-IN'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    let got = false;
+    r.onresult = (e) => {
+      const res = e.results[e.results.length - 1];
+      const text = res[0].transcript;
+      setHeard(text);
+      if (res.isFinal) { got = true; retries.current = 0; handle(text); }
+    };
+    r.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') setNote('The microphone is blocked. Allow it in your browser, or type below.');
+      else if (e.error !== 'no-speech' && e.error !== 'aborted') setNote('I could not hear that. Tap the mic and try again, or type.');
+    };
+    r.onend = () => {
+      if (rec.current !== r) return;
+      rec.current = null;
+      if (got) return;
+      setStatus('idle');
+      // Hands-free: if nothing was said, try once or twice more, then wait for a tap.
+      if (live.current.hands && retries.current < 2 && !note) { retries.current += 1; setTimeout(() => { if (!rec.current) listen(); }, 400); }
+    };
+    rec.current = r; setHeard(''); setNote(''); setStatus('listening');
+    try { r.start(); } catch { setStatus('idle'); setNote('The microphone could not start. Tap it again, or type.'); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Recognizer, stopListening, stopSpeaking]);
+
+  const speak = useCallback((text: string) => {
+    stopListening();
+    if (!live.current.speakOn || !canSpeak()) { setStatus('idle'); if (live.current.hands) setTimeout(listen, 300); return; }
+    stopSpeaking();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-IN'; u.rate = 1.03;
+    u.onstart = () => setStatus('speaking');
+    u.onend = () => { setStatus('idle'); if (live.current.hands && hadGesture()) setTimeout(listen, 250); };
+    u.onerror = () => setStatus('idle');
+    window.speechSynthesis.speak(u);
+  }, [listen, stopListening, stopSpeaking]);
+
+  function handle(raw: string) {
+    let text = raw.trim();
+    if (!text) return;
+    setStatus('thinking'); setHeard(text); setPicked(null);
+    const { vstate: vs, picked: pk, turn: cur } = live.current;
+    // "yes" after a single tap on an option chooses that option.
+    if (pk && /^(yes|yeah|haan|ok|okay|sure|this one|that one)\b/i.test(text)) {
+      const i = cur.options.findIndex((o) => o.key === pk);
+      if (i >= 0) text = String(i + 1);
+    }
+    const t = respond(vs, text, makeCtx());
+    const res = applyActions(t.actions, dishLookup);
+    if (res.exit) { stopListening(); stopSpeaking(); setVoice({ voiceOnly: false }); return; }
+    if (t.actions.some((a) => a.type === 'place')) {
+      if (res.orderId) {
+        const o = useStore.getState().orders.find((x) => x.id === res.orderId);
+        const say = `Done. Your order is placed. It is number ${res.orderId.replace(/(\d)/g, '$1 ').trim()}${o ? ` from ${o.restaurantName}` : ''}. Say "where is my order" any time, or tell me what else you want.`;
+        setPlaced({ id: res.orderId, say });
+        setVstate({ step: 'idle' }); setTurn({ ...t, say, options: [], hint: 'Say "where is my order", or name a food.', state: { step: 'idle' } });
+        speak(say); return;
+      }
+      const say = 'Your cart is empty, so nothing was placed. Tell me what you would like.';
+      setVstate({ step: 'idle' }); setTurn({ ...t, say, options: [], state: { step: 'idle' } }); speak(say); return;
+    }
+    if (res.blocked) t.say = `${res.blocked} ${t.say}`;
+    if (placed && t.options.length) setPlaced(null);
+    else if (placed && t.state.step !== 'idle') setPlaced(null);
+    setVstate(t.state); setTurn(t); speak(t.say);
+  }
+
+  const start = () => { markGesture(); setStarted(true); speak(live.current.turn.say); };
+
+  // First load in voice mode with no tap yet: wait for any tap or the space bar. Otherwise greet straight away.
+  useEffect(() => { if (hadGesture()) speak(turn.say); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  useEffect(() => () => { stopListening(); stopSpeaking(); }, [stopListening, stopSpeaking]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement | null)?.tagName === 'INPUT';
+      if (e.key === 'Escape') { setVoice({ voiceOnly: false }); return; }
+      if (e.key === ' ' && !typing) { e.preventDefault(); if (!started) start(); else status === 'listening' ? (stopListening(), setStatus('idle')) : listen(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, status, listen, stopListening, setVoice]);
+
+  const tapOption = (o: Option, i: number) => {
+    if (picked === o.key) { handle(String(i + 1)); return; }
+    setPicked(o.key); stopListening(); speak(`${o.say} Tap it again, or say yes, to choose it.`);
+  };
+  const orb = () => { if (!started) { start(); return; } if (status === 'listening') { stopListening(); setStatus('idle'); } else if (status === 'speaking') { stopSpeaking(); setStatus('idle'); } else listen(); };
+
+  const confirming = vstate.step === 'confirm';
+  const hasOptions = turn.options.length > 0;
+  const label = !started ? 'Tap to start' : status === 'listening' ? 'Listening… tap to stop' : status === 'speaking' ? 'Speaking… tap to skip' : status === 'thinking' ? 'One moment…' : 'Tap to talk';
+  const big = !hasOptions && !confirming && !placed;
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`${VOICE_NAME}, voice only mode`} className="fixed inset-0 z-[70] overflow-y-auto bg-[#0f0c1d] text-white">
+      <div className="pointer-events-none fixed inset-0" aria-hidden="true">
+        <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-violet-600/30 blur-3xl" />
+        <div className="absolute -bottom-32 -right-20 h-[28rem] w-[28rem] rounded-full bg-orange-500/30 blur-3xl" />
+      </div>
+      <div className="relative mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 pb-6 pt-4 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onClick={() => setVoice({ voiceOnly: false })} className="min-h-[56px] rounded-2xl bg-white/10 px-5 text-lg font-extrabold ring-1 ring-white/20 transition hover:bg-white/20 active:scale-95">← Exit voice mode</button>
+          <div className="flex gap-2">
+            <button type="button" aria-pressed={speakOn} onClick={() => { setVoice({ voiceSpeak: !speakOn }); if (speakOn) stopSpeaking(); }} className={`min-h-[56px] rounded-2xl px-4 text-base font-extrabold ring-1 transition active:scale-95 ${speakOn ? 'bg-white text-ink ring-white' : 'bg-white/10 ring-white/20'}`}>{speakOn ? '🔊 Reads aloud' : '🔇 Silent'}</button>
+            <button type="button" aria-pressed={hands} onClick={() => setVoice({ voiceHands: !hands })} className={`min-h-[56px] rounded-2xl px-4 text-base font-extrabold ring-1 transition active:scale-95 ${hands ? 'bg-white text-ink ring-white' : 'bg-white/10 ring-white/20'}`}>{hands ? '🎧 Hands-free' : '👆 Tap to talk'}</button>
+          </div>
+        </div>
+
+        <div className="mt-6 text-center">
+          <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-orange-300">{VOICE_NAME} · {VOICE_TAGLINE}</p>
+          <h1 className="sr-only">{VOICE_NAME}, voice only mode</h1>
+          <p key={turn.say} className="toast-in mx-auto mt-4 max-w-xl text-2xl font-black leading-snug sm:text-3xl" role="status" aria-live={speakOn ? 'off' : 'polite'}>{shortSay(turn, placed)}</p>
+          {heard && <p className="mt-3 text-lg text-white/70">You said: “{heard}”</p>}
+          {note && <p role="alert" className="mt-3 text-lg font-bold text-amber-300">{note}</p>}
+        </div>
+
+        <div className={`flex flex-col items-center transition-all duration-500 ${big ? 'my-10' : 'my-5'}`}>
+          <button type="button" onClick={orb} aria-label={label} autoFocus
+            className={`relative grid place-items-center rounded-full bg-gradient-to-br from-[#FF9A3D] via-[#FC8019] to-[#E0457B] shadow-[0_20px_60px_rgba(252,128,25,0.55)] outline-none ring-4 ring-white/20 transition-all duration-500 focus-visible:ring-white active:scale-95 ${big ? 'h-44 w-44' : 'h-24 w-24'}`}>
+            {status === 'listening' && <><span className="vo-ring absolute inset-0 rounded-full bg-orange-400" aria-hidden="true" /><span className="vo-ring absolute inset-0 rounded-full bg-orange-400 [animation-delay:0.5s]" aria-hidden="true" /></>}
+            {status === 'speaking' ? (
+              <span className="relative flex h-10 items-center gap-1.5" aria-hidden="true">{[0, 0.15, 0.3, 0.1, 0.25].map((d, i) => <span key={i} className="vo-bar block h-10 w-1.5 rounded-full bg-white" style={{ animationDelay: `${d}s` }} />)}</span>
+            ) : <span className={`relative ${big ? 'text-6xl' : 'text-4xl'}`} aria-hidden="true">🎙️</span>}
+          </button>
+          <p className="mt-3 text-lg font-extrabold text-white/90" aria-hidden="true">{label}</p>
+          {started && turn.hint && !placed && <p className="mt-1 max-w-sm text-center text-base text-white/60">{turn.hint}</p>}
+          {!started && <p className="mt-2 text-center text-base text-white/70">Press the space bar or tap the mic. {VOICE_NAME} will talk and listen.</p>}
+        </div>
+
+        {hasOptions && (
+          <section aria-label="Options" className="space-y-3">
+            <ol className="space-y-3">
+              {turn.options.map((o, i) => {
+                const r = getRestaurant(o.restaurantId);
+                const on = picked === o.key;
+                return (
+                  <li key={o.key}>
+                    <button type="button" onClick={() => tapOption(o, i)} aria-label={`${o.say} ${on ? 'Tap again to choose.' : 'Tap once to hear it, again to choose.'}`}
+                      className={`flex min-h-[104px] w-full items-center gap-4 rounded-3xl p-3 text-left ring-2 transition active:scale-[0.99] ${on ? 'bg-white text-ink ring-orange-400 shadow-[0_0_0_4px_rgba(252,128,25,0.35)]' : 'bg-white/10 ring-white/15 hover:bg-white/15'}`}>
+                      <span className="relative shrink-0">
+                        <FoodImage src={imageUrl(o.kind === 'dish' ? 'dishes' : 'restaurants', o.kind === 'dish' ? o.dishId! : o.restaurantId)} alt="" colors={r?.colors ?? ['#FF9A3D', '#7C3AED']} className="h-[88px] w-[88px] rounded-2xl" />
+                        <span className="absolute -left-2 -top-2 grid h-9 w-9 place-items-center rounded-full bg-orange-500 text-lg font-black text-white shadow-lg" aria-hidden="true">{i + 1}</span>
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-xl font-black leading-tight">{o.label}</span>
+                        <span className={`mt-0.5 block text-base ${on ? 'text-ink-muted' : 'text-white/75'}`}>{o.sub}</span>
+                        {on && <span className="mt-1 block text-sm font-extrabold text-orange-600">Tap again, or say “yes”, to choose</span>}
+                      </span>
+                      {o.price !== undefined && o.kind === 'dish' && <span className="shrink-0 text-2xl font-black tabular-nums">{inr(o.price)}</span>}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+            <p className="text-center text-sm text-white/55">Say a number, or tap once to hear an option and again to choose it. One stray touch never picks anything.</p>
+          </section>
+        )}
+
+        {confirming && (
+          <section aria-label="Confirm your order" className="space-y-3 rounded-3xl bg-white p-5 text-ink">
+            <p className="text-xl font-black">Place this order?</p>
+            <ul className="space-y-1 text-lg">{makeCtx().cart.lines.map((l) => <li key={l.dishId} className="flex justify-between gap-3"><span>{l.qty} × {l.name}</span><span className="tabular-nums">{inr(l.qty * l.price)}</span></li>)}</ul>
+            <p className="flex justify-between border-t border-black/10 pt-2 text-2xl font-black"><span>To pay</span><span className="tabular-nums">{inr(makeCtx().quote().total)}</span></p>
+            <p className="text-sm text-ink-muted">All taxes included. Nothing is added after this. Payment is simulated in this build.</p>
+            <div className="grid gap-3 pt-1 sm:grid-cols-2">
+              <button type="button" onClick={() => handle('yes')} className="min-h-[72px] rounded-2xl bg-ok px-4 text-xl font-black text-white shadow-lg transition active:scale-95">Yes, place order</button>
+              <button type="button" onClick={() => handle('no')} className="min-h-[72px] rounded-2xl bg-black/10 px-4 text-xl font-black transition active:scale-95">No, go back</button>
+            </div>
+          </section>
+        )}
+
+        {placed && (
+          <section aria-label="Order placed" className="space-y-3 rounded-3xl bg-white p-5 text-ink">
+            <p className="text-2xl font-black">✅ Order placed</p>
+            <p className="text-lg">Order {placed.id}. Say “where is my order” for an update.</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <button type="button" onClick={() => { setVoice({ voiceOnly: false }); navigate(`/track/${placed.id}`); }} className="min-h-[72px] rounded-2xl bg-brand px-4 text-xl font-black text-white transition active:scale-95">Track my order</button>
+              <button type="button" onClick={() => { setPlaced(null); handle('help'); }} className="min-h-[72px] rounded-2xl bg-black/10 px-4 text-xl font-black transition active:scale-95">Order something else</button>
+            </div>
+          </section>
+        )}
+
+        {count > 0 && !confirming && !placed && (
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-3xl bg-white/10 p-4 ring-1 ring-white/15">
+            <p className="text-lg font-extrabold">🛒 {count} {count === 1 ? 'item' : 'items'} · {inr(total)}</p>
+            <button type="button" onClick={() => handle('place order')} className="min-h-[56px] rounded-2xl bg-orange-500 px-5 text-lg font-black text-white shadow-lg transition active:scale-95">Place order</button>
+          </div>
+        )}
+
+        <form className="mt-auto flex gap-2 pt-6" onSubmit={(e) => { e.preventDefault(); const t = typed; setTyped(''); handle(t); }}>
+          <label className="sr-only" htmlFor="vo-type">Type instead of speaking</label>
+          <input id="vo-type" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Or type here, like “veg pizza”" autoComplete="off" className="min-h-[56px] min-w-0 flex-1 rounded-2xl border-0 bg-white/10 px-4 text-lg text-white placeholder:text-white/45 outline-none ring-1 ring-white/20 focus:ring-2 focus:ring-orange-400" />
+          <button type="submit" disabled={!typed.trim()} className="min-h-[56px] rounded-2xl bg-white px-5 text-lg font-black text-ink transition active:scale-95 disabled:opacity-40">Send</button>
+        </form>
+        <p className="pt-3 text-center text-xs text-white/45">Listening uses your browser’s speech recognition, which may send audio to its provider. Typing always works. Restaurants, prices and ratings are illustrative.</p>
+      </div>
+    </div>
+  );
+}
+
+/** The big line on screen: the first sentences of what was said aloud, not the whole list (the cards show that). */
+function shortSay(t: Turn, placed: { say: string } | null): string {
+  if (placed) return 'Done! Your order is placed.';
+  if (t.options.length) {
+    const m = /^(.*?[.?!])\s/.exec(t.say.replace(/Number \d+,.*/s, ''));
+    return (m ? m[1] : t.say.split(/Number \d+,/)[0]).trim() || t.say;
+  }
+  return t.say;
+}

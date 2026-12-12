@@ -6,6 +6,7 @@ import { useAssistant } from './AssistantProvider';
 import ZingActions from './ZingActions';
 import { ZingAvatar } from './ZingAvatar';
 import { useStore, cartCount as cartCount_ } from '../store';
+import { markGesture } from '../lib/voice/session';
 import { bubbleLine } from '../lib/cheese';
 
 /** Starter questions that match the page the student is on. Each one is something the agent has a tool for. */
@@ -33,6 +34,7 @@ export function AssistantWidget() {
   const [teaser, setTeaser] = useState(false);
   const cartCount = useStore((st) => cartCount_(st.cart));
   const member = useStore((st) => st.passMember);
+  const setVoice = useStore((st) => st.setVoice);
   const [line, setLine] = useState(`Hungry or stuck? Ask ${ASSISTANT_NAME}.`);
   const [tick, setTick] = useState(0);
   const live = useRef({ path: pathname, cartCount, member, open: a.open });
@@ -95,6 +97,7 @@ export function AssistantWidget() {
               </div>
             </div>
             <div className="relative flex shrink-0 items-center gap-1">
+              <button type="button" onClick={() => { markGesture(); a.setOpen(false); setVoice({ voiceOnly: true }); }} className="rounded-full bg-white px-3 py-1.5 text-xs font-extrabold text-brand-dark shadow transition hover:scale-105 active:scale-95">🎙️ Voice only</button>
               <Link to="/assistant" onClick={() => a.setOpen(false)} className="rounded-full bg-white/20 px-3 py-1.5 text-xs font-extrabold backdrop-blur transition hover:bg-white/30">Full page</Link>
               <button type="button" onClick={() => a.setOpen(false)} aria-label="Close assistant" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-xl font-bold backdrop-blur transition hover:rotate-90 hover:bg-white/30">×</button>
             </div>

@@ -173,6 +173,11 @@ type State = {
   clubDone: string[];
   toggleClub: (id: string) => void;
   finishClub: (ids: string[]) => void;
+  /** Voice only mode (Bol Do): the whole page becomes a talking assistant. Spoken replies and hands-free listening can be switched off. */
+  voiceOnly: boolean;
+  voiceSpeak: boolean;
+  voiceHands: boolean;
+  setVoice: (patch: Partial<{ voiceOnly: boolean; voiceSpeak: boolean; voiceHands: boolean }>) => void;
   myDrops: Record<string, string>;
   dropWing: string;
   dropNick: string;
@@ -321,6 +326,10 @@ export const useStore = create<State>()(
       clubDone: [],
       toggleClub: (id) => set((s) => { const c = s.clubIds ?? []; return { clubIds: c.includes(id) ? c.filter((x) => x !== id) : [...c, id] }; }),
       finishClub: (ids) => set((s) => ({ clubIds: [], clubDone: [...(s.clubDone ?? []), ...ids] })),
+      voiceOnly: false,
+      voiceSpeak: true,
+      voiceHands: true,
+      setVoice: (patch) => set(patch),
       myDrops: {},
       dropWing: '',
       dropNick: '',
