@@ -1,5 +1,6 @@
 // Pure browse logic for /discover: filters, sort, windowed paging and URL state.
 import type { Dish, Restaurant } from '../data/types';
+import { modeById, modeRestaurants, type ModeId } from './modes';
 
 export type SortId = 'top' | 'price' | 'priceDesc' | 'fastest' | 'popular' | 'deal';
 export type CostFilter = 'any' | 'under300' | '300to600' | 'over600';
@@ -13,10 +14,12 @@ export type Filters = {
   maxMinutes: DeliveryLimit;
   offersOnly: boolean;
   campusPicksOnly: boolean;
+  /** A Vibe Switch mode: only restaurants with a dish that fits it. */
+  mode: ModeId | null;
 };
 
 export const DEFAULT_FILTERS: Filters = {
-  query: '', cuisines: [], vegOnly: false, rating4: false, cost: 'any', maxMinutes: 0, offersOnly: false, campusPicksOnly: false,
+  query: '', cuisines: [], vegOnly: false, rating4: false, cost: 'any', maxMinutes: 0, offersOnly: false, campusPicksOnly: false, mode: null,
 };
 export const SORTS: { id: SortId; label: string }[] = [
   { id: 'top', label: 'Top rated' },
@@ -34,7 +37,7 @@ const costMatches = (cost: number, f: CostFilter) =>
 export function activeFilterCount(f: Filters): number {
   return [
     f.query.trim() !== '', f.cuisines.length > 0, f.vegOnly, f.rating4,
-    f.cost !== 'any', f.maxMinutes !== 0, f.offersOnly, f.campusPicksOnly,
+    f.cost !== 'any', f.maxMinutes !== 0, f.offersOnly, f.campusPicksOnly, f.mode !== null,
   ].filter(Boolean).length;
 }
 
@@ -48,7 +51,10 @@ export function applyFilters(list: Restaurant[], f: Filters, dishes: Dish[]): Re
       dishNamesByRestaurant.set(d.restaurantId, names);
     }
   }
+  const mode = modeById(f.mode);
+  const modeOk = mode ? new Set(modeRestaurants(mode, list, dishes).map((r) => r.id)) : null;
   return list.filter((r) => {
+    if (modeOk && !modeOk.has(r.id)) return false;
     if (term) {
       const hit = r.name.toLowerCase().includes(term) || r.cuisine.toLowerCase().includes(term)
         || (dishNamesByRestaurant.get(r.id) ?? []).some((n) => n.includes(term));
@@ -105,6 +111,7 @@ export function filtersToParams(f: Filters, sort: SortId): URLSearchParams {
   if (f.maxMinutes) p.set('minutes', String(f.maxMinutes));
   if (f.offersOnly) p.set('offers', '1');
   if (f.campusPicksOnly) p.set('picks', '1');
+  if (f.mode) p.set('mode', f.mode);
   if (sort !== 'top') p.set('sort', sort);
   return p;
 }
@@ -128,6 +135,7 @@ export function paramsToFilters(p: URLSearchParams): { filters: Filters; sort: S
       maxMinutes,
       offersOnly: p.get('offers') === '1',
       campusPicksOnly: p.get('picks') === '1',
+      mode: modeById(p.get('mode'))?.id ?? null,
     },
   };
 }

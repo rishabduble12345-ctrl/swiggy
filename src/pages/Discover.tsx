@@ -12,6 +12,7 @@ import RestaurantCard from '../components/RestaurantCard';
 import { SearchBox } from '../components/SearchBox';
 import { buildSearchItems } from '../lib/searchItems';
 import { Card } from '../components/ui';
+import VibeSwitch from '../components/VibeSwitch';
 
 const COST: { id: CostFilter; label: string }[] = [
   { id: 'any', label: 'Any' },
@@ -117,6 +118,8 @@ export default function Discover() {
           <SearchBox value={filters.query} onChange={(q) => update({ query: q })} items={items} onPick={(id) => navigate(`/restaurant/${id}`)} />
         </div>
       </section>
+
+      <VibeSwitch mode={filters.mode} onChange={(m) => update({ mode: m })} restaurants={filtered} scope={scope} />
 
       <section aria-label="Quick cuisines" className="-mt-2">
         <div className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none]">

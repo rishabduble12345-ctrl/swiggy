@@ -209,3 +209,7 @@ A "Voice only" switch in the header (and a button in the Bhukkad panel) turns th
 ### What Bol Do can do
 
 Beyond finding food, you can say: add several dishes at once ("one and three") and keep adding to the same cart; "more from here" for the full menu; remove or change a dish by name; "apply a code"; "club my Instamart orders" (Ek Bag); "deliver with the dinner Gate Run" (with the Jhund Bonus); "join Campus Pass"; "start a group order"; "order again"; "track my order"; and "open Junta Charts" (or any other page, which leaves voice mode). The confirm step reads out the Gate Run window, clubbed Instamart orders, code and total before you say "yes". Say "help" to hear the list.
+
+## Vibe Switch (Discover modes)
+
+A "Vibe Switch" button on Discover opens eight modes: Gourmet, Eat healthy, Jain, Vegan, High protein, Budget bite, Sweet tooth and Comfort food. Picking one sets the filter, keeps only restaurants that have a matching dish, and lists those dishes with photos, price and rating. The mode lives in the address bar (`?mode=jain`), so it can be shared and combines with the other filters. Dishes only carry a name, price and veg flag, so the diet modes read the dish name; they are a guide, not an allergen or religious certificate, and the screen says to confirm with the kitchen. Rules are in `src/lib/modes.ts`.
