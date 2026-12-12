@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ASSISTANT_NAME, CHARTS_NAME, GATE_NAME, GOALS_NAME, MAP_NAME, TIFFIN_NAME } from '../lib/brand';
-import { motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useStore, cartCount } from '../store';
 import { CAMPUSES, getCampus, listRestaurantsFor } from '../data/repository';
@@ -73,12 +73,19 @@ const moreLinks = [
 
 /** A top-bar link whose highlight pill slides to the active page. */
 function TopLink({ to, label, icon }: { to: string; label: string; icon: string }) {
+  const ref = useRef<HTMLAnchorElement>(null);
+  const { pathname } = useLocation();
+  // Keep the active tab in view when the strip scrolls sideways (phones).
+  useEffect(() => {
+    const el = ref.current;
+    if (el && el.getAttribute('aria-current') === 'page') el.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, [pathname]);
   return (
-    <NavLink to={to} end={to === '/'} className={({ isActive }) => `group relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-extrabold transition-colors ${isActive ? 'text-white' : 'text-ink/70 hover:text-ink'}`}>
+    <NavLink ref={ref} to={to} end={to === '/'} className={({ isActive }) => `nav-link group relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-extrabold transition-[color,background-color,transform] duration-200 active:scale-95 ${isActive ? 'text-white' : 'text-ink/70 hover:bg-white hover:text-ink hover:shadow-sm'}`}>
       {({ isActive }) => (
         <>
           {isActive && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-gradient-to-r from-[#FF9A3D] to-[#EE6A0C] shadow-[0_6px_18px_rgba(252,128,25,0.45)]" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
-          <span className="relative text-base transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-110" aria-hidden="true">{icon}</span>
+          <span className={`relative text-base transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-125 group-hover:-rotate-6 ${isActive ? 'nav-pop' : ''}`} aria-hidden="true">{icon}</span>
           <span className="relative">{label}</span>
         </>
       )}
@@ -103,14 +110,19 @@ function MoreMenu() {
   return (
     <div ref={ref} className="relative">
       <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}
-        className={`whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-extrabold transition-colors ${active ? 'bg-brand-soft text-brand-dark' : 'text-ink/70 hover:text-ink'}`}>More ▾</button>
-      {open && (
-        <ul className="absolute right-0 top-full z-40 mt-2 w-48 rounded-2xl border border-black/10 bg-white p-2 shadow-xl">
-          {moreLinks.map((n) => (
-            <li key={n.to}><NavLink to={n.to} className={({ isActive }) => `block rounded-xl px-3 py-2 text-sm font-bold ${isActive ? 'bg-brand-soft text-brand-dark' : 'hover:bg-black/5'}`}>{n.label}</NavLink></li>
-          ))}
-        </ul>
-      )}
+        className={`whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-extrabold transition-[color,background-color,transform] duration-200 active:scale-95 ${active ? 'bg-brand-soft text-brand-dark' : 'text-ink/70 hover:bg-white hover:text-ink hover:shadow-sm'}`}>More <span className={`inline-block transition-transform duration-200 ${open ? 'rotate-180' : ''}`}>▾</span></button>
+      <AnimatePresence>
+        {open && (
+          <motion.ul initial={{ opacity: 0, y: -8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.97 }} transition={{ type: 'spring', stiffness: 520, damping: 34 }}
+            style={{ transformOrigin: 'top right' }} className="absolute right-0 top-full z-40 mt-2 w-52 rounded-2xl border border-black/10 bg-white p-2 shadow-xl">
+            {moreLinks.map((n, i) => (
+              <motion.li key={n.to} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.02 * i }}>
+                <NavLink to={n.to} className={({ isActive }) => `block rounded-xl px-3 py-2 text-sm font-bold transition active:scale-[0.98] ${isActive ? 'bg-brand-soft text-brand-dark' : 'hover:translate-x-0.5 hover:bg-brand-soft/60'}`}>{n.label}</NavLink>
+              </motion.li>
+            ))}
+          </motion.ul>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
