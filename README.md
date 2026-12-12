@@ -205,3 +205,7 @@ A "Voice only" switch in the header (and a button in the Bhukkad panel) turns th
 - Rules-based and runs on the bundled campus data: English and Hinglish (Latin letters), no AI key, no network calls from our code.
 - Safeguards: an order is only placed after an explicit "yes"; option cards need a second tap to choose; all buttons are 56px or larger.
 - Speech recognition is the browser's own (Chrome may send audio to its provider); a typed box is always there. Toggles: reads aloud, hands-free. Esc or "exit voice mode" leaves.
+
+### What Bol Do can do
+
+Beyond finding food, you can say: add several dishes at once ("one and three") and keep adding to the same cart; "more from here" for the full menu; remove or change a dish by name; "apply a code"; "club my Instamart orders" (Ek Bag); "deliver with the dinner Gate Run" (with the Jhund Bonus); "join Campus Pass"; "start a group order"; "order again"; "track my order"; and "open Junta Charts" (or any other page, which leaves voice mode). The confirm step reads out the Gate Run window, clubbed Instamart orders, code and total before you say "yes". Say "help" to hear the list.

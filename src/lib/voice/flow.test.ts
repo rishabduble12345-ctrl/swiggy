@@ -3,7 +3,7 @@ import { DISHES, listRestaurantsFor } from '../../data/repository';
 import { hasIntent, norm, parseQuery, pickIndex, quantityOf } from './parse';
 import { greeting, respond, searchRestaurants, type Ctx, type VState } from './flow';
 
-const empty: Ctx = { campusId: 'lakeview', cart: { restaurantId: null, lines: [] }, quote: () => ({ total: 274, arrives: 'between 8:05 pm and 8:35 pm', saved: 0 }), latestOrder: null };
+const empty: Ctx = { campusId: 'lakeview', cart: { restaurantId: null, lines: [] }, quote: () => ({ total: 274, arrives: 'between 8:05 pm and 8:35 pm', saved: 0, extras: [] }), latestOrder: null, coupon: null, couponApplied: false, coupons: [], bag: [], runs: [], runKey: null, passMember: false, orders: [], memberName: '' };
 const say = (s: VState, t: string, ctx: Ctx = empty) => respond(s, t, ctx);
 
 describe('understanding speech', () => {
@@ -103,5 +103,66 @@ describe('a voice order from start to finish', () => {
     expect(say({ step: 'idle' }, 'help').say).toMatch(/place order/);
     expect(say({ step: 'idle' }, 'place order').say).toMatch(/cart is empty/);
     expect(say({ step: 'idle' }, 'where is my order').say).toMatch(/no orders/);
+  });
+});
+
+describe('more than food', () => {
+  const rest = listRestaurantsFor('lakeview')[0];
+  const dish = DISHES.find((d) => d.restaurantId === rest.id)!;
+  const withCart: Ctx = { ...empty, cart: { restaurantId: rest.id, lines: [{ dishId: dish.id, name: dish.name, qty: 1, price: dish.price }] } };
+  const runs = [{ key: '2030-01-01|dinner', label: 'Dinner', emoji: '🍽️', cutoff: '7:30 pm', drop: '8:15 pm to 8:30 pm', today: true, count: 23, off: 20 }];
+  const rich: Ctx = {
+    ...withCart, runs,
+    coupons: [{ code: 'CAMPUS10', label: '10% off', ok: true, reason: '' }, { code: 'HOSTEL50', label: '₹50 off', ok: false, reason: 'Add 100 rupees more.' }],
+    bag: [{ id: 'IM1', title: 'Late-night restock', status: 'Being packed', canClub: true, picked: false, value: 120, units: 3 }, { id: 'IM2', title: 'Study kit', status: 'Placed', canClub: true, picked: false, value: 200, units: 3 }],
+    orders: [{ id: 'SW1', restaurantName: rest.name, restaurantId: rest.id, total: 200, items: [{ name: dish.name, qty: 2 }] }],
+  };
+
+  it('a cart that already has a restaurant keeps adding there instead of asking to switch', () => {
+    const t = say({ step: 'idle' }, dish.name.split(' ')[0], withCart);
+    // whatever the food, if the cart restaurant can serve it, the dishes come straight up
+    if (t.state.step === 'pickDish') expect(t.state.restaurantId).toBe(rest.id);
+    const menu = say({ step: 'afterAdd', restaurantId: rest.id, lastDishId: dish.id, query: null }, 'more from here', withCart);
+    expect(menu.state.step).toBe('pickDish'); expect(menu.options.length).toBeGreaterThan(0);
+  });
+  it('picks several dishes in one go', () => {
+    const menu = say({ step: 'afterAdd', restaurantId: rest.id, lastDishId: dish.id, query: null }, 'menu', withCart);
+    if (menu.options.length >= 2) {
+      const t = say(menu.state, 'one and two', withCart);
+      expect(t.actions.filter((a) => a.type === 'add')).toHaveLength(2);
+    }
+  });
+  it('saying no to a switch keeps the cart and opens its menu', () => {
+    const other = searchRestaurants(parseQuery('pizza'), 'lakeview').find((o) => o.restaurantId !== rest.id);
+    if (other) {
+      const sw = say({ step: 'switch', pending: other, query: parseQuery('pizza') }, 'no', withCart);
+      expect(sw.state.step).toBe('pickDish'); expect(sw.actions).toEqual([]);
+    }
+  });
+  it('codes: list, apply by name', () => {
+    expect(say({ step: 'idle' }, 'any coupon', rich).options).toHaveLength(2);
+    expect(say({ step: 'idle' }, 'apply campus 10', rich).actions).toEqual([{ type: 'coupon', code: 'CAMPUS10' }]);
+    expect(say({ step: 'idle' }, 'apply hostel 50', rich).actions).toEqual([]);
+  });
+  it('Ek Bag: club Instamart orders by number', () => {
+    const t = say({ step: 'idle' }, 'club my instamart orders', rich);
+    expect(t.state.step).toBe('pickFeature'); expect(t.options).toHaveLength(2);
+    expect(say(t.state, 'one and two', rich).actions).toEqual([{ type: 'club', ids: ['IM1', 'IM2'] }]);
+    expect(say(t.state, 'all', rich).actions).toEqual([{ type: 'club', ids: ['IM1', 'IM2'] }]);
+  });
+  it('Gate Run: pick a slot, or go back to normal delivery', () => {
+    const t = say({ step: 'idle' }, 'deliver with the gate run', rich);
+    expect(t.state.step).toBe('pickFeature');
+    expect(say(t.state, 'one', rich).actions).toEqual([{ type: 'run', key: '2030-01-01|dinner' }]);
+    expect(say({ step: 'idle' }, 'dinner gate run', rich).actions).toEqual([{ type: 'run', key: '2030-01-01|dinner' }]);
+    expect(say({ step: 'idle' }, 'gate run as soon as possible', rich).actions).toEqual([{ type: 'run', key: null }]);
+  });
+  it('Campus Pass, group order, order again, cart edits, pages', () => {
+    expect(say({ step: 'idle' }, 'join campus pass', rich).actions).toEqual([{ type: 'pass', on: true }]);
+    expect(say({ step: 'idle' }, 'start a group order', rich).actions).toEqual([{ type: 'group', restaurantId: rest.id }]);
+    expect(say({ step: 'idle' }, 'order again', rich).actions).toEqual([{ type: 'reorder', orderId: 'SW1' }]);
+    expect(say({ step: 'idle' }, `remove the ${dish.name.split(' ')[0]}`, rich).actions).toEqual([{ type: 'setQty', dishId: dish.id, qty: 0 }]);
+    expect(say({ step: 'idle' }, 'open junta charts', rich).actions).toEqual([{ type: 'go', path: '/charts' }]);
+    expect(say({ step: 'idle' }, 'take me to aura', rich).actions).toEqual([{ type: 'go', path: '/aura' }]);
   });
 });

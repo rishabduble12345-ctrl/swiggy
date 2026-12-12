@@ -6,7 +6,7 @@ import { useStore, cartCount, cartTotal } from '../store';
 import { VOICE_NAME, VOICE_TAGLINE } from '../lib/brand';
 import { inr } from '../lib/logic';
 import { greeting, respond, type Option, type Turn, type VState } from '../lib/voice/flow';
-import { applyActions, makeCtx } from '../lib/voice/order';
+import { applyActions, createVoiceGroup, getRunKey, makeCtx, refreshRunCounts } from '../lib/voice/order';
 import { canSpeak, getRecognizer, hadGesture, markGesture } from '../lib/voice/session';
 import { FoodImage } from './FoodImage';
 
@@ -97,6 +97,15 @@ export function VoiceMode() {
     const t = respond(vs, text, makeCtx());
     const res = applyActions(t.actions, dishLookup);
     if (res.exit) { stopListening(); stopSpeaking(); setVoice({ voiceOnly: false }); return; }
+    if (res.go) { stopListening(); speak(t.say); setTurn(t); window.setTimeout(() => { stopSpeaking(); setVoice({ voiceOnly: false }); navigate(res.go!); }, 1400); return; }
+    const grp = t.actions.find((a) => a.type === 'group');
+    if (grp && grp.type === 'group') {
+      setTurn(t); setVstate(t.state); speak(t.say);
+      createVoiceGroup(grp.restaurantId, useStore.getState().memberName)
+        .then((id) => window.setTimeout(() => { stopSpeaking(); setVoice({ voiceOnly: false }); navigate(`/group/${id}`); }, 1800))
+        .catch(() => { const m = 'I could not start the group order right now. Try again in a moment.'; setTurn({ ...t, say: m, state: { step: 'idle' } }); setVstate({ step: 'idle' }); speak(m); });
+      return;
+    }
     if (t.actions.some((a) => a.type === 'place')) {
       if (res.orderId) {
         const o = useStore.getState().orders.find((x) => x.id === res.orderId);
@@ -118,6 +127,7 @@ export function VoiceMode() {
 
   // First load in voice mode with no tap yet: wait for any tap or the space bar. Otherwise greet straight away.
   useEffect(() => { if (hadGesture()) speak(turn.say); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  useEffect(() => { refreshRunCounts(); const id = window.setInterval(refreshRunCounts, 60000); return () => window.clearInterval(id); }, []);
   useEffect(() => () => { stopListening(); stopSpeaking(); }, [stopListening, stopSpeaking]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -188,11 +198,13 @@ export function VoiceMode() {
                     <button type="button" onClick={() => tapOption(o, i)} aria-label={`${o.say} ${on ? 'Tap again to choose.' : 'Tap once to hear it, again to choose.'}`}
                       className={`flex min-h-[112px] w-full items-center gap-4 rounded-[1.75rem] p-3 text-left transition active:scale-[0.99] ${on ? 'bg-white text-ink shadow-[0_0_0_3px_#FC8019,0_20px_50px_rgba(252,128,25,0.35)]' : 'bg-white/[0.07] ring-1 ring-white/10 backdrop-blur hover:bg-white/[0.12]'}`}>
                       <span className="relative shrink-0">
-                        <FoodImage src={imageUrl(o.kind === 'dish' ? 'dishes' : 'restaurants', o.kind === 'dish' ? o.dishId! : o.restaurantId)} alt="" colors={r?.colors ?? ['#FF9A3D', '#7C3AED']} className="h-24 w-24 rounded-[1.25rem]" />
+                        {o.emoji
+                          ? <span className="grid h-24 w-24 place-items-center rounded-[1.25rem] bg-gradient-to-br from-violet-500/40 to-orange-400/40 text-5xl ring-1 ring-white/10" aria-hidden="true">{o.emoji}</span>
+                          : <FoodImage src={imageUrl(o.kind === 'dish' ? 'dishes' : 'restaurants', o.kind === 'dish' ? o.dishId! : o.restaurantId)} alt="" colors={r?.colors ?? ['#FF9A3D', '#7C3AED']} className="h-24 w-24 rounded-[1.25rem]" />}
                         <span className="absolute -left-2 -top-2 grid h-8 w-8 place-items-center rounded-full bg-orange-500 text-base font-black text-white shadow-lg ring-2 ring-[#0f0c1d]" aria-hidden="true">{i + 1}</span>
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xl font-black leading-tight">{o.label}</span>
+                        <span className="block truncate text-xl font-black leading-tight">{o.label}{o.chosen && <span className="ml-2 align-middle rounded-full bg-emerald-500/20 px-2 py-0.5 text-xs font-extrabold text-emerald-300">✓ On</span>}</span>
                         <span className="mt-1.5 flex flex-wrap gap-1.5" aria-hidden="true">
                           {o.sub.split(' · ').map((c, k) => <span key={k} className={`rounded-full px-2.5 py-0.5 text-sm font-bold ${on ? 'bg-black/5 text-ink-muted' : 'bg-white/10 text-white/80'} ${c.startsWith('★') ? (on ? '!bg-amber-100 !text-amber-800' : '!bg-amber-400/20 !text-amber-200') : ''}`}>{c}</span>)}
                         </span>
@@ -212,6 +224,7 @@ export function VoiceMode() {
           <section aria-label="Confirm your order" className="space-y-3 rounded-3xl bg-white p-5 text-ink">
             <p className="text-xl font-black">Place this order?</p>
             <ul className="space-y-1 text-lg">{makeCtx().cart.lines.map((l) => <li key={l.dishId} className="flex justify-between gap-3"><span>{l.qty} × {l.name}</span><span className="tabular-nums">{inr(l.qty * l.price)}</span></li>)}</ul>
+            {makeCtx().quote().extras.length > 0 && <ul className="space-y-1 rounded-2xl bg-orange-50 p-3 text-sm font-bold text-orange-900">{makeCtx().quote().extras.map((e) => <li key={e}>• {e[0].toUpperCase() + e.slice(1)}</li>)}</ul>}
             <p className="flex justify-between border-t border-black/10 pt-2 text-2xl font-black"><span>To pay</span><span className="tabular-nums">{inr(makeCtx().quote().total)}</span></p>
             <p className="text-sm text-ink-muted">All taxes included. Nothing is added after this. Payment is simulated in this build.</p>
             <div className="grid gap-3 pt-1 sm:grid-cols-2">
@@ -232,12 +245,24 @@ export function VoiceMode() {
           </section>
         )}
 
-        {count > 0 && !confirming && !placed && (
-          <div className="mt-4 flex items-center justify-between gap-3 rounded-3xl bg-white/10 p-4 ring-1 ring-white/15">
-            <p className="text-lg font-extrabold">🛒 {count} {count === 1 ? 'item' : 'items'} · {inr(total)}</p>
-            <button type="button" onClick={() => handle('place order')} className="min-h-[56px] rounded-2xl bg-orange-500 px-5 text-lg font-black text-white shadow-lg transition active:scale-95">Place order</button>
-          </div>
-        )}
+        {count > 0 && !confirming && !placed && (() => {
+          const x = makeCtx();
+          const chips = [
+            x.couponApplied && x.coupon ? `🏷️ ${x.coupon}` : '',
+            x.runKey ? `🚪 ${x.runs.find((r) => r.key === x.runKey)?.label ?? 'Gate'} Gate Run` : '',
+            x.bag.some((b) => b.picked) ? `🛍️ ${x.bag.filter((b) => b.picked).length} Instamart clubbed` : '',
+            x.passMember ? '⭐ Campus Pass' : '',
+          ].filter(Boolean);
+          return (
+            <div className="mt-4 space-y-3 rounded-3xl bg-white/10 p-4 ring-1 ring-white/15">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-lg font-extrabold">🛒 {count} {count === 1 ? 'item' : 'items'} · {inr(total)}</p>
+                <button type="button" onClick={() => handle('place order')} className="min-h-[56px] rounded-2xl bg-orange-500 px-5 text-lg font-black text-white shadow-lg transition active:scale-95">Place order</button>
+              </div>
+              {chips.length > 0 && <div className="flex flex-wrap gap-2">{chips.map((c) => <span key={c} className="rounded-full bg-white/10 px-3 py-1 text-sm font-bold text-white/85">{c}</span>)}</div>}
+            </div>
+          );
+        })()}
 
         <form className="mt-auto flex gap-2 pt-6" onSubmit={(e) => { e.preventDefault(); const t = typed; setTyped(''); handle(t); }}>
           <label className="sr-only" htmlFor="vo-type">Type instead of speaking</label>
@@ -253,9 +278,10 @@ export function VoiceMode() {
 /** The big line on screen: the first sentences of what was said aloud, not the whole list (the cards show that). */
 function shortSay(t: Turn, placed: { say: string } | null): string {
   if (placed) return 'Done! Your order is placed.';
-  if (t.options.length) {
-    const m = /^(.*?[.?!])\s/.exec(t.say.replace(/Number \d+,.*/s, ''));
-    return (m ? m[1] : t.say.split(/Number \d+,/)[0]).trim() || t.say;
-  }
-  return t.say;
+  if (t.state.step === 'confirm') return 'Place this order?';
+  const plain = t.options.length ? t.say.replace(/Number \d+,.*/s, '') : t.say;
+  const sentences = plain.match(/[^.?!]+[.?!]+/g) ?? [plain];
+  let out = '';
+  for (const x of sentences) { if (out && (out + x).length > 120) break; out += x; }
+  return (out || t.say).trim();
 }

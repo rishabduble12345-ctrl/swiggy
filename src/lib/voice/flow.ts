@@ -5,14 +5,21 @@
 import { DISHES, listRestaurantsFor } from '../../data/repository';
 import type { Dish, Restaurant } from '../../data/types';
 import { FOODS, findFood } from '../foodfinder';
-import { hasFoodWords, hasIntent, intentsOf, norm, parseQuery, pickIndex, quantityOf, type Query } from './parse';
+import { featureTurn } from './features';
+import { hasFoodWords, intentsOf, norm, parseQuery, pickIndex, pickIndexes, quantityOf, type Query } from './parse';
 
 export const PAGE_SIZE = 4;
 
 export type Option = {
   key: string;
-  kind: 'restaurant' | 'dish';
+  kind: 'restaurant' | 'dish' | 'bag' | 'run' | 'coupon';
+  /** Empty for options that are not about one restaurant (Instamart orders, Gate Runs, codes). */
   restaurantId: string;
+  emoji?: string;
+  /** Id of the thing behind a non-food option: an Instamart order, a Gate Run key, a code. */
+  ref?: string;
+  /** Already applied or chosen, so the card can show it. */
+  chosen?: boolean;
   dishId?: string;
   label: string;
   sub: string;
@@ -26,7 +33,9 @@ export type Option = {
 export type VState =
   | { step: 'idle' }
   | { step: 'pickRestaurant'; options: Option[]; all: Option[]; offset: number; query: Query }
-  | { step: 'pickDish'; restaurantId: string; options: Option[]; query: Query }
+  | { step: 'pickDish'; restaurantId: string; options: Option[]; all: Option[]; offset: number; query: Query }
+  | { step: 'pickFeature'; kind: 'bag' | 'run' | 'coupon'; options: Option[] }
+  | { step: 'askGroup' }
   | { step: 'afterAdd'; restaurantId: string; lastDishId: string; query: Query | null }
   | { step: 'switch'; pending: Option; query: Query }
   | { step: 'confirm' }
@@ -37,15 +46,32 @@ export type Action =
   | { type: 'removeLast' }
   | { type: 'clear' }
   | { type: 'place' }
-  | { type: 'exit' };
+  | { type: 'exit' }
+  | { type: 'setQty'; dishId: string; qty: number }
+  | { type: 'coupon'; code: string | null }
+  | { type: 'club'; ids: string[] }
+  | { type: 'run'; key: string | null }
+  | { type: 'pass'; on: boolean }
+  | { type: 'group'; restaurantId: string }
+  | { type: 'reorder'; orderId: string }
+  | { type: 'go'; path: string };
 
 export type CartSnap = { restaurantId: string | null; lines: { dishId: string; name: string; qty: number; price: number }[] };
-export type Quote = { total: number; arrives: string; saved: number };
+export type Quote = { total: number; arrives: string; saved: number; extras: string[] };
 export type Ctx = {
   campusId: string;
   cart: CartSnap;
   quote: () => Quote;
   latestOrder: { id: string; restaurantName: string; arrives: string; delivered: boolean } | null;
+  coupon: string | null;
+  couponApplied: boolean;
+  coupons: { code: string; label: string; ok: boolean; reason: string }[];
+  bag: { id: string; title: string; status: string; canClub: boolean; picked: boolean; value: number; units: number }[];
+  runs: { key: string; label: string; emoji: string; cutoff: string; drop: string; today: boolean; count: number; off: number }[];
+  runKey: string | null;
+  passMember: boolean;
+  orders: { id: string; restaurantName: string; restaurantId: string | null; total: number; items: { name: string; qty: number }[] }[];
+  memberName: string;
 };
 export type Turn = { state: VState; say: string; options: Option[]; actions: Action[]; hint: string };
 
@@ -115,7 +141,7 @@ export function searchRestaurants(q: Query, campusId: string): Option[] {
 }
 
 /** Dishes to read out once a restaurant is chosen: what was asked for first, else its bestsellers. */
-export function dishesAt(restaurantId: string, q: Query | null): Dish[] {
+export function menuOrder(restaurantId: string, q: Query | null): Dish[] {
   const all = DISHES.filter((d) => d.restaurantId === restaurantId);
   let pool = all;
   if (q) {
@@ -123,8 +149,9 @@ export function dishesAt(restaurantId: string, q: Query | null): Dish[] {
     const hit = ok.filter((d) => (q.terms.length || q.words.length) && named(d, q));
     pool = hit.length ? hit : ok.length ? ok : all;
   }
-  return [...pool].sort((a, b) => Number(!!b.bestseller) - Number(!!a.bestseller) || a.price - b.price).slice(0, PAGE_SIZE);
+  return [...pool].sort((a, b) => Number(!!b.bestseller) - Number(!!a.bestseller) || a.price - b.price);
 }
+export const dishesAt = (restaurantId: string, q: Query | null): Dish[] => menuOrder(restaurantId, q).slice(0, PAGE_SIZE);
 
 const listSay = (opts: Option[]) => opts.map((o) => o.say).join(' ');
 const range = (n: number) => (n <= 1 ? 'Say one.' : n === 2 ? 'Say one or two.' : `Say a number from one to ${n}.`);
@@ -137,18 +164,25 @@ function showRestaurants(q: Query, all: Option[], offset: number, ctx: Ctx, intr
   return turn({ step: 'pickRestaurant', options: page, all, offset, query: q }, say, page, [], 'Say a number, or a restaurant name.');
 }
 
-function showDishes(restaurantId: string, q: Query | null, ctx: Ctx, intro = ''): Turn {
+function showDishes(restaurantId: string, q: Query | null, ctx: Ctx, intro = '', offset = 0, full = false): Turn {
   const r = restaurantOf(restaurantId, ctx.campusId)!;
-  const ds = dishesAt(restaurantId, q);
-  const opts = ds.map((d, i) => dishOption(d, r, i));
-  return turn({ step: 'pickDish', restaurantId, options: opts, query: q ?? { terms: [], words: [], veg: false, nonveg: false, maxPrice: null, sort: 'deal', qty: null } }, `${intro}At ${r.name}: ${listSay(opts)} ${range(opts.length)}`, opts, [], 'Say a number. You can add "two of them".');
+  const pool = menuOrder(restaurantId, full ? null : q);
+  const all = pool.map((d, i) => dishOption(d, r, i));
+  const page = all.slice(offset, offset + PAGE_SIZE).map((o, i) => ({ ...o, say: o.say.replace(/^Number \d+/, `Number ${i + 1}`) }));
+  const more = offset + PAGE_SIZE < all.length ? ' Or say "more dishes".' : '';
+  const query = q ?? { terms: [], words: [], veg: false, nonveg: false, maxPrice: null, sort: 'deal' as const, qty: null };
+  return turn({ step: 'pickDish', restaurantId, options: page, all, offset, query }, `${intro}${offset === 0 ? `At ${r.name}: ` : 'More at ' + r.name + ': '}${listSay(page)} ${range(page.length)} You can pick several, like "one and three".${more}`, page, [], 'Say a number, or "one and three". Say "place order" when done.');
 }
 
-const afterAddTurn = (restaurantId: string, dish: Dish, qty: number, ctx: Ctx, q: Query | null): Turn => {
-  const have = cartCount(ctx.cart) + qty;
-  const total = cartTotal(ctx.cart) + dish.price * qty;
-  const say = `Added ${qty === 1 ? 'one' : qty} ${dish.name}, ${rs(dish.price * qty)}. Your cart has ${plural(have, 'item')}, ${rs(total)}. Say "place order", "one more", or tell me something else to add.`;
-  return turn({ step: 'afterAdd', restaurantId, lastDishId: dish.id, query: q }, say, [], [{ type: 'add', dishId: dish.id, qty }], 'Say "place order", "one more", or another food.');
+const afterAddTurn = (restaurantId: string, picks: { dish: Dish; qty: number }[], ctx: Ctx, q: Query | null): Turn => {
+  const add = picks.reduce((n, p) => n + p.qty, 0);
+  const have = cartCount(ctx.cart) + add;
+  const total = cartTotal(ctx.cart) + picks.reduce((n, p) => n + p.dish.price * p.qty, 0);
+  const r = restaurantOf(restaurantId, ctx.campusId);
+  const said = picks.map((p) => `${p.qty === 1 ? 'one' : p.qty} ${p.dish.name}`).join(' and ');
+  const say = `Added ${said}. Your cart has ${plural(have, 'item')}, ${rs(total)}. Say "more from ${r?.name ?? 'here'}" to add another dish, name any other food, or say "place order".`;
+  const last = picks[picks.length - 1].dish;
+  return turn({ step: 'afterAdd', restaurantId, lastDishId: last.id, query: q }, say, [], picks.map((p) => ({ type: 'add' as const, dishId: p.dish.id, qty: p.qty })), 'Say "more from here", another food, or "place order".');
 };
 
 function readCart(c: CartSnap): string {
@@ -159,7 +193,8 @@ function readCart(c: CartSnap): string {
 function confirmTurn(ctx: Ctx): Turn {
   const q = ctx.quote();
   const r = ctx.cart.restaurantId ? restaurantOf(ctx.cart.restaurantId, ctx.campusId) : undefined;
-  const say = `Your order: ${ctx.cart.lines.map((l) => `${l.qty} ${l.name}`).join(', ')}${r ? ` from ${r.name}` : ''}. ${rs(q.total)} to pay, all taxes included, nothing added later. It should reach you ${q.arrives}. Say "yes" to place it, or "no" to go back.`;
+  const extra = q.extras.length ? ` ${q.extras.map((e) => e[0].toUpperCase() + e.slice(1)).join('. ')}.` : '';
+  const say = `Your order: ${ctx.cart.lines.map((l) => `${l.qty} ${l.name}`).join(', ')}${r ? ` from ${r.name}` : ''}.${extra} ${rs(q.total)} to pay, all taxes included, nothing added later. It should reach you ${q.arrives}. Say "yes" to place it, or "no" to go back.`;
   return turn({ step: 'confirm' }, say, [], [], 'Say "yes" to place the order, or "no".');
 }
 
@@ -169,11 +204,14 @@ export function greeting(ctx: Ctx): Turn {
   return turn({ step: 'idle' }, GREETING, [], [], HINT_START);
 }
 
-const HELP = 'Just say a food, like "veg pizza under 200" or "biryani". I will read out a few places. Say a number to pick one, then a number for the dish. Say "place order" when you are done, "undo" to remove the last item, "repeat" to hear me again, or "exit" to leave voice mode.';
+const HELP = 'Say a food, like "veg pizza under 200", and pick by number. You can add several dishes, even from different searches, as long as they are from the same restaurant. I can also do the rest of the app: say "apply a code", "club my Instamart orders", "deliver with the dinner Gate Run", "start a group order", "order again", "join Campus Pass", "remove the biryani", "track my order", or "open Junta Charts". Say "place order" when you are done, "repeat" to hear me again, or "exit" to leave voice mode.';
 
 /** Starts a fresh search from what was said. */
-function startSearch(q: Query, ctx: Ctx, intro = ''): Turn {
+function startSearch(q: Query, ctx: Ctx, intro = '', skipCart = false): Turn {
   const all = searchRestaurants(q, ctx.campusId);
+  // The cart already belongs to one restaurant. If it can serve this too, add there: no switching, no empty cart.
+  const mine = ctx.cart.restaurantId && !skipCart && ctx.cart.lines.length ? all.find((o) => o.restaurantId === ctx.cart.restaurantId) : undefined;
+  if (mine) return showDishes(mine.restaurantId, q, ctx, `${mine.label} is already in your cart, so I will add to it. Say "other places" for different restaurants. `);
   if (all.length === 0) {
     const what = q.terms.length ? q.terms.join(' ') : q.words.join(' ') || 'that';
     return turn({ step: 'idle' }, `${intro}I could not find ${what}${q.veg ? ' in veg' : ''}${q.maxPrice ? ` under ${rs(q.maxPrice)}` : ''} on your campus. Try another food, or a higher budget.`, [], [], HINT_START);
@@ -186,7 +224,7 @@ function startSearch(q: Query, ctx: Ctx, intro = ''): Turn {
 function chooseRestaurant(o: Option, q: Query, ctx: Ctx): Turn {
   if (ctx.cart.restaurantId && ctx.cart.restaurantId !== o.restaurantId && ctx.cart.lines.length > 0) {
     const cur = restaurantOf(ctx.cart.restaurantId, ctx.campusId);
-    return turn({ step: 'switch', pending: o, query: q }, `Your cart already has ${cartCount(ctx.cart)} ${cartCount(ctx.cart) === 1 ? 'item' : 'items'} from ${cur?.name ?? 'another restaurant'}. A cart holds one restaurant. Switch to ${o.label} and empty the cart? Say yes or no.`, [], [], 'Say "yes" to switch, or "no".');
+    return turn({ step: 'switch', pending: o, query: q }, `Your cart has ${cartCount(ctx.cart)} ${cartCount(ctx.cart) === 1 ? 'item' : 'items'} from ${cur?.name ?? 'another restaurant'}, and one order is from one restaurant. Say "yes" to start a new cart at ${o.label}, or "no" to keep ${cur?.name ?? 'your cart'} and add more there.`, [], [], 'Say "yes" to switch, or "no" to keep your cart.');
   }
   return showDishes(o.restaurantId, q, ctx);
 }
@@ -206,6 +244,9 @@ export function respond(state: VState, said: string, ctx: Ctx): Turn {
   }
   if (has('clear') && ctx.cart.lines.length) return turn({ step: 'idle' }, 'Cart emptied. What would you like to eat?', [], [{ type: 'clear' }], HINT_START);
 
+  const feat = state.step === 'confirm' && (has('yes') || has('no')) ? null : featureTurn(text, state, ctx);
+  if (feat) return feat;
+
   switch (state.step) {
     case 'confirm': {
       if (has('yes') && !has('no')) return turn({ step: 'placed', orderId: '' }, 'Placing your order.', [], [{ type: 'place' }]);
@@ -214,6 +255,7 @@ export function respond(state: VState, said: string, ctx: Ctx): Turn {
     }
     case 'switch': {
       if (has('yes') && !has('no')) return withActions(showDishes(state.pending.restaurantId, state.query, { ...ctx, cart: { restaurantId: null, lines: [] } }, 'Cart emptied. '), [{ type: 'clear' }]);
+      if ((has('no') || has('back')) && ctx.cart.restaurantId) return showDishes(ctx.cart.restaurantId, null, ctx, 'Okay, keeping your cart. ', 0, true);
       if (has('no') || has('back')) return turn({ step: 'idle' }, `Okay, keeping your cart. ${readCart(ctx.cart)}`, [], [], '');
       return turn(state, 'Say "yes" to switch restaurants, or "no" to keep your cart.');
     }
@@ -229,30 +271,40 @@ export function respond(state: VState, said: string, ctx: Ctx): Turn {
       break; // maybe a brand new search
     }
     case 'pickDish': {
-      const idx = pickIndex(text, state.options.length);
-      const named = idx < 0 ? byName(text, state.options) : null;
-      const pick = idx >= 0 ? state.options[idx] : named;
-      if (pick?.dishId) {
-        const dish = DISHES.find((d) => d.id === pick.dishId)!;
+      const idxs = pickIndexes(text, state.options.length);
+      const named = idxs.length ? null : byName(text, state.options);
+      const picks = idxs.length ? idxs.map((i) => state.options[i]) : named ? [named] : [];
+      const chosen = picks.filter((p) => p.dishId);
+      if (chosen.length) {
         const qty = quantityOf(text) ?? 1;
-        return afterAddTurn(state.restaurantId, dish, qty, ctx, state.query);
+        return afterAddTurn(state.restaurantId, chosen.map((p) => ({ dish: DISHES.find((d) => d.id === p.dishId)!, qty })), ctx, state.query);
       }
-      if (has('back')) return state.query.terms.length || state.query.words.length ? startSearch(state.query, ctx) : turn({ step: 'idle' }, 'Okay. What would you like to eat?', [], [], HINT_START);
+      if (has('more') && state.offset + PAGE_SIZE < state.all.length) return showDishes(state.restaurantId, state.query, ctx, '', state.offset + PAGE_SIZE, true);
+      if (/\b(other|different) (places?|restaurants?|options)\b|\bsomewhere else\b|\banother (place|restaurant)\b/.test(norm(text))) return startSearch(state.query, ctx, '', true);
+      if (has('back') && state.offset > 0) return showDishes(state.restaurantId, state.query, ctx, '', Math.max(0, state.offset - PAGE_SIZE), true);
+      if (has('back')) return state.query.terms.length || state.query.words.length ? startSearch(state.query, ctx, '', true) : turn({ step: 'idle' }, 'Okay. What would you like to eat?', [], [], HINT_START);
       if (has('repeat')) return turn(state, listSay(state.options) + ' ' + range(state.options.length), state.options);
       if (has('checkout') && ctx.cart.lines.length) return confirmTurn(ctx);
       break;
     }
     case 'afterAdd': {
+      const norm0 = norm(text);
+      if (/\b(menu|more from|more dishes|from here|add more|something else here|other dishes)\b/.test(norm0) || (has('more') && !has('another'))) return showDishes(state.restaurantId, null, ctx, '', 0, true);
       if (has('checkout') || (has('yes') && !has('no') && ctx.cart.lines.length)) return confirmTurn(ctx);
       if (has('another')) {
         const dish = DISHES.find((d) => d.id === state.lastDishId)!;
         const n = quantityOf(text) ?? 1;
-        return afterAddTurn(state.restaurantId, dish, n, ctx, state.query);
+        return afterAddTurn(state.restaurantId, [{ dish, qty: n }], ctx, state.query);
       }
       if (has('remove')) return turn({ step: 'afterAdd', restaurantId: state.restaurantId, lastDishId: state.lastDishId, query: state.query }, 'Removed the last item you added. Say "place order", or tell me what else you want.', [], [{ type: 'removeLast' }]);
       if (has('no') || has('stop')) return confirmTurn(ctx);
       if (has('cart')) return turn(state, readCart(ctx.cart) + ' Say "place order" when ready.', []);
-      if (has('repeat')) return turn(state, `${readCart(ctx.cart)} Say "place order", "one more", or another food.`, []);
+      if (has('repeat')) return turn(state, `${readCart(ctx.cart)} Say "place order", "more from here", or another food.`, []);
+      break;
+    }
+    case 'pickFeature': {
+      if (has('checkout') && ctx.cart.lines.length) return confirmTurn(ctx);
+      if (has('repeat')) return turn(state, listSay(state.options), state.options);
       break;
     }
     case 'idle':
@@ -270,10 +322,10 @@ export function respond(state: VState, said: string, ctx: Ctx): Turn {
   // Anything else: treat it as a new food request.
   const q = parseQuery(text);
   if (hasFoodWords(q) || q.veg || q.nonveg || q.maxPrice !== null || q.sort !== 'deal') return startSearch(q, ctx);
-  return turn(state, `Sorry, I did not catch that. ${state.step === 'idle' ? HINT_START : 'Say a number, or tell me another food.'}`, optionsOf(state), [], state.step === 'idle' ? HINT_START : '');
+  return turn(state, `Sorry, I did not catch that. ${state.step === 'idle' ? HINT_START + ' Or say "help" to hear everything I can do.' : 'Say a number, or tell me another food.'}`, optionsOf(state), [], state.step === 'idle' ? HINT_START : '');
 }
 
-const optionsOf = (s: VState): Option[] => (s.step === 'pickRestaurant' || s.step === 'pickDish' ? s.options : []);
+const optionsOf = (s: VState): Option[] => (s.step === 'pickRestaurant' || s.step === 'pickDish' || s.step === 'pickFeature' ? s.options : []);
 const withActions = (t: Turn, a: Action[]): Turn => ({ ...t, actions: [...a, ...t.actions] });
 const spell = (id: string) => id.replace(/(\d)/g, '$1 ').trim();
 

@@ -25,6 +25,21 @@ export function pickIndex(text: string, n: number): number {
   return -1;
 }
 
+/** Every option picked in one breath: "1 and 3", "first and second", "all", "sab". 0-based, in the order said. */
+export function pickIndexes(text: string, n: number): number[] {
+  const t = norm(text);
+  if (/\b(all|sab|sabhi|everything|all of them|both)\b/.test(t) && n > 0) return Array.from({ length: n }, (_, i) => i);
+  const words = t.split(' ').filter(Boolean);
+  if (words.length === 0 || words.length > 12) return [];
+  const out: number[] = [];
+  for (const w of words) {
+    const v = w in ORD ? ORD[w] : w in NUM && !/^(do|ek)$/.test(w) ? NUM[w] : undefined;
+    if (v !== undefined && v >= 1 && v <= n && !out.includes(v - 1)) out.push(v - 1);
+  }
+  if (!out.length) { const one = pickIndex(text, n); return one >= 0 ? [one] : []; }
+  return out;
+}
+
 /** "two", "2", "x2", "3 plates": how many of something, or null if no count was said. */
 export function quantityOf(text: string): number | null {
   const t = norm(text);
