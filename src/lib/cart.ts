@@ -3,6 +3,7 @@
 import type { Dish, Restaurant } from '../data/types';
 import { RULES } from '../data/repository';
 import { deliveryFee, inr } from './logic';
+import { martDeliveryFee } from './bag';
 
 export type MenuSize = { id: string; label: string; extra: number };
 export type MenuAddon = { id: string; label: string; price: number };
@@ -104,19 +105,28 @@ export type Summary = {
   passDiscount: number;
   deliveryFee: number;
   tip: number;
+  /** Instamart items clubbed into this order with Ek Bag, 0 when none. */
+  martSubtotal: number;
+  /** Delivery fees saved by sending food and Instamart in one trip, 0 when none. */
+  martFeeSaved: number;
   total: number;
 };
 
 /** The one place the order total is worked out: items, discounts, delivery fee, tip. */
-export function summarise(subtotal: number, opts: { coupon?: CouponResult | null; groupDiscount?: number; passDiscount?: number; tip?: number; passFreeDelivery?: boolean } = {}): Summary {
+export function summarise(subtotal: number, opts: { coupon?: CouponResult | null; groupDiscount?: number; passDiscount?: number; tip?: number; passFreeDelivery?: boolean; martSubtotal?: number } = {}): Summary {
   const couponDiscount = opts.coupon?.ok ? opts.coupon.discount : 0;
   const waived = opts.coupon?.ok ? opts.coupon.deliveryWaived : false;
   const groupDiscount = opts.groupDiscount ?? 0;
   const tip = opts.tip ?? 0;
   const passDiscount = opts.passDiscount ?? 0;
   const afterDiscounts = Math.max(0, subtotal - couponDiscount - groupDiscount - passDiscount);
-  const fee = waived || opts.passFreeDelivery ? 0 : deliveryFee(afterDiscounts);
-  return { subtotal, couponDiscount, groupDiscount, passDiscount, deliveryFee: fee, tip, total: afterDiscounts + fee + tip };
+  const mart = Math.max(0, opts.martSubtotal ?? 0);
+  const foodFree = waived || opts.passFreeDelivery;
+  // One trip, one fee, worked out on food and Instamart together.
+  const fee = foodFree ? 0 : deliveryFee(afterDiscounts + mart);
+  // What the two would have paid as separate orders, to show the saving honestly.
+  const separate = mart > 0 ? (foodFree ? 0 : deliveryFee(afterDiscounts)) + martDeliveryFee(mart) : fee;
+  return { subtotal, couponDiscount, groupDiscount, passDiscount, deliveryFee: fee, tip, martSubtotal: mart, martFeeSaved: mart > 0 ? Math.max(0, separate - fee) : 0, total: afterDiscounts + mart + fee + tip };
 }
 
 export const freeDeliveryNote = (afterDiscounts: number) =>

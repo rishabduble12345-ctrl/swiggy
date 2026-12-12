@@ -12,6 +12,8 @@ import { DishThumb } from '../components/Thumb';
 import { OffersPanel } from '../components/OffersPanel';
 import { passBenefit } from '../lib/membership';
 import { cheese } from '../lib/cheese';
+import { AllInBadge, EkBagCard, WahiBillCard } from '../components/BillBits';
+import { martLines, martSubtotal } from '../lib/bag';
 
 export default function Cart() {
   const cart = useStore((s) => s.cart);
@@ -39,7 +41,10 @@ export default function Cart() {
   const restaurant = restaurantId ? getRestaurant(restaurantId) : undefined;
   const couponResult = evaluateCoupon(coupon, subtotal, personal, restaurant);
   const pass = passBenefit(restaurant, lines, RULES.deliveryFee);
-  const summary = summarise(subtotal, { coupon: couponResult, tip, passFreeDelivery: pilotFree || (member && pass.freeDelivery), passDiscount: member ? pass.itemDiscount : 0 });
+  const bagOn = useStore((s) => s.bagOn ?? false);
+  const martBasketNow = useStore((s) => s.martBasket);
+  const mart = bagOn ? martLines(martBasketNow) : [];
+  const summary = summarise(subtotal, { coupon: couponResult, tip, passFreeDelivery: pilotFree || (member && pass.freeDelivery), passDiscount: member ? pass.itemDiscount : 0, martSubtotal: martSubtotal(mart) });
 
   if (lines.length === 0) {
     return (
@@ -96,6 +101,8 @@ export default function Cart() {
         </Card>
 
         <OffersPanel restaurant={restaurant} lines={lines} deliveryFee={RULES.deliveryFee} appliedCode={coupon} extra={personal} onApply={(c) => { applyCoupon(c); setError(''); }} />
+
+        <EkBagCard summary={summary} />
 
         <Card className="space-y-3 p-5">
           <h2 className="font-extrabold">Campus codes</h2>
@@ -169,6 +176,7 @@ export default function Cart() {
         <Card className="space-y-2 p-5">
           <h2 className="font-extrabold">Savings and total</h2>
           <div className="flex justify-between text-sm"><span>Items total</span><span className="tabular-nums">{inr(subtotal)}</span></div>
+          {summary.martSubtotal > 0 && <div className="flex justify-between text-sm"><span>🛍️ Instamart items (Ek Bag)</span><span className="tabular-nums">{inr(summary.martSubtotal)}</span></div>}
           {summary.couponDiscount > 0 && (
             <div className="flex justify-between text-sm text-ok"><span>{couponResult?.ok && couponResult.coupon.code}</span><span className="tabular-nums">−{inr(summary.couponDiscount)}</span></div>
           )}
@@ -180,9 +188,11 @@ export default function Cart() {
           <p className="text-xs text-ink-muted">{pilotFree ? 'Free delivery with Campus Pass on pilot campuses.' : `${freeDeliveryNote(afterDiscounts)} Free delivery from ${inr(RULES.freeDeliveryAbove)}.`}</p>
           {summary.tip > 0 && <div className="flex justify-between text-sm"><span>Tip</span><span className="tabular-nums">{inr(summary.tip)}</span></div>}
           <div className="mt-2 flex justify-between border-t border-black/10 pt-3 text-lg font-black"><span>To pay</span><span className="tabular-nums">{inr(summary.total)}</span></div>
+          <AllInBadge className="mt-2" />
           <p className="pt-2 text-xs font-bold text-brand-dark">{cheese('cart', Math.floor(Date.now() / 20000))}</p>
           <p className="pt-2 text-xs text-ink-muted">Want a group discount? Start a group order from the Group page. Group discounts and campus codes do not stack.</p>
         </Card>
+        <WahiBillCard summary={summary} foodAfterDiscounts={Math.max(0, subtotal - summary.couponDiscount - summary.passDiscount)} mart={mart} />
         <Card className="space-y-3 p-5">
           <Link to="/checkout"><Button className="w-full">Continue to checkout</Button></Link>
           <Button variant="ghost" className="w-full" onClick={() => clearCart()}>Empty cart</Button>

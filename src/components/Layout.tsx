@@ -58,6 +58,7 @@ const mainLinks = [
   { to: '/orders', label: 'Orders', icon: '🧾' },
 ];
 const moreLinks = [
+  { to: '/mart', label: '🛍️ Instamart · Ek Bag' },
   { to: '/group', label: '👥 Group order' },
   { to: '/wrapped', label: '✨ Swaad Wrap' },
   { to: '/help', label: 'Help' },

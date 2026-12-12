@@ -9,6 +9,7 @@ import { imageUrl } from '../data/images';
 import { Button, Card, Pill } from '../components/ui';
 import { useToast } from '../components/Toast';
 import { OffersPanel } from '../components/OffersPanel';
+import { AllInBadge } from '../components/BillBits';
 
 type Tab = 'all' | 'bestseller' | 'veg' | 'nonveg';
 const TABS: { id: Tab; label: string }[] = [
@@ -126,6 +127,7 @@ export default function Restaurant() {
       <OffersPanel restaurant={r} />
 
       <Card className="border-brand/30 bg-brand-soft/60 p-4">
+        <p className="mb-2"><AllInBadge /> <span className="text-sm text-ink-muted">Prices include GST and packing. No platform fee, no surge, nothing added at checkout.</span></p>
         <p className="text-sm"><b>Delivery window promise:</b> arrives within {RULES.windowMinutes} minutes of the estimated time. If it doesn't, a {inr(RULES.lateCreditAmount)} credit is added to your wallet automatically.</p>
       </Card>
 
@@ -192,7 +194,7 @@ export default function Restaurant() {
                 <span className={`h-3.5 w-3.5 shrink-0 rounded-sm border-2 ${d.veg === 'veg' ? 'border-ok' : 'border-late'}`} role="img" aria-label={d.veg === 'veg' ? 'Veg' : 'Non-veg'} />
                 <div className="min-w-0 flex-1">
                   <p className="font-bold">{d.name} {d.bestseller && <Pill tone="brand">Bestseller</Pill>}</p>
-                  <p className="text-sm tabular-nums text-ink-muted">{inr(d.price)}{count > 0 && ` · ${count} in cart`}</p>
+                  <p className="text-sm tabular-nums text-ink-muted">{inr(d.price)} <span className="text-xs font-bold text-ok">all taxes in</span>{count > 0 && ` · ${count} in cart`}</p>
                 </div>
                 <div className="flex flex-col items-end gap-2">
                   <Button variant="outline" onClick={() => addDish(d, DEFAULT_CHOICE)} aria-label={`Add ${d.name}`}>{count > 0 ? 'Add one' : 'Add'}</Button>

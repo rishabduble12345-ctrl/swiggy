@@ -16,6 +16,8 @@ import { GATE_NAME } from '../lib/brand';
 import { OffersPanel } from '../components/OffersPanel';
 import { passBenefit } from '../lib/membership';
 import { cheese } from '../lib/cheese';
+import { AllInBadge, EkBagCard, WahiBillCard } from '../components/BillBits';
+import { martLines, martSubtotal } from '../lib/bag';
 
 const clock = clockIST;
 
@@ -69,7 +71,11 @@ export default function Checkout() {
   const member = useStore((s) => s.passMember);
   const pilotFree = PILOT_CAMPUS_IDS.includes(campusId);
   const pass = passBenefit(restaurant, lines, RULES.deliveryFee, !useGroupOrder);
-  const sum = summarise(subtotal, { coupon: couponResult, groupDiscount: groupDisc, passDiscount: member ? pass.itemDiscount : 0, tip: useGroupOrder ? 0 : tip, passFreeDelivery: pilotFree || (member && pass.freeDelivery) });
+  const bagOn = useStore((s) => s.bagOn ?? false);
+  const martBasket = useStore((s) => s.martBasket);
+  const clearMart = useStore((s) => s.clearMart);
+  const mart = bagOn ? martLines(martBasket) : [];
+  const sum = summarise(subtotal, { martSubtotal: martSubtotal(mart), coupon: couponResult, groupDiscount: groupDisc, passDiscount: member ? pass.itemDiscount : 0, tip: useGroupOrder ? 0 : tip, passFreeDelivery: pilotFree || (member && pass.freeDelivery) });
   const run = runKey ? runFromKey(runKey, now) : null;
   const eta = run ? Math.max(1, Math.ceil((run.dropStart - now) / 60_000)) : restaurant?.etaMinutes ?? 30;
   const windowMin = run ? RUN_WINDOW_MIN : RULES.windowMinutes;
@@ -102,11 +108,13 @@ export default function Checkout() {
       deliveryFee: sum.deliveryFee,
       restaurantName: restaurant?.name ?? 'Campus order',
       restaurantId: restaurant?.id,
-      items: lines,
+      items: [...lines, ...mart.map((m) => ({ name: `Instamart: ${m.name} (${m.unit})`, qty: m.qty, price: m.price }))],
+      bag: mart.length > 0 ? { martTotal: sum.martSubtotal, units: mart.reduce((a, m) => a + m.qty, 0), feeSaved: sum.martFeeSaved } : null,
       tip: sum.tip,
       couponCode: couponResult?.ok ? couponResult.coupon.code : null,
       notes,
     });
+    if (mart.length > 0) clearMart();
     navigate(`/track/${id}`);
   };
 
@@ -122,11 +130,20 @@ export default function Checkout() {
               <span className="tabular-nums">{inr(l.price * l.qty)}</span>
             </div>
           ))}
+          {mart.map((m) => (
+            <div key={m.id} className="flex items-center justify-between gap-3 bg-violet-50/60 p-4">
+              <span className="flex min-w-0 items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-xl" aria-hidden="true">{m.emoji}</span><span>{m.qty} × {m.name} <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-extrabold text-violet-700">Instamart</span></span></span>
+              <span className="tabular-nums">{inr(m.price * m.qty)}</span>
+            </div>
+          ))}
         </Card>
+
+        <EkBagCard summary={sum} />
 
         <Card className="space-y-2 p-5">
           <h2 className="font-extrabold">Every discount, shown</h2>
           <div className="flex justify-between text-sm"><span>Items total</span><span className="tabular-nums">{inr(subtotal)}</span></div>
+          {sum.martSubtotal > 0 && <div className="flex justify-between text-sm"><span>🛍️ Instamart items (Ek Bag)</span><span className="tabular-nums">{inr(sum.martSubtotal)}</span></div>}
           {useGroupOrder ? (
             <div className="flex justify-between text-sm">
               <span>Group discount ({Math.round(groupDiscountRate(members) * 100)}% for {members} {members === 1 ? 'person' : 'people'}, capped at {inr(150)})</span>
@@ -151,7 +168,9 @@ export default function Checkout() {
           </div>
           <p className="text-xs text-ink-muted">Delivery is free on orders of {inr(RULES.freeDeliveryAbove)} or more, after discounts.</p>
           {sum.tip > 0 && <div className="flex justify-between text-sm"><span>Tip</span><span className="tabular-nums">{inr(sum.tip)}</span></div>}
+          {sum.martFeeSaved > 0 && <div className="flex justify-between text-sm font-bold text-violet-700"><span>Ek Bag saved you on delivery</span><span className="tabular-nums">{inr(sum.martFeeSaved)}</span></div>}
           <div className="mt-2 flex justify-between border-t border-black/10 pt-3 text-lg font-black"><span>To pay</span><span className="tabular-nums">{inr(sum.total)}</span></div>
+          <AllInBadge />
           {useGroupOrder && <p className="text-xs text-ink-muted">Split across members: about {inr(Math.round(sum.total / members))} each, before rounding.</p>}
           {notes && <p className="text-xs text-ink-muted">Notes for the rider: {notes}</p>}
         </Card>
@@ -199,6 +218,7 @@ export default function Checkout() {
           <p className="text-sm text-ink-muted">Arrives in this window, or a {inr(RULES.lateCreditAmount)} credit is added to your wallet automatically. No ticket needed.</p>
           <GateBadge check={gate} />
         </Card>
+        <WahiBillCard summary={sum} foodAfterDiscounts={Math.max(0, subtotal - sum.couponDiscount - sum.groupDiscount - sum.passDiscount)} mart={mart} />
         <Card className="space-y-3 p-5">
           <p className="text-sm font-bold text-brand-dark">{cheese('checkout', Math.floor(now / 20000))}</p>
           <p className="text-sm text-ink-muted">Pay {inr(sum.total)} to place this order. Payment is simulated in this build, so no money is taken.</p>

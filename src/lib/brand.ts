@@ -16,3 +16,8 @@ export const CHARTS_TAGLINE = 'Campus votes. The best bites rise.';
 /** Batched rider trips by meal slot, checked against the student's gate closing time. */
 export const GATE_NAME = 'Gate Run';
 export const GATE_TAGLINE = 'One rider. Every order. Before your gate shuts.';
+
+export const BILL_NAME = 'Wahi Bill';
+export const BILL_TAGLINE = 'The price you see is the price you pay.';
+export const BAG_NAME = 'Ek Bag';
+export const BAG_TAGLINE = 'Food plus Instamart. One rider, one bill.';

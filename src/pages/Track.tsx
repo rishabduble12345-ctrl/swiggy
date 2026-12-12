@@ -190,6 +190,7 @@ export default function Track() {
           <h2 className="font-extrabold">Bill</h2>
           <div className="mt-3 space-y-1 text-sm">
             {order.items.map((i) => <div key={i.name} className="flex items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-2"><OrderItemThumb name={i.name} restaurantId={order.restaurantId} restaurantName={order.restaurantName} /><span>{i.qty} × {i.name}</span></span><span className="tabular-nums">{inr(i.price * i.qty)}</span></div>)}
+            {order.bag && <p className="rounded-xl bg-violet-50 p-3 text-xs font-bold text-violet-800">🛍️ Ek Bag: {order.bag.units} Instamart {order.bag.units === 1 ? 'item' : 'items'} came in the same trip and the same payment{order.bag.feeSaved > 0 ? `, saving ${inr(order.bag.feeSaved)} on delivery` : ''}.</p>}
             {order.discount > 0 && <div className="flex justify-between text-ok"><span>Discounts</span><span className="tabular-nums">−{inr(order.discount)}</span></div>}
             <div className="flex justify-between"><span>Delivery</span><span>{order.deliveryFee === 0 ? 'Free' : inr(order.deliveryFee)}</span></div>
             {order.tip ? <div className="flex justify-between"><span>Tip</span><span className="tabular-nums">{inr(order.tip)}</span></div> : null}

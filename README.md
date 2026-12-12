@@ -188,3 +188,8 @@ A wing orders together for one Gate Run, `/gate-run` then `/drop/:id`:
 7. If the rider reaches the gate more than 15 minutes after the window ends, everyone who paid gets ₹50 credit automatically, with the reason shown.
 
 Logic is in `src/lib/drop.ts` and `server/drops.ts` (in memory, 24 hours, cleared on restart). The "Try the whole journey without waiting" panel moves only that drop's clock. Delays and their reasons are simulated. Late credits are recorded on the device and are not yet redeemable at checkout.
+
+## Wahi Bill and Ek Bag
+
+- **Wahi Bill** ("the price you see is the price you pay"): item prices already include GST and packing, and there is no platform fee, small-order fee or surge. Dish prices say "all taxes in"; the cart and checkout show a card listing the GST already inside the total (`src/lib/bill.ts`, worked out from the tax-inclusive prices, rates illustrative) and each extra charge at ₹0. Cart and checkout use the same `summarise`, so the total cannot change between them (tested).
+- **Ek Bag** (`/mart`, and a card in the cart and checkout): a bundled, fictional Instamart catalogue (`src/data/mart.ts`, emoji instead of photos). Fill an Instamart basket, then switch it on at checkout to club it into the food order: one rider, one delivery fee on the combined bag, one payment. The saving is the two separate delivery fees minus the single fee, and is shown only when it is above zero. Coupons, Campus Pass and group discounts apply to food only. The order records the Instamart lines and a bag note shown on Track. No Instamart or other external service is called.
