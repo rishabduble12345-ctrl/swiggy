@@ -148,33 +148,33 @@ export function VoiceMode() {
         <div className="absolute -bottom-32 -right-20 h-[28rem] w-[28rem] rounded-full bg-orange-500/30 blur-3xl" />
       </div>
       <div className="relative mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 pb-6 pt-4 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <button type="button" onClick={() => setVoice({ voiceOnly: false })} className="min-h-[56px] rounded-2xl bg-white/10 px-5 text-lg font-extrabold ring-1 ring-white/20 transition hover:bg-white/20 active:scale-95">← Exit voice mode</button>
+        <div className="flex items-center justify-between gap-2">
+          <button type="button" onClick={() => setVoice({ voiceOnly: false })} aria-label="Exit voice mode" className="inline-flex min-h-[56px] items-center gap-2 rounded-full bg-white/10 px-5 text-base font-extrabold ring-1 ring-white/15 transition hover:bg-white/20 active:scale-95"><span aria-hidden="true">✕</span> Exit</button>
           <div className="flex gap-2">
-            <button type="button" aria-pressed={speakOn} onClick={() => { setVoice({ voiceSpeak: !speakOn }); if (speakOn) stopSpeaking(); }} className={`min-h-[56px] rounded-2xl px-4 text-base font-extrabold ring-1 transition active:scale-95 ${speakOn ? 'bg-white text-ink ring-white' : 'bg-white/10 ring-white/20'}`}>{speakOn ? '🔊 Reads aloud' : '🔇 Silent'}</button>
-            <button type="button" aria-pressed={hands} onClick={() => setVoice({ voiceHands: !hands })} className={`min-h-[56px] rounded-2xl px-4 text-base font-extrabold ring-1 transition active:scale-95 ${hands ? 'bg-white text-ink ring-white' : 'bg-white/10 ring-white/20'}`}>{hands ? '🎧 Hands-free' : '👆 Tap to talk'}</button>
+            <button type="button" aria-pressed={speakOn} aria-label={speakOn ? 'Reads aloud: on' : 'Reads aloud: off'} title="Read replies aloud" onClick={() => { setVoice({ voiceSpeak: !speakOn }); if (speakOn) stopSpeaking(); }} className={`grid h-14 w-14 place-items-center rounded-full text-2xl ring-1 transition active:scale-95 ${speakOn ? 'bg-white text-ink ring-white' : 'bg-white/10 ring-white/15'}`}>{speakOn ? '🔊' : '🔇'}</button>
+            <button type="button" aria-pressed={hands} aria-label={hands ? 'Hands-free: on' : 'Hands-free: off, tap to talk'} title="Hands-free listening" onClick={() => setVoice({ voiceHands: !hands })} className={`grid h-14 w-14 place-items-center rounded-full text-2xl ring-1 transition active:scale-95 ${hands ? 'bg-white text-ink ring-white' : 'bg-white/10 ring-white/15'}`}>{hands ? '🎧' : '👆'}</button>
           </div>
         </div>
 
-        <div className="mt-6 text-center">
-          <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-orange-300">{VOICE_NAME} · {VOICE_TAGLINE}</p>
+        <div className="mt-4 text-center">
+          <p className="text-xs font-extrabold uppercase tracking-[0.3em] text-orange-300/90">{VOICE_NAME}</p>
           <h1 className="sr-only">{VOICE_NAME}, voice only mode</h1>
           <p key={turn.say} className="toast-in mx-auto mt-4 max-w-xl text-2xl font-black leading-snug sm:text-3xl" role="status" aria-live={speakOn ? 'off' : 'polite'}>{shortSay(turn, placed)}</p>
           {heard && <p className="mt-3 text-lg text-white/70">You said: “{heard}”</p>}
           {note && <p role="alert" className="mt-3 text-lg font-bold text-amber-300">{note}</p>}
         </div>
 
-        <div className={`flex flex-col items-center transition-all duration-500 ${big ? 'my-10' : 'my-5'}`}>
+        <div className={`flex flex-col items-center transition-all duration-500 ${big ? 'my-10' : 'my-3'}`}>
           <button type="button" onClick={orb} aria-label={label} autoFocus
-            className={`relative grid place-items-center rounded-full bg-gradient-to-br from-[#FF9A3D] via-[#FC8019] to-[#E0457B] shadow-[0_20px_60px_rgba(252,128,25,0.55)] outline-none ring-4 ring-white/20 transition-all duration-500 focus-visible:ring-white active:scale-95 ${big ? 'h-44 w-44' : 'h-24 w-24'}`}>
+            className={`relative grid place-items-center rounded-full bg-gradient-to-br from-[#FF9A3D] via-[#FC8019] to-[#E0457B] shadow-[0_20px_60px_rgba(252,128,25,0.55)] outline-none ring-4 ring-white/20 transition-all duration-500 focus-visible:ring-white active:scale-95 ${big ? 'h-40 w-40' : 'h-16 w-16'}`}>
             {status === 'listening' && <><span className="vo-ring absolute inset-0 rounded-full bg-orange-400" aria-hidden="true" /><span className="vo-ring absolute inset-0 rounded-full bg-orange-400 [animation-delay:0.5s]" aria-hidden="true" /></>}
             {status === 'speaking' ? (
               <span className="relative flex h-10 items-center gap-1.5" aria-hidden="true">{[0, 0.15, 0.3, 0.1, 0.25].map((d, i) => <span key={i} className="vo-bar block h-10 w-1.5 rounded-full bg-white" style={{ animationDelay: `${d}s` }} />)}</span>
-            ) : <span className={`relative ${big ? 'text-6xl' : 'text-4xl'}`} aria-hidden="true">🎙️</span>}
+            ) : <span className={`relative ${big ? 'text-6xl' : 'text-2xl'}`} aria-hidden="true">🎙️</span>}
           </button>
-          <p className="mt-3 text-lg font-extrabold text-white/90" aria-hidden="true">{label}</p>
-          {started && turn.hint && !placed && <p className="mt-1 max-w-sm text-center text-base text-white/60">{turn.hint}</p>}
-          {!started && <p className="mt-2 text-center text-base text-white/70">Press the space bar or tap the mic. {VOICE_NAME} will talk and listen.</p>}
+          <p className={`mt-3 font-bold text-white/80 ${big ? "text-lg" : "text-sm"}`} aria-hidden="true">{label}</p>
+          
+          {!started && <p className="mt-2 text-center text-base text-white/70">{VOICE_TAGLINE}</p>}
         </div>
 
         {hasOptions && (
@@ -186,15 +186,17 @@ export function VoiceMode() {
                 return (
                   <li key={o.key}>
                     <button type="button" onClick={() => tapOption(o, i)} aria-label={`${o.say} ${on ? 'Tap again to choose.' : 'Tap once to hear it, again to choose.'}`}
-                      className={`flex min-h-[104px] w-full items-center gap-4 rounded-3xl p-3 text-left ring-2 transition active:scale-[0.99] ${on ? 'bg-white text-ink ring-orange-400 shadow-[0_0_0_4px_rgba(252,128,25,0.35)]' : 'bg-white/10 ring-white/15 hover:bg-white/15'}`}>
+                      className={`flex min-h-[112px] w-full items-center gap-4 rounded-[1.75rem] p-3 text-left transition active:scale-[0.99] ${on ? 'bg-white text-ink shadow-[0_0_0_3px_#FC8019,0_20px_50px_rgba(252,128,25,0.35)]' : 'bg-white/[0.07] ring-1 ring-white/10 backdrop-blur hover:bg-white/[0.12]'}`}>
                       <span className="relative shrink-0">
-                        <FoodImage src={imageUrl(o.kind === 'dish' ? 'dishes' : 'restaurants', o.kind === 'dish' ? o.dishId! : o.restaurantId)} alt="" colors={r?.colors ?? ['#FF9A3D', '#7C3AED']} className="h-[88px] w-[88px] rounded-2xl" />
-                        <span className="absolute -left-2 -top-2 grid h-9 w-9 place-items-center rounded-full bg-orange-500 text-lg font-black text-white shadow-lg" aria-hidden="true">{i + 1}</span>
+                        <FoodImage src={imageUrl(o.kind === 'dish' ? 'dishes' : 'restaurants', o.kind === 'dish' ? o.dishId! : o.restaurantId)} alt="" colors={r?.colors ?? ['#FF9A3D', '#7C3AED']} className="h-24 w-24 rounded-[1.25rem]" />
+                        <span className="absolute -left-2 -top-2 grid h-8 w-8 place-items-center rounded-full bg-orange-500 text-base font-black text-white shadow-lg ring-2 ring-[#0f0c1d]" aria-hidden="true">{i + 1}</span>
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-xl font-black leading-tight">{o.label}</span>
-                        <span className={`mt-0.5 block text-base ${on ? 'text-ink-muted' : 'text-white/75'}`}>{o.sub}</span>
-                        {on && <span className="mt-1 block text-sm font-extrabold text-orange-600">Tap again, or say “yes”, to choose</span>}
+                        <span className="block truncate text-xl font-black leading-tight">{o.label}</span>
+                        <span className="mt-1.5 flex flex-wrap gap-1.5" aria-hidden="true">
+                          {o.sub.split(' · ').map((c, k) => <span key={k} className={`rounded-full px-2.5 py-0.5 text-sm font-bold ${on ? 'bg-black/5 text-ink-muted' : 'bg-white/10 text-white/80'} ${c.startsWith('★') ? (on ? '!bg-amber-100 !text-amber-800' : '!bg-amber-400/20 !text-amber-200') : ''}`}>{c}</span>)}
+                        </span>
+                        {on && <span className="mt-1.5 block text-sm font-extrabold text-orange-600">Tap again, or say “yes”, to choose</span>}
                       </span>
                       {o.price !== undefined && o.kind === 'dish' && <span className="shrink-0 text-2xl font-black tabular-nums">{inr(o.price)}</span>}
                     </button>
@@ -202,7 +204,7 @@ export function VoiceMode() {
                 );
               })}
             </ol>
-            <p className="text-center text-sm text-white/55">Say a number, or tap once to hear an option and again to choose it. One stray touch never picks anything.</p>
+            <p className="text-center text-sm text-white/50">Say a number, or tap twice to choose.</p>
           </section>
         )}
 
@@ -242,7 +244,7 @@ export function VoiceMode() {
           <input id="vo-type" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Or type here, like “veg pizza”" autoComplete="off" className="min-h-[56px] min-w-0 flex-1 rounded-2xl border-0 bg-white/10 px-4 text-lg text-white placeholder:text-white/45 outline-none ring-1 ring-white/20 focus:ring-2 focus:ring-orange-400" />
           <button type="submit" disabled={!typed.trim()} className="min-h-[56px] rounded-2xl bg-white px-5 text-lg font-black text-ink transition active:scale-95 disabled:opacity-40">Send</button>
         </form>
-        <p className="pt-3 text-center text-xs text-white/45">Listening uses your browser’s speech recognition, which may send audio to its provider. Typing always works. Restaurants, prices and ratings are illustrative.</p>
+        <p className="pt-3 text-center text-xs text-white/45">Listening uses your browser’s speech recognition, which may send audio to its provider. Restaurants, prices and ratings are illustrative.</p>
       </div>
     </div>
   );

@@ -1,3 +1,5 @@
+import { useNavigate } from 'react-router-dom';
+import { markGesture } from '../lib/voice/session';
 import ZingActions from '../components/ZingActions';
 import { ASSISTANT_NAME } from '../lib/brand';
 import { useStore } from '../store';
@@ -10,6 +12,8 @@ import { useAssistant } from '../components/AssistantProvider';
 export default function Assistant() {
   const store = useStore();
   const a = useAssistant();
+  const navigate = useNavigate();
+  const minimize = () => { a.setOpen(true); if ((window.history.state?.idx ?? 0) > 0) navigate(-1); else navigate('/'); };
   const nudge = cookOrOrderNudge(new Date(), store.examWeek);
   const showNudge = nudge !== null && !store.dismissed[nudge.key];
   const suggestions = ['Find biryani near me', 'Add 2 items from my favourite restaurant', 'Where is my order?', 'Should I cook or order for 4?', 'बिरयानी खोजो'];
@@ -21,6 +25,11 @@ export default function Assistant() {
         page
         sub={`Ask in English or Hindi. ${ASSISTANT_NAME} looks things up for you and asks you to confirm any change before it happens.`}
       />
+
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={minimize} className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-black/10 bg-white px-4 text-sm font-extrabold transition hover:border-brand active:scale-95">↙ Minimize to chat bubble</button>
+        <button type="button" onClick={() => { markGesture(); useStore.getState().setVoice({ voiceOnly: true }); }} className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-violet-600 px-4 text-sm font-extrabold text-white transition hover:bg-violet-700 active:scale-95">🎙️ Voice only</button>
+      </div>
 
       <Card className="overflow-hidden"><ZingActions /></Card>
 

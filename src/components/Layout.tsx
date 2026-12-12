@@ -166,7 +166,7 @@ function VoiceToggle({ className = '' }: { className?: string }) {
   const setVoice = useStore((s) => s.setVoice);
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={`${VOICE_NAME}: voice only mode`} onClick={() => { markGesture(); setVoice({ voiceOnly: !on }); }}
-      className={`group inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 px-3 text-sm font-extrabold transition active:scale-95 ${on ? 'border-violet-600 bg-violet-600 text-white' : 'border-violet-200 bg-violet-50 text-violet-700 hover:border-violet-400'} ${className}`}>
+      className={`group inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 px-3 text-sm font-extrabold transition active:scale-95 ${on ? 'border-violet-600 bg-violet-600 text-white' : 'border-violet-200 bg-violet-50 text-violet-700 hover:border-violet-400'} ${className}`}>
       <span aria-hidden="true">🎙️</span><span>Voice only</span>
       <span className={`relative h-5 w-9 rounded-full transition ${on ? 'bg-white/40' : 'bg-violet-200'}`} aria-hidden="true"><span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? 'left-[18px]' : 'left-0.5'}`} /></span>
     </button>
