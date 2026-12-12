@@ -166,6 +166,13 @@ type State = {
   setPassMember: (on: boolean) => void;
   gateClose: string | null;
   setGateClose: (hm: string | null) => void;
+  /** Hostel Drops this device is part of (drop id -> member id), the wing and nickname last used, and late credits already claimed. */
+  myDrops: Record<string, string>;
+  dropWing: string;
+  dropNick: string;
+  dropCredits: Record<string, number>;
+  rememberDrop: (id: string, memberId: string, wing?: string, nick?: string) => void;
+  claimDropCredit: (id: string, amount: number) => void;
   setTip: (amount: number) => void;
   setCutlery: (on: boolean) => void;
   setInstructions: (text: string) => void;
@@ -304,6 +311,12 @@ export const useStore = create<State>()(
       setPassMember: (on) => set({ passMember: on }),
       gateClose: null,
       setGateClose: (hm) => set({ gateClose: hm }),
+      myDrops: {},
+      dropWing: '',
+      dropNick: '',
+      dropCredits: {},
+      rememberDrop: (id, memberId, wing, nick) => set((s) => ({ myDrops: { ...(s.myDrops ?? {}), [id]: memberId }, dropWing: wing ?? s.dropWing ?? '', dropNick: nick ?? s.dropNick ?? '' })),
+      claimDropCredit: (id, amount) => set((s) => ((s.dropCredits ?? {})[id] || amount <= 0 ? s : { dropCredits: { ...(s.dropCredits ?? {}), [id]: amount } })),
       setTip: (amount) => set({ tip: amount }),
       setCutlery: (on) => set({ cutlery: on }),
       setInstructions: (text) => set({ instructions: text.slice(0, 140) }),

@@ -14,6 +14,7 @@ import * as duels from './duels';
 import * as picks from './picks';
 import * as dishvotes from './dishvotes';
 import * as runs from './runs';
+import * as drops from './drops';
 import { parseDataUrl, readFoodPhoto, MAX_IMAGE_CHARS } from './vision';
 import { randomBytes } from 'node:crypto';
 
@@ -112,6 +113,24 @@ app.post('/api/groups/:id/items', (req, res) => {
     res.json(groupView(g));
   } catch (e) { res.status(400).json({ error: (e as Error).message }); }
 });
+
+// ---- Hostel Drops (shared orders for one Gate Run) ----
+const dropReply = (res: express.Response, id: string, memberId: unknown, code = 200) => res.status(code).json(drops.view(id, memberId));
+app.post('/api/drops', (req, res) => {
+  try { const { id, memberId } = drops.createDrop(req.body ?? {}); res.status(201).json({ memberId, drop: drops.view(id, memberId) }); } catch (e) { fail(res, e); }
+});
+app.get('/api/drops/:id', (req, res) => { try { dropReply(res, req.params.id, req.query.member); } catch (e) { fail(res, e, 404); } });
+app.post('/api/drops/:id/join', (req, res) => {
+  try { const { memberId } = drops.joinDrop(req.params.id, req.body?.nickname); res.json({ memberId, drop: drops.view(req.params.id, memberId) }); } catch (e) { fail(res, e); }
+});
+app.post('/api/drops/:id/items', (req, res) => {
+  try { drops.setItem(req.params.id, req.body?.memberId, req.body?.dishId, req.body?.delta); dropReply(res, req.params.id, req.body?.memberId); } catch (e) { fail(res, e); }
+});
+app.post('/api/drops/:id/pay', (req, res) => { try { drops.pay(req.params.id, req.body?.memberId); dropReply(res, req.params.id, req.body?.memberId); } catch (e) { fail(res, e); } });
+app.post('/api/drops/:id/collect', (req, res) => {
+  try { drops.collect(req.params.id, req.body?.memberId, req.body?.code); dropReply(res, req.params.id, req.body?.memberId); } catch (e) { fail(res, e); }
+});
+app.post('/api/drops/:id/sim', (req, res) => { try { drops.sim(req.params.id, req.body?.memberId, req.body?.action); dropReply(res, req.params.id, req.body?.memberId); } catch (e) { fail(res, e); } });
 
 // ---- Assistant ----
 // The model key is read from the environment here and is never sent to the browser.

@@ -174,3 +174,17 @@ The header is a floating glass capsule: the search link and cart sit on top and 
 - Every search suggestion (restaurants and dishes) now shows the restaurant's star rating; dish rows show price and the restaurant name. Shared by the header search and Discover (`src/lib/searchItems.ts`).
 - Discover filters are a toolbar: quick toggle pills, an animated "More filters" panel, sort chips and a "Clear filters" link, above a wider card grid.
 - Suggestions overflow the hero card instead of being clipped, and the page glow no longer repaints on scroll.
+
+## Hostel Drops (inside Gate Run)
+
+A wing orders together for one Gate Run, `/gate-run` then `/drop/:id`:
+
+1. The Gate Run page shows the next drop ("Dinner drop 8:15 PM · order by 7:30 PM"). A host opens a drop for a wing and shares the link (copy or WhatsApp).
+2. Mates open the link, pick a nickname and add items on their own phones, from any campus kitchen. The page shows each person's share: their own dishes plus a flat ₹10 drop fee.
+3. Everyone pays their own share before the cut-off (payment is simulated). Paid carts lock. At the cut-off the whole cart locks and anyone unpaid is left out of the batch.
+4. Kitchens get one batch sheet each (merged items, orders, a prep deadline 20 minutes before the drop).
+5. The rider drops at the gate table in the drop window.
+6. Students collect with a QR (drawn on the device) within 10 minutes.
+7. If the rider reaches the gate more than 15 minutes after the window ends, everyone who paid gets ₹50 credit automatically, with the reason shown.
+
+Logic is in `src/lib/drop.ts` and `server/drops.ts` (in memory, 24 hours, cleared on restart). The "Try the whole journey without waiting" panel moves only that drop's clock. Delays and their reasons are simulated. Late credits are recorded on the device and are not yet redeemable at checkout.

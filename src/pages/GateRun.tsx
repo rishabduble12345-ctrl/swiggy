@@ -1,17 +1,69 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../store';
 import { GATE_NAME, GATE_TAGLINE } from '../lib/brand';
 import { clockIST, gateCheck, openRuns, untilLabel } from '../lib/gate';
 import { openingRunCount, runApi } from '../lib/runApi';
 import { GateBadge, GateTimeField } from '../components/GateBits';
 import { Button, Card } from '../components/ui';
+import { dropApi } from '../lib/dropApi';
 
 const STEPS = [
   ['🚪', 'Tell us your gate time', 'When does your hostel or campus gate close? Saved on this device.'],
   ['⏰', 'Pick a run at checkout', 'Breakfast, brunch, lunch or dinner. Each has a cutoff and one drop time.'],
   ['🛵', 'One rider, one trip', 'Everyone on the run is delivered together, so the rider is at your gate on time.'],
 ];
+
+/** Hostel Drops: a wing orders together for one run. The host opens a drop and shares the link. */
+function HostelDrops({ runs, now }: { runs: ReturnType<typeof openRuns>; now: number }) {
+  const navigate = useNavigate();
+  const campusId = useStore((s) => s.campusId);
+  const dropWing = useStore((s) => s.dropWing ?? '');
+  const dropNick = useStore((s) => s.dropNick ?? '');
+  const myDrops = useStore((s) => s.myDrops ?? {});
+  const rememberDrop = useStore((s) => s.rememberDrop);
+  const [wing, setWing] = useState(dropWing);
+  const [nick, setNick] = useState(dropNick);
+  const [runKey, setRunKey] = useState((runs.find((r) => r.id === 'dinner') ?? runs[0])?.key ?? '');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const next = runs.find((r) => r.id === 'dinner') ?? runs[0];
+  const chosen = runs.find((r) => r.key === runKey) ?? runs[0];
+  const create = async () => {
+    setBusy(true); setErr(null);
+    try { const r = await dropApi.create({ nickname: nick, wing, campus: campusId, runKey: chosen.key }); rememberDrop(r.drop.id, r.memberId, wing, nick); navigate(`/drop/${r.drop.id}`); }
+    catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  const mine = Object.keys(myDrops);
+  return (
+    <section aria-labelledby="drops-title" className="space-y-3">
+      <Card className="relative overflow-hidden border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-5">
+        {next && <p className="inline-flex flex-wrap items-center gap-2 rounded-full bg-emerald-600 px-4 py-1.5 text-sm font-extrabold text-white">{next.emoji} {next.label} drop {clockIST(next.dropStart)} · order by {clockIST(next.cutoffAt)}<span className="rounded-full bg-white/20 px-2 text-xs">in {untilLabel(next.cutoffAt, now)}</span></p>}
+        <h2 id="drops-title" className="mt-3 text-2xl font-black">Hostel drop: order with your wing</h2>
+        <ol className="mt-2 grid gap-1 text-sm text-ink-muted sm:grid-cols-2">
+          <li>1. Open a drop for your wing and share the link in your hostel group.</li>
+          <li>2. Mates add their own items on their own phones. Everyone sees each person's share.</li>
+          <li>3. Everyone pays their own share before the cut-off. The cart then locks.</li>
+          <li>4. Each kitchen gets one batch sheet with a prep deadline.</li>
+          <li>5. The rider drops at the gate table in the drop window.</li>
+          <li>6. Collect with your QR within 10 minutes. More than 15 minutes late? You get ₹50 back automatically, with the reason.</li>
+        </ol>
+        <form className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end" onSubmit={(e) => { e.preventDefault(); create(); }}>
+          <label className="block text-sm font-bold">Hostel wing<input value={wing} onChange={(e) => setWing(e.target.value)} maxLength={30} required placeholder="e.g. Block B, 3rd floor" className="mt-1 w-full rounded-xl border border-black/10 px-4 py-3 font-normal outline-none focus:border-brand" /></label>
+          <label className="block text-sm font-bold">Your nickname<input value={nick} onChange={(e) => setNick(e.target.value)} maxLength={24} required placeholder="Mates see this" className="mt-1 w-full rounded-xl border border-black/10 px-4 py-3 font-normal outline-none focus:border-brand" /></label>
+          <label className="block text-sm font-bold">Run
+            <select value={chosen?.key ?? ''} onChange={(e) => setRunKey(e.target.value)} className="mt-1 w-full rounded-xl border border-black/10 bg-white px-4 py-3 font-normal outline-none focus:border-brand">
+              {runs.map((r) => <option key={r.key} value={r.key}>{r.label}{r.today ? '' : ' (tomorrow)'} · {clockIST(r.dropStart)}</option>)}
+            </select>
+          </label>
+          <Button type="submit" disabled={busy || !wing.trim() || !nick.trim()}>{busy ? 'Opening…' : 'Open a drop'}</Button>
+        </form>
+        {err && <p role="alert" className="mt-2 text-sm font-semibold text-late">{err}</p>}
+        {mine.length > 0 && <p className="mt-3 text-sm">Your drops: {mine.slice(-3).map((id) => <Link key={id} to={`/drop/${id}`} className="mr-3 font-extrabold text-brand-dark underline">Drop {id.slice(0, 4)}</Link>)}</p>}
+      </Card>
+    </section>
+  );
+}
 
 export default function GateRun() {
   const campusId = useStore((s) => s.campusId);
@@ -42,6 +94,8 @@ export default function GateRun() {
       </div>
 
       <Card className="p-5"><GateTimeField /></Card>
+
+      <HostelDrops runs={runs} now={now} />
 
       <section aria-labelledby="runs-title" className="space-y-3">
         <h2 id="runs-title" className="text-xl font-black">Next runs</h2>
