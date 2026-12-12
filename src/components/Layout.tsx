@@ -41,6 +41,7 @@ function CampusChip({ className = '' }: { className?: string }) {
 const tabs = [
   { to: '/', label: 'Home', icon: '🏠' },
   { to: '/discover', label: 'Discover', icon: '🔍' },
+  { to: '/orders', label: 'Orders', icon: '🧾' },
   { to: '/group', label: 'Group', icon: '👥' },
   { to: '/track', label: 'Track', icon: '🛵' },
   { to: '/assistant', label: ASSISTANT_NAME, icon: '✨' },
@@ -48,6 +49,7 @@ const tabs = [
 
 const mainLinks = [
   { to: '/', label: 'Home', icon: '🏠' },
+  { to: '/orders', label: 'Orders', icon: '🧾' },
   { to: '/discover', label: 'Discover', icon: '🔍' },
   { to: '/charts', label: CHARTS_NAME, icon: '📊' },
   { to: '/gate-run', label: GATE_NAME, icon: '🚪', badge: 'Save' },
@@ -55,9 +57,9 @@ const mainLinks = [
   { to: '/map', label: MAP_NAME, icon: '🗺️' },
   { to: '/aura', label: GOALS_NAME, icon: '🏆' },
   { to: '/tiffin', label: TIFFIN_NAME, icon: '🍱' },
-  { to: '/orders', label: 'Orders', icon: '🧾' },
 ];
 const moreLinks = [
+  { to: '/orders', label: '🧾 Orders' },
   { to: '/group', label: '👥 Group order' },
   { to: '/wrapped', label: '✨ Swaad Wrap' },
   { to: '/help', label: 'Help' },
@@ -193,7 +195,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           </div>
           <nav className="flex items-center gap-1 px-2 pb-2 sm:px-3 md:pt-1" aria-label="Main">
             <div className="flex min-w-0 flex-1 items-center rounded-full bg-black/[0.04] p-1 md:justify-center">
-              <div className="flex min-w-0 gap-0.5 overflow-x-auto [scrollbar-width:none]">
+              <div className="-my-2 flex min-w-0 gap-0.5 overflow-x-auto px-1 py-2 [scrollbar-width:none]">
                 {mainLinks.map((n) => <TopLink key={n.to} {...n} />)}
               </div>
               <MoreMenu />
