@@ -41,7 +41,6 @@ function CampusChip({ className = '' }: { className?: string }) {
 const tabs = [
   { to: '/', label: 'Home', icon: '🏠' },
   { to: '/discover', label: 'Discover', icon: '🔍' },
-  { to: '/orders', label: 'Orders', icon: '🧾' },
   { to: '/group', label: 'Group', icon: '👥' },
   { to: '/track', label: 'Track', icon: '🛵' },
   { to: '/assistant', label: ASSISTANT_NAME, icon: '✨' },
@@ -49,7 +48,6 @@ const tabs = [
 
 const mainLinks = [
   { to: '/', label: 'Home', icon: '🏠' },
-  { to: '/orders', label: 'Orders', icon: '🧾' },
   { to: '/discover', label: 'Discover', icon: '🔍' },
   { to: '/charts', label: CHARTS_NAME, icon: '📊' },
   { to: '/gate-run', label: GATE_NAME, icon: '🚪', badge: 'Save' },
@@ -57,10 +55,10 @@ const mainLinks = [
   { to: '/map', label: MAP_NAME, icon: '🗺️' },
   { to: '/aura', label: GOALS_NAME, icon: '🏆' },
   { to: '/tiffin', label: TIFFIN_NAME, icon: '🍱' },
+  { to: '/group', label: 'Group order', icon: '👥' },
 ];
 const moreLinks = [
   { to: '/orders', label: '🧾 Orders' },
-  { to: '/group', label: '👥 Group order' },
   { to: '/wrapped', label: '✨ Swaad Wrap' },
   { to: '/help', label: 'Help' },
   { to: '/price-check', label: 'Price check' },
