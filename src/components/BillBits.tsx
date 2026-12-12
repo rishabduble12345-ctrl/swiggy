@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { BAG_NAME, BAG_TAGLINE, BILL_NAME, BILL_TAGLINE } from '../lib/brand';
-import { MART_FEE, MART_FREE_ABOVE, martLines, martSubtotal, martUnits, quickPicks } from '../lib/bag';
+import { martDeliveryFee, martLines, martSubtotal, martUnits } from '../lib/bag';
+import { MART_ITEMS } from '../data/mart';
+import { RULES } from '../data/repository';
 import { ZERO_CHARGES, inrExact, taxInside } from '../lib/bill';
 import { inr } from '../lib/logic';
 import type { MartLine } from '../lib/bag';
@@ -16,25 +18,30 @@ export function AllInBadge({ className = '' }: { className?: string }) {
 export function WahiBillCard({ summary, foodAfterDiscounts, mart = [] }: { summary: Summary; foodAfterDiscounts: number; mart?: MartLine[] }) {
   const tax = taxInside(foodAfterDiscounts, summary.deliveryFee, mart);
   return (
-    <details className="group rounded-2xl border border-green-200 bg-gradient-to-br from-green-50 to-white p-4" open>
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-extrabold">
-        <span>🧾 {BILL_NAME} <span className="font-semibold text-ink-muted">· {BILL_TAGLINE}</span></span>
-        <span className="text-xs text-ink-muted transition group-open:rotate-180" aria-hidden="true">▾</span>
-      </summary>
-      <p className="mt-2 text-sm">Added at checkout: <b className="text-ok">{inr(0)}</b>. Your total stays <b className="tabular-nums">{inr(summary.total)}</b> from cart to payment.</p>
-      <dl className="mt-3 space-y-1 text-sm">
-        <div className="flex justify-between"><dt className="text-ink-muted">GST already inside your food prices</dt><dd className="tabular-nums">{inrExact(tax.food)}</dd></div>
-        {summary.deliveryFee > 0 && <div className="flex justify-between"><dt className="text-ink-muted">GST already inside the delivery fee</dt><dd className="tabular-nums">{inrExact(tax.delivery)}</dd></div>}
-        {mart.length > 0 && <div className="flex justify-between"><dt className="text-ink-muted">GST already inside Instamart items</dt><dd className="tabular-nums">{inrExact(tax.mart)}</dd></div>}
-        {ZERO_CHARGES.map((c) => <div key={c} className="flex justify-between"><dt className="text-ink-muted">{c}</dt><dd className="font-bold text-ok">{inr(0)}</dd></div>)}
-      </dl>
-      <p className="mt-2 text-xs text-ink-muted">Tax amounts are worked out from the tax-inclusive prices, so they are for your information and are not extra. Rates shown are illustrative.</p>
-    </details>
+    <section aria-label={BILL_NAME} className="rounded-2xl border border-green-200 bg-gradient-to-br from-green-50 to-white p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div><p className="font-extrabold">🧾 {BILL_NAME}</p><p className="text-sm text-ink-muted">{BILL_TAGLINE}</p></div>
+        <p className="shrink-0 rounded-full bg-ok px-3 py-1 text-sm font-black text-white tabular-nums">{inr(summary.total)} final</p>
+      </div>
+      <p className="mt-2 text-sm">Added at checkout: <b className="text-ok">{inr(0)}</b>. Your total stays the same from cart to payment.</p>
+      <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Charges that are zero">
+        {ZERO_CHARGES.map((c) => <span key={c} className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-ok ring-1 ring-green-200">✓ {c} ₹0</span>)}
+      </div>
+      <details className="group mt-3">
+        <summary className="cursor-pointer list-none text-sm font-extrabold text-brand-dark">GST already inside the price: {inrExact(tax.total)} <span className="inline-block transition group-open:rotate-180" aria-hidden="true">▾</span></summary>
+        <dl className="mt-2 space-y-1 text-sm">
+          <div className="flex justify-between"><dt className="text-ink-muted">Food prices</dt><dd className="tabular-nums">{inrExact(tax.food)}</dd></div>
+          {summary.deliveryFee > 0 && <div className="flex justify-between"><dt className="text-ink-muted">Delivery fee</dt><dd className="tabular-nums">{inrExact(tax.delivery)}</dd></div>}
+          {mart.length > 0 && <div className="flex justify-between"><dt className="text-ink-muted">Instamart items</dt><dd className="tabular-nums">{inrExact(tax.mart)}</dd></div>}
+        </dl>
+        <p className="mt-2 text-xs text-ink-muted">Worked out from the tax-inclusive prices, so for your information only and not extra. Rates are illustrative.</p>
+      </details>
+    </section>
   );
 }
 
 /** Ek Bag: club the Instamart basket into this food order, so there is one rider, one delivery fee and one payment. */
-export function EkBagCard({ summary, compact = false }: { summary: Summary; compact?: boolean }) {
+export function EkBagCard({ summary }: { summary: Summary }) {
   const basket = useStore((s) => s.martBasket ?? {});
   const bagOn = useStore((s) => s.bagOn ?? false);
   const setMartQty = useStore((s) => s.setMartQty);
@@ -42,42 +49,61 @@ export function EkBagCard({ summary, compact = false }: { summary: Summary; comp
   const lines = martLines(basket);
   const sub = martSubtotal(lines);
   const on = bagOn && lines.length > 0;
+  const food = Math.max(0, summary.subtotal - summary.couponDiscount - summary.groupDiscount - summary.passDiscount);
+  const bag = food + (on ? sub : 0);
+  const left = Math.max(0, RULES.freeDeliveryAbove - bag);
+  const pct = Math.min(100, Math.round((bag / RULES.freeDeliveryAbove) * 100));
+  const free = summary.deliveryFee === 0;
+  const rail = MART_ITEMS.filter((i) => ['Late-night snacks', 'Drinks', 'Hostel essentials', 'Study kit'].includes(i.category)).slice(0, 14);
+
   return (
-    <section aria-label={BAG_NAME} className="relative overflow-hidden rounded-3xl border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-orange-50 p-5 shadow-card">
-      <div className="pointer-events-none absolute -right-6 -top-6 text-7xl opacity-10" aria-hidden="true">🛍️</div>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-extrabold uppercase tracking-widest text-violet-600">Food + Instamart</p>
-          <h2 className="font-display text-2xl font-black">🛍️ {BAG_NAME}</h2>
-          <p className="text-sm text-ink-muted">{BAG_TAGLINE} Pay once for both and skip the second delivery fee.</p>
+    <section aria-label={BAG_NAME} className="relative overflow-hidden rounded-3xl border border-violet-200 bg-gradient-to-br from-violet-100/70 via-white to-orange-50 shadow-card">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-4 text-white">
+        <div className="flex items-center gap-3">
+          <span className="floaty grid h-12 w-12 place-items-center rounded-2xl bg-white/20 text-3xl backdrop-blur" aria-hidden="true">🛍️</span>
+          <div>
+            <h2 className="font-display text-2xl font-black leading-none">{BAG_NAME}</h2>
+            <p className="mt-1 text-sm text-white/85">{BAG_TAGLINE}</p>
+          </div>
         </div>
         {lines.length > 0 && (
           <button type="button" role="switch" aria-checked={on} onClick={() => setBagOn(!on)}
-            className={`flex min-h-[44px] items-center gap-3 rounded-full border-2 px-4 font-extrabold transition active:scale-95 ${on ? 'border-violet-600 bg-violet-600 text-white shadow-[0_6px_18px_rgba(124,58,237,0.35)]' : 'border-violet-300 bg-white text-violet-700 hover:bg-violet-50'}`}>
-            <span className={`relative h-5 w-9 rounded-full transition ${on ? 'bg-white/40' : 'bg-violet-200'}`} aria-hidden="true"><span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? 'left-[18px]' : 'left-0.5'}`} /></span>
-            {on ? 'Clubbed into this order' : `Import ${martUnits(lines)} Instamart ${martUnits(lines) === 1 ? 'item' : 'items'}`}
+            className={`flex min-h-[44px] items-center gap-3 rounded-full px-4 font-extrabold transition active:scale-95 ${on ? 'bg-white text-violet-700 shadow-lg' : 'border-2 border-white/60 text-white hover:bg-white/15'}`}>
+            <span className={`relative h-5 w-9 rounded-full transition ${on ? 'bg-violet-600' : 'bg-white/40'}`} aria-hidden="true"><span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? 'left-[18px]' : 'left-0.5'}`} /></span>
+            {on ? 'In this order' : `Import ${martUnits(lines)} ${martUnits(lines) === 1 ? 'item' : 'items'}`}
           </button>
         )}
       </div>
 
-      {lines.length === 0 ? (
-        <div className="mt-3 space-y-2">
-          <p className="text-sm font-bold">Nothing in your Instamart basket yet. Add a few things and they ride along:</p>
-          <div className="flex flex-wrap gap-2">
-            {quickPicks().map((i) => (
-              <button key={i.id} type="button" onClick={() => { setMartQty(i.id, 1); setBagOn(true); }} className="min-h-[44px] rounded-full border border-violet-200 bg-white px-3 text-sm font-bold transition hover:-translate-y-0.5 hover:border-violet-500 active:scale-95">
-                {i.emoji} {i.name} <span className="text-ink-muted">+ {inr(i.price)}</span>
-              </button>
-            ))}
-          </div>
-          <Link to="/mart" className="inline-block text-sm font-extrabold text-violet-700 underline">Browse all of Instamart</Link>
+      <div className="space-y-4 p-5">
+        {/* One bag: food + Instamart, and the delivery fee that covers both. */}
+        <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-2 text-center text-xs font-extrabold sm:text-sm" aria-label="What is in the bag">
+          <div className="rounded-2xl bg-orange-50 p-2.5"><p aria-hidden="true">🍽️</p><p className="text-ink-muted">Food</p><p className="tabular-nums text-base">{inr(food)}</p></div>
+          <span className="text-lg text-ink-muted" aria-hidden="true">+</span>
+          <div className={`rounded-2xl p-2.5 transition-colors ${on ? 'bg-violet-100 ring-2 ring-violet-400' : 'bg-black/[0.04]'}`}><p aria-hidden="true">🛒</p><p className="text-ink-muted">Instamart</p><p className="tabular-nums text-base">{inr(on ? sub : 0)}</p></div>
+          <span className="text-lg text-ink-muted" aria-hidden="true">=</span>
+          <div className="rounded-2xl bg-ink p-2.5 text-white"><p aria-hidden="true">🛵</p><p className="text-white/70">One trip</p><p className="tabular-nums text-base">{free ? 'Free' : inr(summary.deliveryFee)}</p></div>
         </div>
-      ) : (
-        <div className="mt-3 space-y-2">
-          <ul className="divide-y divide-violet-100 rounded-2xl bg-white/80">
+
+        <div>
+          <div className="mb-1 flex justify-between text-xs font-bold"><span>{free ? '🎉 Free delivery on the whole bag' : `Add ${inr(left)} more, food or Instamart, for free delivery`}</span><span className="tabular-nums text-ink-muted">{inr(bag)} / {inr(RULES.freeDeliveryAbove)}</span></div>
+          <div className="h-2.5 overflow-hidden rounded-full bg-black/10" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progress to free delivery">
+            <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 transition-all duration-500" style={{ width: `${pct}%` }} />
+          </div>
+        </div>
+
+        {on && (
+          <p className="pop-in rounded-2xl bg-violet-600/10 p-3 text-sm font-bold text-violet-800" role="status">
+            {summary.martFeeSaved > 0 ? `🎉 You save ${inr(summary.martFeeSaved)} in delivery fees. ` : ''}One rider, one payment: {inr(summary.total)} covers food and Instamart.
+          </p>
+        )}
+        {!on && lines.length > 0 && <p className="text-sm text-ink-muted">Switch it on to bring {martUnits(lines)} {martUnits(lines) === 1 ? 'item' : 'items'} into this order. On their own they would cost {inr(martDeliveryFee(sub))} delivery and a second payment.</p>}
+
+        {lines.length > 0 && (
+          <ul className="divide-y divide-violet-100 overflow-hidden rounded-2xl bg-white/80 ring-1 ring-violet-100">
             {lines.map((l) => (
               <li key={l.id} className="flex items-center gap-3 p-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-xl" aria-hidden="true">{l.emoji}</span>
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-violet-50 text-2xl" aria-hidden="true">{l.emoji}</span>
                 <div className="min-w-0 flex-1"><p className="truncate font-bold">{l.name}</p><p className="text-xs text-ink-muted">{l.unit} · {inr(l.price)} each</p></div>
                 <div className="flex items-center rounded-xl border-2 border-violet-500" role="group" aria-label={`Quantity of ${l.name}`}>
                   <button type="button" onClick={() => setMartQty(l.id, l.qty - 1)} className="h-9 w-9 font-black text-violet-700" aria-label={`Remove one ${l.name}`}>−</button>
@@ -87,20 +113,35 @@ export function EkBagCard({ summary, compact = false }: { summary: Summary; comp
               </li>
             ))}
           </ul>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span className="font-bold">Instamart items {inr(sub)}</span>
-            <Link to="/mart" className="font-extrabold text-violet-700 underline">Add more</Link>
+        )}
+
+        <div>
+          <div className="mb-2 flex items-center justify-between"><p className="text-sm font-extrabold">{lines.length ? 'Forgot something?' : 'Add from Instamart, it rides along'}</p><Link to="/mart" className="text-sm font-extrabold text-violet-700 underline">See all</Link></div>
+          <div className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-2 [scrollbar-width:none]">
+            {rail.map((i) => {
+              const n = basket[i.id] ?? 0;
+              return (
+                <div key={i.id} className="w-[132px] shrink-0 snap-start rounded-2xl border border-violet-100 bg-white p-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                  <p className="text-3xl" aria-hidden="true">{i.emoji}</p>
+                  <p className="mt-1 line-clamp-2 min-h-[2.5rem] text-xs font-bold leading-tight">{i.name}</p>
+                  <p className="text-[11px] text-ink-muted">{i.unit}</p>
+                  <p className="font-black tabular-nums">{inr(i.price)}</p>
+                  {n === 0 ? (
+                    <button type="button" onClick={() => { setMartQty(i.id, 1); if (!bagOn) setBagOn(true); }} aria-label={`Add ${i.name} to Ek Bag`} className="mt-1 min-h-[36px] w-full rounded-full border-2 border-violet-500 text-sm font-extrabold text-violet-700 transition hover:bg-violet-50 active:scale-95">Add</button>
+                  ) : (
+                    <div className="mt-1 flex items-center justify-between rounded-full bg-violet-600 text-white" role="group" aria-label={`Quantity of ${i.name}`}>
+                      <button type="button" onClick={() => setMartQty(i.id, n - 1)} className="h-9 w-9 font-black" aria-label={`Remove one ${i.name}`}>−</button>
+                      <span className="font-extrabold tabular-nums">{n}</span>
+                      <button type="button" onClick={() => setMartQty(i.id, n + 1)} className="h-9 w-9 font-black" aria-label={`Add one ${i.name}`}>+</button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
-          {on ? (
-            <p className="rounded-xl bg-violet-600/10 p-3 text-sm font-bold text-violet-800" role="status">
-              {summary.martFeeSaved > 0 ? `🎉 You save ${inr(summary.martFeeSaved)} in delivery fees. ` : ''}One rider, one payment: {inr(summary.total)} covers food and Instamart.
-            </p>
-          ) : (
-            <p className="text-sm text-ink-muted">Turn it on to bring these into this order. On their own they would cost {inr(sub >= MART_FREE_ABOVE ? 0 : MART_FEE)} delivery and a second payment.</p>
-          )}
         </div>
-      )}
-      {!compact && <p className="mt-3 text-xs text-ink-muted">Campus codes, Campus Pass and group discounts apply to the food only. Instamart items are charged at their listed prices, taxes included. Items are fictional and prices illustrative.</p>}
+        <p className="text-xs text-ink-muted">Campus codes, Campus Pass and group discounts apply to the food only. Instamart items are charged at their listed prices, taxes included. Items are fictional and prices illustrative.</p>
+      </div>
     </section>
   );
 }

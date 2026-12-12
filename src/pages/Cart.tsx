@@ -98,11 +98,18 @@ export default function Cart() {
               <button type="button" onClick={() => setQty(l.id, 0)} className="min-h-[44px] text-sm font-bold text-late underline">Remove</button>
             </div>
           ))}
+          {mart.map((m) => (
+            <div key={m.id} className="flex items-center justify-between gap-3 bg-violet-50/70 p-4">
+              <span className="flex min-w-0 items-center gap-3"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white text-2xl" aria-hidden="true">{m.emoji}</span><span className="min-w-0"><span className="block font-bold">{m.qty} × {m.name}</span><span className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-extrabold text-violet-700">Instamart · Ek Bag</span></span></span>
+              <span className="font-bold tabular-nums">{inr(m.price * m.qty)}</span>
+            </div>
+          ))}
         </Card>
+
+        <EkBagCard summary={summary} />
 
         <OffersPanel restaurant={restaurant} lines={lines} deliveryFee={RULES.deliveryFee} appliedCode={coupon} extra={personal} onApply={(c) => { applyCoupon(c); setError(''); }} />
 
-        <EkBagCard summary={summary} />
 
         <Card className="space-y-3 p-5">
           <h2 className="font-extrabold">Campus codes</h2>
