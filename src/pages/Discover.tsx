@@ -109,7 +109,7 @@ export default function Discover() {
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-wide">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-black/20 px-3 py-1"><span className={`h-2 w-2 animate-pulse rounded-full ${health.tone === 'late' ? 'bg-red-300' : 'bg-green-300'}`} aria-hidden="true" />{health.label} supply to {campus.deliveryPoint}</span>
-          <span className="rounded-full bg-black/20 px-3 py-1">{reachable} within 40 min</span>
+          <span className="rounded-full bg-black/20 px-3 py-1">{reachable} of {scope.length} restaurants arrive in 40 min or less</span>
         </div>
         <h1 className="mt-3 max-w-xl font-display text-4xl font-black leading-[1.05] sm:text-5xl">What are you <span className="rounded-xl bg-white px-2 text-brand-dark">craving?</span></h1>
         <p className="mt-2 max-w-xl text-white/90">{scope.length} fictional restaurants deliver to {campus.name}. Search, filter and sort. Filters stay in the address bar, so you can share the link. Group orders need at least four.</p>
