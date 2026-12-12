@@ -3,10 +3,10 @@ import { ASSISTANT_NAME, CHARTS_NAME, GATE_NAME, GOALS_NAME, MAP_NAME, TIFFIN_NA
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useStore, cartCount } from '../store';
-import { CAMPUSES, DISHES, RESTAURANTS, getCampus, listRestaurantsFor } from '../data/repository';
-import { suggest } from '../lib/browse';
+import { CAMPUSES, getCampus, listRestaurantsFor } from '../data/repository';
+import { buildSearchItems } from '../lib/searchItems';
 import { dueAt } from '../lib/tracking';
-import { SearchBox, type SearchItem } from './SearchBox';
+import { SearchBox } from './SearchBox';
 import { AssistantWidget } from './AssistantWidget';
 import SaathBeacon from './SaathBeacon';
 
@@ -122,12 +122,7 @@ function HeaderSearch({ mobile = false }: { mobile?: boolean }) {
   const { pathname } = useLocation();
   const campusId = useStore((s) => s.campusId);
   const scope = useMemo(() => listRestaurantsFor(campusId), [campusId]);
-  const names = useMemo(() => new Map(RESTAURANTS.map((r) => [r.id, r.name])), []);
-  const sg = suggest(scope, DISHES, q);
-  const items: SearchItem[] = [
-    ...sg.restaurants.map((r) => ({ key: `r-${r.id}`, label: r.name, sub: `${r.cuisine} · ★ ${r.rating.toFixed(1)}`, restaurantId: r.id })),
-    ...sg.dishes.map((d) => ({ key: `d-${d.id}`, label: d.name, sub: `Dish at ${names.get(d.restaurantId) ?? ''}`, restaurantId: d.restaurantId })),
-  ];
+  const items = useMemo(() => buildSearchItems(scope, q), [scope, q]);
   useEffect(() => { if (pathname === '/discover') setQ(''); }, [pathname]);
   return (
     <div className={mobile ? 'w-full' : 'mx-auto hidden w-full max-w-md md:block'}>

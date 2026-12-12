@@ -168,3 +168,9 @@ The header is a floating glass capsule: the search link and cart sit on top and 
 - **Code eligibility** (`couponEligibility` in `src/lib/cart.ts`): each code carries a plain-words scope (CAMPUS10 not at beverage partners, HOSTEL50 at Campus Picks only, FREEDELIVERY within 40 minutes). `evaluateCoupon` rejects a code at an ineligible restaurant and says why.
 - **Where it shows:** the Offers panel (`src/components/OffersPanel.tsx`) appears on every restaurant page, in the cart and at checkout. It marks each code as works, add more, or not valid here with the reason, lists dishes left out of the pass discount, and shows what joining would save on the current basket. The Campus Pass page lists every rule. Bhukkad answers "which codes work here?" and "what does Campus Pass give me?" with the same rules.
 - **Cheesy lines** (`src/lib/cheese.ts`): Bhukkad sends a new one every 15 seconds, as a bubble when the chat is closed and a strip inside it when open. The cart, checkout and tracking pages show one too.
+
+## Search and Discover polish
+
+- Every search suggestion (restaurants and dishes) now shows the restaurant's star rating; dish rows show price and the restaurant name. Shared by the header search and Discover (`src/lib/searchItems.ts`).
+- Discover filters are a toolbar: quick toggle pills, an animated "More filters" panel, sort chips and a "Clear filters" link, above a wider card grid.
+- Suggestions overflow the hero card instead of being clipped, and the page glow no longer repaints on scroll.

@@ -9,7 +9,8 @@ import { useStore } from '../store';
 import JugaadPanel from '../components/JugaadPanel';
 import { DEAL_FEATURE_NAME, rankDeals } from '../lib/deals';
 import RestaurantCard from '../components/RestaurantCard';
-import { SearchBox, type SearchItem } from '../components/SearchBox';
+import { SearchBox } from '../components/SearchBox';
+import { buildSearchItems } from '../lib/searchItems';
 import { Card } from '../components/ui';
 
 const COST: { id: CostFilter; label: string }[] = [
@@ -27,6 +28,14 @@ const TIME: { id: DeliveryLimit; label: string }[] = [
 const EMOJI: Record<string, string> = { Asian: '🥢', BBQ: '🍖', Bakery: '🥐', Beverages: '🥤', Biryani: '🍛', Burgers: '🍔', Cafe: '☕', Chaat: '🥙', Chinese: '🥡', Continental: '🍽️', Desserts: '🍰', 'Fast food': '🍟', Gujarati: '🫓', Healthy: '🥗', Italian: '🍝', Juice: '🧃', Kathi: '🌯', Mughlai: '🍢', 'North Indian': '🍲', Pizza: '🍕', Salads: '🥬', Sandwiches: '🥪', 'South Indian': '🥘', Snacks: '🍿', Tea: '🍵', Thali: '🍱' };
 const cuisineEmoji = (c: string) => EMOJI[c] ?? '🍴';
 const NAME_OF = new Map(RESTAURANTS.map((r) => [r.id, r.name]));
+
+function Quick({ on, onClick, icon, children }: { on: boolean; onClick: () => void; icon: string; children: ReactNode }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onClick} className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-sm font-extrabold transition active:scale-95 ${on ? 'border-transparent bg-ink text-white shadow-lg' : 'border-black/10 bg-white hover:-translate-y-0.5 hover:border-brand hover:shadow-md'}`}>
+      <span aria-hidden="true">{icon}</span>{children}
+    </button>
+  );
+}
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return (
@@ -46,6 +55,7 @@ export default function Discover() {
   const [params, setParams] = useSearchParams();
   const { filters, sort } = useMemo(() => paramsToFilters(params), [params]);
   const [shown, setShown] = useState(PAGE_SIZE);
+  const [more, setMore] = useState(false);
   const paramKey = params.toString();
 
   // Restaurants that deliver to the selected campus only.
@@ -82,11 +92,7 @@ export default function Discover() {
   const view = windowPage(matched, shown);
   const active = activeFilterCount(filters);
 
-  const suggestions = suggest(scope, DISHES, filters.query);
-  const items: SearchItem[] = [
-    ...suggestions.restaurants.map((r) => ({ key: `r-${r.id}`, label: r.name, sub: `${r.cuisine} · ★ ${r.rating.toFixed(1)}`, restaurantId: r.id })),
-    ...suggestions.dishes.map((d) => ({ key: `d-${d.id}`, label: d.name, sub: `Dish at ${NAME_OF.get(d.restaurantId) ?? ''}`, restaurantId: d.restaurantId })),
-  ];
+  const items = useMemo(() => buildSearchItems(scope, filters.query), [scope, filters.query]);
 
   // Supply health: how many campus restaurants can reach the campus within 40 minutes.
   const reachable = scope.filter((r) => r.etaMinutes <= 40).length;
@@ -94,11 +100,13 @@ export default function Discover() {
 
   return (
     <div className="space-y-6">
-      <section className="relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#FF9A3D] via-[#FC8019] to-[#D9480F] p-6 text-white shadow-card sm:p-9" aria-label="Find food">
+      <section className="relative isolate z-20 rounded-[2rem] bg-gradient-to-br from-[#FF9A3D] via-[#FC8019] to-[#D9480F] p-6 text-white shadow-card sm:p-9" aria-label="Find food">
+        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[2rem]" aria-hidden="true">
         <div className="blob-a pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/25 blur-3xl" aria-hidden="true" />
         <div className="dot-grid pointer-events-none absolute inset-0 -z-10 opacity-50" aria-hidden="true" />
         <span className="floaty pointer-events-none absolute right-[6%] top-[12%] hidden text-6xl md:block" style={{ '--r': '8deg' } as React.CSSProperties} aria-hidden="true">🍔</span>
         <span className="floaty pointer-events-none absolute right-[18%] bottom-[14%] hidden text-5xl [animation-delay:1.5s] md:block" style={{ '--r': '-10deg' } as React.CSSProperties} aria-hidden="true">🍛</span>
+        </div>
         <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-wide">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-black/20 px-3 py-1"><span className={`h-2 w-2 animate-pulse rounded-full ${health.tone === 'late' ? 'bg-red-300' : 'bg-green-300'}`} aria-hidden="true" />{health.label} supply to {campus.deliveryPoint}</span>
           <span className="rounded-full bg-black/20 px-3 py-1">{reachable} within 40 min</span>
@@ -123,48 +131,60 @@ export default function Discover() {
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[290px_minmax(0,1fr)] lg:items-start">
-      <aside aria-label="Filters and sort" className="lg:sticky lg:top-36 lg:max-h-[calc(100dvh-10rem)] lg:overflow-y-auto lg:rounded-2xl">
-      <div className="space-y-4 rounded-2xl border border-black/5 bg-white p-4 shadow-card" role="group" aria-label="Filters">
-        <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">Cuisine (pick one or more)</p>
-          <div className="flex flex-wrap gap-2">
-            {allCuisines.map((c) => <Chip key={c} on={filters.cuisines.includes(c)} onClick={() => toggleCuisine(c)}>{c}</Chip>)}
-          </div>
+      <div className="space-y-6">
+      <section aria-label="Filters and sort" className="space-y-3 rounded-3xl border border-black/5 bg-white p-3 shadow-card sm:p-4">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Quick filters">
+          <Quick on={filters.vegOnly} onClick={() => update({ vegOnly: !filters.vegOnly })} icon="🟢">Veg options</Quick>
+          <Quick on={filters.rating4} onClick={() => update({ rating4: !filters.rating4 })} icon="⭐">Rated 4.0+</Quick>
+          <Quick on={filters.offersOnly} onClick={() => update({ offersOnly: !filters.offersOnly })} icon="🏷️">Has an offer</Quick>
+          <Quick on={filters.campusPicksOnly} onClick={() => update({ campusPicksOnly: !filters.campusPicksOnly })} icon="📍">Campus Picks</Quick>
+          <Quick on={filters.maxMinutes === 30} onClick={() => update({ maxMinutes: filters.maxMinutes === 30 ? 0 : 30 })} icon="⚡">Within 30 min</Quick>
+          <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="ml-auto inline-flex min-h-[44px] items-center gap-2 rounded-full border border-black/10 bg-white px-4 text-sm font-extrabold transition hover:border-brand active:scale-95">
+            <span aria-hidden="true">🎚️</span> More filters{active > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] text-white">{active}</span>}
+            <span aria-hidden="true" className={`transition-transform duration-300 ${more ? 'rotate-180' : ''}`}>▾</span>
+          </button>
         </div>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1">
-          <div>
-            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">Cost for two</p>
-            <div className="flex flex-wrap gap-2">
-              {COST.map((c) => <Chip key={c.id} on={filters.cost === c.id} onClick={() => update({ cost: c.id })}>{c.label}</Chip>)}
+
+        <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${more ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+          <div className="min-h-0 overflow-hidden">
+            <div className="space-y-4 rounded-2xl bg-black/[0.025] p-4" role="group" aria-label="More filters">
+              <div>
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">Cuisine (pick one or more)</p>
+                <div className="flex flex-wrap gap-2">
+                  {allCuisines.map((c) => <Chip key={c} on={filters.cuisines.includes(c)} onClick={() => toggleCuisine(c)}>{c}</Chip>)}
+                </div>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">Cost for two</p>
+                  <div className="flex flex-wrap gap-2">
+                    {COST.map((c) => <Chip key={c.id} on={filters.cost === c.id} onClick={() => update({ cost: c.id })}>{c.label}</Chip>)}
+                  </div>
+                </div>
+                <div>
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">Delivery time</p>
+                  <div className="flex flex-wrap gap-2">
+                    {TIME.map((t) => <Chip key={t.id} on={filters.maxMinutes === t.id} onClick={() => update({ maxMinutes: t.id })}>{t.label}</Chip>)}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-          <div>
-            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">Delivery time</p>
-            <div className="flex flex-wrap gap-2">
-              {TIME.map((t) => <Chip key={t.id} on={filters.maxMinutes === t.id} onClick={() => update({ maxMinutes: t.id })}>{t.label}</Chip>)}
-            </div>
-          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Chip on={filters.vegOnly} onClick={() => update({ vegOnly: !filters.vegOnly })}>Veg options</Chip>
-          <Chip on={filters.rating4} onClick={() => update({ rating4: !filters.rating4 })}>Rated 4.0+</Chip>
-          <Chip on={filters.offersOnly} onClick={() => update({ offersOnly: !filters.offersOnly })}>Has an offer</Chip>
-          <Chip on={filters.campusPicksOnly} onClick={() => update({ campusPicksOnly: !filters.campusPicksOnly })}>Campus Picks only</Chip>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/5 pt-4">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Sort">
-            {SORTS.map((s) => <Chip key={s.id} on={sort === s.id} onClick={() => { if (s.id === 'deal') setDeals({ on: true }); update({}, s.id); }}>{s.label}</Chip>)}
+
+        <div className="flex flex-wrap items-center gap-3 border-t border-black/5 pt-3">
+          <span className="text-xs font-bold uppercase tracking-wide text-ink-muted">Sort</span>
+          <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" role="group" aria-label="Sort">
+            {SORTS.map((x) => <Chip key={x.id} on={sort === x.id} onClick={() => { if (x.id === 'deal') setDeals({ on: true }); update({}, x.id); }}>{x.label}</Chip>)}
           </div>
           {active > 0 && (
-            <button type="button" onClick={clearAll} className="min-h-[44px] rounded-full px-4 text-sm font-bold text-brand-dark underline">
+            <button type="button" onClick={clearAll} className="ml-auto min-h-[44px] rounded-full px-4 text-sm font-bold text-brand-dark underline">
               Clear {active} filter{active === 1 ? '' : 's'}
             </button>
           )}
         </div>
-      </div>
+      </section>
 
-      </aside>
       <div className="min-w-0 space-y-6">
       <JugaadPanel
         s={deals}
@@ -206,7 +226,7 @@ export default function Discover() {
         </Card>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {view.items.map((r, i) => <div key={r.id} className="card-in" style={{ animationDelay: `${Math.min(i, 11) * 45}ms` }}><RestaurantCard r={r} deal={dealOf.get(r.id)} /></div>)}
           </div>
           {view.hasMore && (

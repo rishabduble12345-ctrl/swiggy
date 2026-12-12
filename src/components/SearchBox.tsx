@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
-export type SearchItem = { key: string; label: string; sub: string; restaurantId: string };
+import type { SearchItem } from '../lib/searchItems';
+export type { SearchItem };
 
 type Recognizer = {
   lang: string;
@@ -83,7 +84,7 @@ export function SearchBox({ value, onChange, items, onPick, onSubmit, compact = 
   const showList = open && value.trim() !== '' && items.length > 0;
 
   return (
-    <div className="relative flex-1">
+    <div className="relative flex-1 text-ink">
       <div className="flex items-stretch gap-2">
         <label className="relative flex-1"><span aria-hidden="true" className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 ${compact ? 'text-base' : 'text-xl'}`}>🔍</span>
           <span className="sr-only">Search restaurants, cuisines or dishes</span>
@@ -122,10 +123,14 @@ export function SearchBox({ value, onChange, items, onPick, onSubmit, compact = 
                 type="button"
                 // mousedown keeps focus in the input so the list does not close before the click registers
                 onMouseDown={(e) => { e.preventDefault(); onPick(it.restaurantId); }}
-                className="flex w-full min-h-[44px] flex-col items-start px-4 py-2 text-left hover:bg-brand-soft"
+                className="flex w-full min-h-[52px] items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-brand-soft"
               >
-                <span className="font-bold">{it.label}</span>
-                <span className="text-sm text-ink-muted">{it.sub}</span>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-black/[0.04] text-lg" aria-hidden="true">{it.kind === 'restaurant' ? '🏪' : '🍽️'}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2 font-bold"><span className="truncate">{it.label}</span>{it.veg !== undefined && <span className={`inline-block h-3 w-3 shrink-0 rounded-sm border-2 ${it.veg ? 'border-green-600' : 'border-red-600'}`} aria-label={it.veg ? 'Veg' : 'Non-veg'} />}</span>
+                  <span className="block truncate text-sm text-ink-muted">{it.sub}</span>
+                </span>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-black ${it.rating >= 4.4 ? 'bg-ok text-white' : 'bg-black/[0.06] text-ink'}`} aria-label={`Rated ${it.rating.toFixed(1)}`}>★ {it.rating.toFixed(1)}</span>
               </button>
             </li>
           ))}

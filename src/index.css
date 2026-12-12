@@ -37,14 +37,17 @@ h1, h2, h3 { font-family: Nunito, "Nunito Sans", system-ui, sans-serif; text-wra
 
 /* ---- Look and feel: warm glow background, glass header, lift on hover, spotlight tiles ---- */
 html { scroll-behavior: smooth; }
-body {
+/* The glow sits on its own fixed layer. A fixed body background repaints on every scroll frame and can flicker. */
+body { background: transparent; -webkit-tap-highlight-color: transparent; }
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; transform: translateZ(0);
   background:
     radial-gradient(900px 480px at 8% -8%, rgba(252, 128, 25, 0.14), transparent 62%),
     radial-gradient(760px 420px at 100% 4%, rgba(255, 193, 7, 0.12), transparent 58%),
-    radial-gradient(700px 500px at 50% 105%, rgba(252, 128, 25, 0.07), transparent 60%),
-    #FBF8F4;
-  background-attachment: fixed;
+    radial-gradient(700px 500px at 50% 105%, rgba(252, 128, 25, 0.07), transparent 60%);
 }
+button, a, [role=button] { touch-action: manipulation; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 ::selection { background: rgba(252, 128, 25, 0.28); }
 .glass { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(16px) saturate(1.5); -webkit-backdrop-filter: blur(16px) saturate(1.5); }
 .lift { transition: transform 0.25s cubic-bezier(.2,.8,.2,1), box-shadow 0.25s ease, border-color 0.25s ease; }
