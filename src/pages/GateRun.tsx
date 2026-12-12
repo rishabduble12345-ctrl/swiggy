@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../store';
-import { GATE_NAME, GATE_TAGLINE } from '../lib/brand';
+import { GATE_NAME, GATE_TAGLINE, JHUND_NAME, JHUND_TAGLINE } from '../lib/brand';
+import { JHUND_MAX, JHUND_MIN_SUBTOTAL, JHUND_TIERS } from '../lib/jhund';
+import { JhundLadder } from '../components/JhundBits';
 import { clockIST, gateCheck, openRuns, untilLabel } from '../lib/gate';
 import { openingRunCount, runApi } from '../lib/runApi';
 import { GateBadge, GateTimeField } from '../components/GateBits';
@@ -84,6 +86,7 @@ export default function GateRun() {
         <p className="text-xs font-extrabold uppercase tracking-widest text-white/70">🚪 Gate timing, sorted</p>
         <h1 className="mt-1 font-display text-4xl font-black sm:text-5xl">{GATE_NAME}</h1>
         <p className="mt-1 text-lg font-bold text-emerald-300">{GATE_TAGLINE}</p>
+        <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-orange-500 px-4 py-1.5 text-sm font-black text-white shadow-lg">🎁 {JHUND_NAME}: up to ₹{JHUND_MAX} off when you order in the window</p>
         <p className="mt-2 max-w-2xl text-white/85">Many campuses shut the gate at night. Tell us when yours closes and every delivery is checked against it. Orders for the same meal are clubbed into one rider trip, so there is one drop at the gate instead of ten.</p>
       </section>
 
@@ -92,6 +95,14 @@ export default function GateRun() {
           <Card key={title} className="p-4"><p className="text-3xl" aria-hidden="true">{icon}</p><p className="mt-2 font-extrabold">{i + 1}. {title}</p><p className="text-sm text-ink-muted">{body}</p></Card>
         ))}
       </div>
+
+      <Card className="relative overflow-hidden border-orange-200 bg-gradient-to-br from-orange-50 via-white to-amber-50 p-5">
+        <span className="pointer-events-none absolute -right-4 -top-4 text-8xl opacity-10" aria-hidden="true">🎁</span>
+        <p className="text-xs font-extrabold uppercase tracking-widest text-orange-600">New reward</p>
+        <h2 className="font-display text-2xl font-black">{JHUND_NAME}</h2>
+        <p className="font-bold text-orange-700">{JHUND_TAGLINE}</p>
+        <p className="mt-1 max-w-2xl text-sm text-ink-muted">One rider trip for many orders costs far less per order than many trips, so we share the saving with you. Every order on a run gets the discount the run has unlocked: {JHUND_TIERS.map((t) => `₹${t.off} off at ${t.orders} orders`).join(', ')}. Needs ₹{JHUND_MIN_SUBTOTAL} of food. It stacks with campus codes and Campus Pass, and your join helps unlock it for everyone.</p>
+      </Card>
 
       <Card className="p-5"><GateTimeField /></Card>
 
@@ -114,6 +125,7 @@ export default function GateRun() {
                     <span className="shrink-0 rounded-full bg-brand-soft px-3 py-1 text-xs font-extrabold text-brand-dark">Orders close in {untilLabel(r.cutoffAt, now)}</span>
                   </div>
                   <p className="text-sm font-bold">👥 {n} orders on this run</p>
+                  <JhundLadder orders={n} />
                   <GateBadge check={g} compact />
                 </Card>
               </li>

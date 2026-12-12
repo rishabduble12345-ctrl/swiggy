@@ -12,7 +12,9 @@ import { DishThumb } from '../components/Thumb';
 import { GateBadge, GateTimeField } from '../components/GateBits';
 import { RUN_WINDOW_MIN, clockIST, gateCheck, openRuns, runFromKey, untilLabel } from '../lib/gate';
 import { openingRunCount, runApi } from '../lib/runApi';
-import { GATE_NAME } from '../lib/brand';
+import { GATE_NAME, JHUND_NAME } from '../lib/brand';
+import { jhundBonus } from '../lib/jhund';
+import { JhundChip } from '../components/JhundBits';
 import { OffersPanel } from '../components/OffersPanel';
 import { passBenefit } from '../lib/membership';
 import { cheese } from '../lib/cheese';
@@ -74,8 +76,10 @@ export default function Checkout() {
   const pass = passBenefit(restaurant, lines, RULES.deliveryFee, !useGroupOrder);
   const { picked, lines: mart, sub: martSub } = useBag();
   const finishClub = useStore((s) => s.finishClub);
-  const sum = summarise(subtotal, { martSubtotal: martSub, coupon: couponResult, groupDiscount: groupDisc, passDiscount: member ? pass.itemDiscount : 0, tip: useGroupOrder ? 0 : tip, passFreeDelivery: pilotFree || (member && pass.freeDelivery) });
   const run = runKey ? runFromKey(runKey, now) : null;
+  const runCount = (key: string) => openingRunCount(campusForRuns, key) + (joined[key] ?? 0);
+  const jh = run ? jhundBonus(runCount(run.key), subtotal) : null;
+  const sum = summarise(subtotal, { jhundDiscount: jh?.off ?? 0, martSubtotal: martSub, coupon: couponResult, groupDiscount: groupDisc, passDiscount: member ? pass.itemDiscount : 0, tip: useGroupOrder ? 0 : tip, passFreeDelivery: pilotFree || (member && pass.freeDelivery) });
   const eta = run ? Math.max(1, Math.ceil((run.dropStart - now) / 60_000)) : restaurant?.etaMinutes ?? 30;
   const windowMin = run ? RUN_WINDOW_MIN : RULES.windowMinutes;
   const window = run ? { start: run.dropStart, end: run.dropEnd } : arrivalWindow(now, eta, windowMin);
@@ -103,7 +107,7 @@ export default function Checkout() {
       gateClose,
       run: run ? { key: run.key, label: run.label, emoji: run.emoji } : null,
       total: sum.total,
-      discount: sum.couponDiscount + sum.groupDiscount + sum.passDiscount,
+      discount: sum.couponDiscount + sum.groupDiscount + sum.passDiscount + sum.jhundDiscount,
       deliveryFee: sum.deliveryFee,
       restaurantName: restaurant?.name ?? 'Campus order',
       restaurantId: restaurant?.id,
@@ -152,6 +156,7 @@ export default function Checkout() {
             <p className="text-sm text-ink-muted">No group discount on your own cart. <Link to="/group" className="font-bold text-brand-dark">Start a group order</Link> to unlock 5% for two people, or 10% for three to four.</p>
           )}
           {sum.passDiscount > 0 && <div className="flex justify-between text-sm"><span>Campus Pass ({'5'}% off covered dishes)</span><span className="tabular-nums text-ok">−{inr(sum.passDiscount)}</span></div>}
+          {sum.jhundDiscount > 0 && <div className="flex justify-between text-sm"><span>🎁 {JHUND_NAME} ({run?.label} {GATE_NAME})</span><span className="tabular-nums text-ok">−{inr(sum.jhundDiscount)}</span></div>}
           {sum.couponDiscount > 0 && (
             <div className="flex justify-between text-sm">
               <span>Campus code {couponResult?.ok && <Pill tone="ok">{couponResult.coupon.code}</Pill>}</span>
@@ -191,6 +196,7 @@ export default function Checkout() {
             <button type="button" role="radio" aria-checked={runKey === null} onClick={() => setRunKey(null)} className={`rounded-2xl border-2 p-3 text-left transition ${runKey === null ? 'border-brand bg-brand-soft' : 'border-black/10 bg-white hover:border-brand/60'}`}>
               <p className="font-extrabold">⚡ As soon as it is ready</p>
               <p className="text-sm text-ink-muted">Around {clockIST(arrivalWindow(now, restaurant?.etaMinutes ?? 30, RULES.windowMinutes).start)}</p>
+              <p className="mt-1"><span className="inline-block rounded-full bg-black/5 px-2 py-0.5 text-[11px] font-extrabold text-ink-muted">Pick a window to save up to ₹30</span></p>
               <p className="mt-1 text-xs font-bold">{asapGate.state === 'unset' ? 'Add your gate time to check' : asapGate.state === 'safe' ? '✅ Safe for your gate' : asapGate.state === 'tight' ? '⚠️ Tight for your gate' : '⛔ Gate will be closed'}</p>
             </button>
             {runs.map((r) => {
@@ -201,6 +207,7 @@ export default function Checkout() {
                 <button key={r.key} type="button" role="radio" aria-checked={on} disabled={g.state === 'closed'} onClick={() => setRunKey(r.key)} className={`rounded-2xl border-2 p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${on ? 'border-brand bg-brand-soft' : 'border-black/10 bg-white hover:border-brand/60'}`}>
                   <p className="font-extrabold">{r.emoji} {r.label} {GATE_NAME}{r.today ? '' : ' · tomorrow'}</p>
                   <p className="text-sm text-ink-muted">At your gate {clockIST(r.dropStart)}–{clockIST(r.dropEnd)} · order within {untilLabel(r.cutoffAt, now)}</p>
+                  <p className="mt-1"><JhundChip orders={n} subtotal={subtotal} /></p>
                   <p className="mt-1 text-xs font-bold">{g.state === 'unset' ? `${n} orders on this run` : g.state === 'safe' ? `✅ Safe · ${n} orders on this run` : g.state === 'tight' ? `⚠️ Tight · ${n} orders on this run` : '⛔ Gate closed by then'}</p>
                 </button>
               );
@@ -217,7 +224,7 @@ export default function Checkout() {
           <p className="text-sm text-ink-muted">Arrives in this window, or a {inr(RULES.lateCreditAmount)} credit is added to your wallet automatically. No ticket needed.</p>
           <GateBadge check={gate} />
         </Card>
-        <WahiBillCard summary={sum} foodAfterDiscounts={Math.max(0, subtotal - sum.couponDiscount - sum.groupDiscount - sum.passDiscount)} mart={mart} />
+        <WahiBillCard summary={sum} foodAfterDiscounts={Math.max(0, subtotal - sum.couponDiscount - sum.groupDiscount - sum.passDiscount - sum.jhundDiscount)} mart={mart} />
         <Card className="space-y-3 p-5">
           <p className="text-sm font-bold text-brand-dark">{cheese('checkout', Math.floor(now / 20000))}</p>
           <p className="text-sm text-ink-muted">Pay {inr(sum.total)} to place this order. Payment is simulated in this build, so no money is taken.</p>

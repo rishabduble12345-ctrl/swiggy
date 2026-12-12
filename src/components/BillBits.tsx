@@ -22,7 +22,7 @@ export function WahiBillCard({ summary, foodAfterDiscounts, mart = [] }: { summa
         <div><p className="font-extrabold">🧾 {BILL_NAME}</p><p className="text-sm text-ink-muted">{BILL_TAGLINE}</p></div>
         <p className="shrink-0 rounded-full bg-ok px-3 py-1 text-sm font-black text-white tabular-nums">{inr(summary.total)} final</p>
       </div>
-      <p className="mt-2 text-sm">Added at checkout: <b className="text-ok">{inr(0)}</b>. Your total stays the same from cart to payment.</p>
+      <p className="mt-2 text-sm">Added at checkout: <b className="text-ok">{inr(0)}</b>. Your total can only go down from here (a window or a code), never up.</p>
       <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Charges that are zero">
         {ZERO_CHARGES.map((c) => <span key={c} className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-ok ring-1 ring-green-200">✓ {c} ₹0</span>)}
       </div>
@@ -43,7 +43,7 @@ export function WahiBillCard({ summary, foodAfterDiscounts, mart = [] }: { summa
 export function EkBagCard({ summary }: { summary: Summary }) {
   const { orders, picked, sub } = useBag();
   const toggle = useStore((s) => s.toggleClub);
-  const food = Math.max(0, summary.subtotal - summary.couponDiscount - summary.groupDiscount - summary.passDiscount);
+  const food = Math.max(0, summary.subtotal - summary.couponDiscount - summary.groupDiscount - summary.passDiscount - summary.jhundDiscount);
   const bag = food + sub;
   const left = Math.max(0, RULES.freeDeliveryAbove - bag);
   const pct = Math.min(100, Math.round((bag / RULES.freeDeliveryAbove) * 100));

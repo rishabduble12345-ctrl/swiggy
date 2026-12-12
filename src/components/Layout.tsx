@@ -50,7 +50,7 @@ const mainLinks = [
   { to: '/', label: 'Home', icon: '🏠' },
   { to: '/discover', label: 'Discover', icon: '🔍' },
   { to: '/charts', label: CHARTS_NAME, icon: '📊' },
-  { to: '/gate-run', label: GATE_NAME, icon: '🚪' },
+  { to: '/gate-run', label: GATE_NAME, icon: '🚪', badge: 'Save' },
   { to: '/snap', label: 'Snap & Eat', icon: '📸' },
   { to: '/map', label: MAP_NAME, icon: '🗺️' },
   { to: '/aura', label: GOALS_NAME, icon: '🏆' },
@@ -72,7 +72,7 @@ const moreLinks = [
 ];
 
 /** A top-bar link whose highlight pill slides to the active page. */
-function TopLink({ to, label, icon }: { to: string; label: string; icon: string }) {
+function TopLink({ to, label, icon, badge }: { to: string; label: string; icon: string; badge?: string }) {
   const ref = useRef<HTMLAnchorElement>(null);
   const { pathname } = useLocation();
   // Keep the active tab in view when the strip scrolls sideways (phones).
@@ -87,6 +87,7 @@ function TopLink({ to, label, icon }: { to: string; label: string; icon: string 
           {isActive && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-gradient-to-r from-[#FF9A3D] to-[#EE6A0C] shadow-[0_6px_18px_rgba(252,128,25,0.45)]" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
           <span className={`relative text-base transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-125 group-hover:-rotate-6 ${isActive ? 'nav-pop' : ''}`} aria-hidden="true">{icon}</span>
           <span className="relative">{label}</span>
+          {badge && !isActive && <span className="relative -ml-0.5 rounded-full bg-orange-500 px-1.5 py-px text-[9px] font-black uppercase leading-4 text-white">{badge}</span>}
         </>
       )}
     </NavLink>
@@ -200,6 +201,8 @@ export default function Layout({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </header>
+
+      {!reduce && <motion.div key={`bar-${location.pathname}`} aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[3px] origin-left bg-gradient-to-r from-brand via-amber-300 to-brand" initial={{ scaleX: 0, opacity: 1 }} animate={{ scaleX: 1, opacity: 0 }} transition={{ scaleX: { duration: 0.45, ease: 'easeOut' }, opacity: { duration: 0.35, delay: 0.4 } }} />}
 
       <main id="main" className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 pb-32 pt-6 md:pb-12">
         <motion.div key={location.pathname} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: 'easeOut' }}>

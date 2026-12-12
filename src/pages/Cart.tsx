@@ -12,6 +12,8 @@ import { DishThumb } from '../components/Thumb';
 import { OffersPanel } from '../components/OffersPanel';
 import { passBenefit } from '../lib/membership';
 import { cheese } from '../lib/cheese';
+import { GATE_NAME, JHUND_NAME } from '../lib/brand';
+import { JHUND_MAX, JHUND_MIN_SUBTOTAL } from '../lib/jhund';
 import { AllInBadge, EkBagCard, WahiBillCard } from '../components/BillBits';
 import { useBag } from '../lib/useBag';
 import { orderValue } from '../lib/bag';
@@ -198,6 +200,10 @@ export default function Cart() {
           <p className="pt-2 text-xs font-bold text-brand-dark">{cheese('cart', Math.floor(Date.now() / 20000))}</p>
           <p className="pt-2 text-xs text-ink-muted">Want a group discount? Start a group order from the Group page. Group discounts and campus codes do not stack.</p>
         </Card>
+        <Link to="/checkout" className="group block rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 to-amber-50 p-4 transition hover:-translate-y-0.5 hover:shadow-card">
+          <p className="font-extrabold">🎁 {JHUND_NAME}: up to {inr(JHUND_MAX)} off</p>
+          <p className="text-sm text-ink-muted">Pick a {GATE_NAME} window at checkout. The fuller the run, the bigger the discount. Needs {inr(JHUND_MIN_SUBTOTAL)} of food. <span className="font-extrabold text-orange-700">Choose a window →</span></p>
+        </Link>
         <WahiBillCard summary={summary} foodAfterDiscounts={Math.max(0, subtotal - summary.couponDiscount - summary.passDiscount)} mart={mart} />
         <Card className="space-y-3 p-5">
           <Link to="/checkout"><Button className="w-full">Continue to checkout</Button></Link>
