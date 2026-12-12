@@ -25,6 +25,9 @@ export function VoiceMode() {
   const setVoice = useStore((s) => s.setVoice);
   const count = useStore((s) => cartCount(s.cart));
   const total = useStore((s) => cartTotal(s.cart));
+  const cartMap = useStore((s) => s.cart);
+  const setQty = useStore((s) => s.setQty);
+  const [cartOpen, setCartOpen] = useState(false);
   const [started, setStarted] = useState(hadGesture());
   const [status, setStatus] = useState<Status>('idle');
   const [vstate, setVstate] = useState<VState>({ step: 'idle' });
@@ -33,7 +36,7 @@ export function VoiceMode() {
   const [note, setNote] = useState('');
   const [typed, setTyped] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
-  const [placed, setPlaced] = useState<{ id: string; say: string } | null>(null);
+  const [placed, setPlaced] = useState<{ id: string; say: string; count?: number } | null>(null);
   const rec = useRef<ReturnType<NonNullable<ReturnType<typeof getRecognizer>> extends new () => infer R ? () => R : never> | null>(null);
   const retries = useRef(0);
   const live = useRef({ vstate, speakOn, hands, picked, turn });
@@ -108,9 +111,12 @@ export function VoiceMode() {
     }
     if (t.actions.some((a) => a.type === 'place')) {
       if (res.orderId) {
-        const o = useStore.getState().orders.find((x) => x.id === res.orderId);
-        const say = `Done. Your order is placed. It is number ${res.orderId.replace(/(\d)/g, '$1 ').trim()}${o ? ` from ${o.restaurantName}` : ''}. Say "where is my order" any time, or tell me what else you want.`;
-        setPlaced({ id: res.orderId, say });
+        const placedOrders = (res.orderIds ?? [res.orderId]).map((id) => useStore.getState().orders.find((x) => x.id === id)).filter(Boolean) as { id: string; restaurantName: string }[];
+        const many = placedOrders.length > 1;
+        const say = many
+          ? `Done. ${placedOrders.length} orders placed, one from each restaurant: ${placedOrders.map((o) => o.restaurantName).join(' and ')}. Each is delivered on its own. Say "where is my order" any time, or tell me what else you want.`
+          : `Done. Your order is placed. It is number ${res.orderId.replace(/(\d)/g, '$1 ').trim()}${placedOrders[0] ? ` from ${placedOrders[0].restaurantName}` : ''}. Say "where is my order" any time, or tell me what else you want.`;
+        setPlaced({ id: res.orderId, say, count: placedOrders.length });
         setVstate({ step: 'idle' }); setTurn({ ...t, say, options: [], hint: 'Say "where is my order", or name a food.', state: { step: 'idle' } });
         speak(say); return;
       }
@@ -187,6 +193,14 @@ export function VoiceMode() {
           {!started && <p className="mt-2 text-center text-base text-white/70">{VOICE_TAGLINE}</p>}
         </div>
 
+        {big && started && (
+          <div className="mx-auto flex max-w-xl flex-wrap justify-center gap-2" aria-label="Things to try">
+            {(count > 0 ? ['Order again', 'Apply a code', 'Gate Run', 'Club my Instamart orders'] : ['Biryani under 250', 'Jain food', 'Something healthy', 'Vibe switch', 'Order again', 'Club my Instamart orders']).map((c) => (
+              <button key={c} type="button" onClick={() => handle(c)} className="min-h-[48px] rounded-full bg-white/10 px-4 text-sm font-extrabold ring-1 ring-white/15 transition hover:bg-white/20 active:scale-95">{c}</button>
+            ))}
+          </div>
+        )}
+
         {hasOptions && (
           <section aria-label="Options" className="space-y-3">
             <ol className="space-y-3">
@@ -222,7 +236,7 @@ export function VoiceMode() {
 
         {confirming && (
           <section aria-label="Confirm your order" className="space-y-3 rounded-3xl bg-white p-5 text-ink">
-            <p className="text-xl font-black">Place this order?</p>
+            <p className="text-xl font-black">Your order</p>
             <ul className="space-y-1 text-lg">{makeCtx().cart.lines.map((l) => <li key={l.dishId} className="flex justify-between gap-3"><span>{l.qty} × {l.name}</span><span className="tabular-nums">{inr(l.qty * l.price)}</span></li>)}</ul>
             {makeCtx().quote().extras.length > 0 && <ul className="space-y-1 rounded-2xl bg-orange-50 p-3 text-sm font-bold text-orange-900">{makeCtx().quote().extras.map((e) => <li key={e}>• {e[0].toUpperCase() + e.slice(1)}</li>)}</ul>}
             <p className="flex justify-between border-t border-black/10 pt-2 text-2xl font-black"><span>To pay</span><span className="tabular-nums">{inr(makeCtx().quote().total)}</span></p>
@@ -237,7 +251,7 @@ export function VoiceMode() {
         {placed && (
           <section aria-label="Order placed" className="space-y-3 rounded-3xl bg-white p-5 text-ink">
             <p className="text-2xl font-black">✅ Order placed</p>
-            <p className="text-lg">Order {placed.id}. Say “where is my order” for an update.</p>
+            <p className="text-lg">{placed.count && placed.count > 1 ? `${placed.count} orders, one per restaurant. Each is delivered on its own.` : `Order ${placed.id}.`} Say “where is my order” for an update.</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <button type="button" onClick={() => { setVoice({ voiceOnly: false }); navigate(`/track/${placed.id}`); }} className="min-h-[72px] rounded-2xl bg-brand px-4 text-xl font-black text-white transition active:scale-95">Track my order</button>
               <button type="button" onClick={() => { setPlaced(null); handle('help'); }} className="min-h-[72px] rounded-2xl bg-black/10 px-4 text-xl font-black transition active:scale-95">Order something else</button>
@@ -253,13 +267,41 @@ export function VoiceMode() {
             x.bag.some((b) => b.picked) ? `🛍️ ${x.bag.filter((b) => b.picked).length} Instamart clubbed` : '',
             x.passMember ? '⭐ Campus Pass' : '',
           ].filter(Boolean);
+          const groups = new Map<string, typeof lines>();
+          const lines = Object.values(cartMap);
+          for (const l of lines) groups.set(l.restaurantId ?? '', [...(groups.get(l.restaurantId ?? '') ?? []), l]);
           return (
-            <div className="mt-4 space-y-3 rounded-3xl bg-white/10 p-4 ring-1 ring-white/15">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-lg font-extrabold">🛒 {count} {count === 1 ? 'item' : 'items'} · {inr(total)}</p>
-                <button type="button" onClick={() => handle('place order')} className="min-h-[56px] rounded-2xl bg-orange-500 px-5 text-lg font-black text-white shadow-lg transition active:scale-95">Place order</button>
+            <div className="mt-5 overflow-hidden rounded-3xl bg-white/[0.08] ring-1 ring-white/15 backdrop-blur">
+              <div className="flex items-center gap-3 p-3 pl-4">
+                <button type="button" aria-expanded={cartOpen} onClick={() => setCartOpen((o) => !o)} className="flex min-h-[56px] min-w-0 flex-1 items-center gap-2 rounded-2xl text-left">
+                  <span className="text-2xl" aria-hidden="true">🛒</span>
+                  <span className="min-w-0">
+                    <span className="block text-lg font-extrabold leading-tight">{count} {count === 1 ? 'item' : 'items'} · {inr(total)}</span>
+                    <span className="block truncate text-xs font-bold text-white/60">{groups.size > 1 ? `${groups.size} restaurants, one cart` : getRestaurant([...groups.keys()][0])?.name ?? 'Your cart'} · tap to {cartOpen ? 'hide' : 'see'}</span>
+                  </span>
+                </button>
+                <button type="button" onClick={() => handle('place order')} className="min-h-[56px] shrink-0 rounded-2xl bg-orange-500 px-5 text-lg font-black text-white shadow-lg transition active:scale-95">Place order</button>
               </div>
-              {chips.length > 0 && <div className="flex flex-wrap gap-2">{chips.map((c) => <span key={c} className="rounded-full bg-white/10 px-3 py-1 text-sm font-bold text-white/85">{c}</span>)}</div>}
+              {cartOpen && (
+                <div className="space-y-3 border-t border-white/10 p-3">
+                  {[...groups.entries()].map(([rid, ls]) => (
+                    <div key={rid}>
+                      <p className="px-1 pb-1 text-xs font-extrabold uppercase tracking-wide text-orange-300">{getRestaurant(rid)?.name ?? 'Campus order'}</p>
+                      <ul className="space-y-1.5">
+                        {ls.map((l) => (
+                          <li key={l.id} className="flex items-center gap-2 rounded-2xl bg-black/20 p-2 pl-3">
+                            <span className="min-w-0 flex-1 truncate font-bold">{l.name}</span>
+                            <button type="button" aria-label={`One less ${l.name}`} onClick={() => setQty(l.id, l.qty - 1)} className="h-12 w-12 rounded-xl bg-white/10 text-2xl font-black active:scale-95">−</button>
+                            <span className="w-6 text-center font-black tabular-nums">{l.qty}</span>
+                            <button type="button" aria-label={`One more ${l.name}`} onClick={() => setQty(l.id, l.qty + 1)} className="h-12 w-12 rounded-xl bg-white/10 text-2xl font-black active:scale-95">+</button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {chips.length > 0 && <div className="flex flex-wrap gap-2 border-t border-white/10 px-4 py-3">{chips.map((c) => <span key={c} className="rounded-full bg-white/10 px-3 py-1 text-sm font-bold text-white/85">{c}</span>)}</div>}
             </div>
           );
         })()}
@@ -269,7 +311,7 @@ export function VoiceMode() {
           <input id="vo-type" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Or type here, like “veg pizza”" autoComplete="off" className="min-h-[56px] min-w-0 flex-1 rounded-2xl border-0 bg-white/10 px-4 text-lg text-white placeholder:text-white/45 outline-none ring-1 ring-white/20 focus:ring-2 focus:ring-orange-400" />
           <button type="submit" disabled={!typed.trim()} className="min-h-[56px] rounded-2xl bg-white px-5 text-lg font-black text-ink transition active:scale-95 disabled:opacity-40">Send</button>
         </form>
-        <p className="pt-3 text-center text-xs text-white/45">Listening uses your browser’s speech recognition, which may send audio to its provider. Restaurants, prices and ratings are illustrative.</p>
+        <p className="pt-3 text-center text-xs text-white/45">The mic uses your browser’s speech recognition, which may send audio to its provider. Restaurants and prices are illustrative.</p>
       </div>
     </div>
   );
@@ -278,7 +320,8 @@ export function VoiceMode() {
 /** The big line on screen: the first sentences of what was said aloud, not the whole list (the cards show that). */
 function shortSay(t: Turn, placed: { say: string } | null): string {
   if (placed) return 'Done! Your order is placed.';
-  if (t.state.step === 'confirm') return 'Place this order?';
+  if (t.state.step === 'confirm') return 'Ready to order?';
+  if (t.state.step === 'idle' && /^Voice only mode is on/.test(t.say)) return /Your cart has/.test(t.say) ? 'Welcome back. Your cart is waiting.' : 'What are you craving?';
   const plain = t.options.length ? t.say.replace(/Number \d+,.*/s, '') : t.say;
   const sentences = plain.match(/[^.?!]+[.?!]+/g) ?? [plain];
   let out = '';

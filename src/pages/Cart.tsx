@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { mixedBreakdown, placeAllOrders } from '../lib/voice/order';
 import SaathCard from '../components/SaathCard';
 import { getRestaurant, RULES } from '../data/repository';
 import { useStore } from '../store';
@@ -51,11 +52,13 @@ export default function Cart() {
     return (
       <Card className="mx-auto max-w-md p-8 text-center">
         <h1 className="text-xl font-black">Your cart is empty</h1>
-        <p className="mt-2 text-ink-muted">Add dishes from a restaurant. A cart holds one restaurant at a time.</p>
+        <p className="mt-2 text-ink-muted">Add dishes from any restaurants. They all go in one cart.</p>
         <Link to="/discover" className="mt-4 inline-block"><Button>Browse restaurants</Button></Link>
       </Card>
     );
   }
+
+  if (new Set(lines.map((l) => l.restaurantId)).size > 1) return <MixedCart />;
 
   const apply = () => {
     const c = code.trim().toUpperCase();
@@ -73,7 +76,7 @@ export default function Cart() {
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
       <div className="min-w-0 space-y-6">
         <div>
-          <SectionTitle title="Your cart" page sub="A cart holds one restaurant at a time." />
+          <SectionTitle title="Your cart" page sub="Everything you add lives in one cart." />
           {restaurant && (
             <p className="-mt-2 text-sm">From <Link className="font-bold text-brand-dark" to={`/restaurant/${restaurant.id}`}>{restaurant.name}</Link></p>
           )}
@@ -208,6 +211,50 @@ export default function Cart() {
         <Card className="space-y-3 p-5">
           <Link to="/checkout"><Button className="w-full">Continue to checkout</Button></Link>
           <Button variant="ghost" className="w-full" onClick={() => clearCart()}>Empty cart</Button>
+        </Card>
+      </aside>
+    </div>
+  );
+}
+
+/** A cart with dishes from several restaurants (built by voice). One cart, one confirmation, one delivery per restaurant. */
+function MixedCart() {
+  const cart = useStore((s) => s.cart);
+  const setQty = useStore((s) => s.setQty);
+  const clearCart = useStore((s) => s.clearCart);
+  const navigate = useNavigate();
+  const b = mixedBreakdown();
+  void cart;
+  const place = () => { const ids = placeAllOrders('Ordered from one cart.'); if (ids.length) navigate('/orders'); };
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="min-w-0 space-y-4">
+        <SectionTitle title="Your cart" page sub={`One cart, ${b.parts.length} restaurants. Each restaurant is delivered on its own.`} />
+        {b.parts.map((p) => (
+          <Card key={p.id ?? 'x'} className="divide-y divide-black/5">
+            <p className="flex items-center justify-between bg-brand-soft/40 px-4 py-3 font-extrabold">{p.id ? <Link to={`/restaurant/${p.id}`} className="text-brand-dark">{p.name}</Link> : p.name}<span className="tabular-nums">{inr(p.subtotal)}</span></p>
+            {p.lines.map((l) => (
+              <div key={l.id} className="flex flex-wrap items-center gap-3 p-4">
+                <p className="min-w-0 flex-1 font-bold">{l.name}<span className="block text-sm font-normal text-ink-muted">{inr(l.price)} each</span></p>
+                <div className="flex items-center rounded-xl border-2 border-brand" role="group" aria-label={`Quantity of ${l.name}`}>
+                  <button type="button" className="h-11 w-11 font-black text-brand-dark" onClick={() => setQty(l.id, l.qty - 1)} aria-label={`Remove one ${l.name}`}>−</button>
+                  <span className="w-8 text-center font-extrabold tabular-nums">{l.qty}</span>
+                  <button type="button" className="h-11 w-11 font-black text-brand-dark" onClick={() => setQty(l.id, l.qty + 1)} aria-label={`Add one ${l.name}`}>+</button>
+                </div>
+                <p className="w-20 text-right font-bold tabular-nums">{inr(l.price * l.qty)}</p>
+              </div>
+            ))}
+          </Card>
+        ))}
+        <button type="button" onClick={clearCart} className="min-h-[44px] text-sm font-bold text-late underline">Empty the cart</button>
+      </div>
+      <aside className="space-y-3 self-start lg:sticky lg:top-24">
+        <Card className="space-y-2 p-5">
+          <p className="font-extrabold">Bill, all taxes in</p>
+          {b.parts.map((p) => <div key={p.id ?? 'x'} className="flex justify-between text-sm"><span>{p.name}{p.deliveryFee ? ` (delivery ${inr(p.deliveryFee)})` : ' (free delivery)'}</span><span className="tabular-nums">{inr(p.total)}</span></div>)}
+          <p className="flex justify-between border-t border-black/10 pt-2 text-lg font-black"><span>To pay</span><span className="tabular-nums">{inr(b.total)}</span></p>
+          <Button className="w-full" onClick={place}>Place {b.parts.length} orders</Button>
+          <p className="text-xs text-ink-muted">Payment is simulated. Codes, Campus Pass and Gate Runs are set in voice mode or by ordering one restaurant at a time.</p>
         </Card>
       </aside>
     </div>

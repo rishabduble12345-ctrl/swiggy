@@ -3,7 +3,8 @@ import { DISHES, listRestaurantsFor } from '../../data/repository';
 import { hasIntent, norm, parseQuery, pickIndex, quantityOf } from './parse';
 import { greeting, respond, searchRestaurants, type Ctx, type VState } from './flow';
 
-const empty: Ctx = { campusId: 'lakeview', cart: { restaurantId: null, lines: [] }, quote: () => ({ total: 274, arrives: 'between 8:05 pm and 8:35 pm', saved: 0, extras: [] }), latestOrder: null, coupon: null, couponApplied: false, coupons: [], bag: [], runs: [], runKey: null, passMember: false, orders: [], memberName: '' };
+const C = (restaurantId: string | null, lines: { dishId: string; name: string; qty: number; price: number }[]) => ({ restaurantId, restaurantIds: restaurantId ? [restaurantId] : [], lines: lines.map((l) => ({ restaurantId, ...l })) });
+const empty: Ctx = { campusId: 'lakeview', cart: C(null, []), quote: () => ({ total: 274, arrives: 'between 8:05 pm and 8:35 pm', saved: 0, extras: [] }), latestOrder: null, coupon: null, couponApplied: false, coupons: [], bag: [], runs: [], runKey: null, passMember: false, orders: [], memberName: '' };
 const say = (s: VState, t: string, ctx: Ctx = empty) => respond(s, t, ctx);
 
 describe('understanding speech', () => {
@@ -40,7 +41,7 @@ describe('a voice order from start to finish', () => {
     const dish = DISHES.find((d) => d.id === t.options[0].dishId)!;
     t = say(t.state, 'one');
     expect(t.state.step).toBe('afterAdd'); expect(t.actions).toEqual([{ type: 'add', dishId: dish.id, qty: 1 }]);
-    const cart: Ctx = { ...empty, cart: { restaurantId: dish.restaurantId, lines: [{ dishId: dish.id, name: dish.name, qty: 1, price: dish.price }] } };
+    const cart: Ctx = { ...empty, cart: C(dish.restaurantId, [{ dishId: dish.id, name: dish.name, qty: 1, price: dish.price }]) };
     t = say(t.state, 'place order', cart);
     expect(t.state.step).toBe('confirm'); expect(t.say).toMatch(/274 rupees/); expect(t.say).toMatch(/all taxes included/); expect(t.actions).toEqual([]);
     expect(say(t.state, 'hmm what', cart).actions).toEqual([]);              // not a yes: nothing happens
@@ -49,7 +50,7 @@ describe('a voice order from start to finish', () => {
   });
   it('"no" at the confirm step places nothing', () => {
     const d = DISHES[0];
-    const cart: Ctx = { ...empty, cart: { restaurantId: d.restaurantId, lines: [{ dishId: d.id, name: d.name, qty: 1, price: d.price }] } };
+    const cart: Ctx = { ...empty, cart: C(d.restaurantId, [{ dishId: d.id, name: d.name, qty: 1, price: d.price }]) };
     const t = say({ step: 'confirm' }, 'no', cart);
     expect(t.actions).toEqual([]); expect(t.state.step).toBe('idle');
   });
@@ -86,17 +87,16 @@ describe('a voice order from start to finish', () => {
     expect(t.state.step).toBe('pickRestaurant');
     expect(say(t.state, 'pehla').state.step).toBe('pickDish');
   });
-  it('a cart from another restaurant asks before switching', () => {
-    const [a, b] = listRestaurantsFor('lakeview');
+  it('a dish from another restaurant joins the same cart, nothing is emptied', () => {
+    const [a] = listRestaurantsFor('lakeview');
     const da = DISHES.find((d) => d.restaurantId === a.id)!;
-    const cart: Ctx = { ...empty, cart: { restaurantId: a.id, lines: [{ dishId: da.id, name: da.name, qty: 1, price: da.price }] } };
+    const cart: Ctx = { ...empty, cart: C(a.id, [{ dishId: da.id, name: da.name, qty: 1, price: da.price }]) };
     const opts = searchRestaurants(parseQuery('biryani'), 'lakeview').filter((o) => o.restaurantId !== a.id);
-    if (opts.length) {
-      const t = say({ step: 'pickRestaurant', options: [opts[0]], all: [opts[0]], offset: 0, query: parseQuery('biryani') }, '1', cart);
-      expect(t.state.step).toBe('switch'); expect(t.actions).toEqual([]);
-      expect(say(t.state, 'yes', cart).actions[0]).toEqual({ type: 'clear' });
-    }
-    expect(b).toBeTruthy();
+    expect(opts.length).toBeGreaterThan(0);
+    const t = say({ step: 'pickRestaurant', options: [opts[0]], all: [opts[0]], offset: 0, query: parseQuery('biryani') }, '1', cart);
+    expect(t.state.step).toBe('pickDish'); expect(t.say).toMatch(/same cart/); expect(t.actions).toEqual([]);
+    const add = say(t.state, 'one', { ...cart });
+    expect(add.actions[0]).toMatchObject({ type: 'add' }); expect(add.actions.some((x) => x.type === 'clear')).toBe(false);
   });
   it('exit, help, empty cart, status', () => {
     expect(say({ step: 'idle' }, 'exit voice mode').actions).toEqual([{ type: 'exit' }]);
@@ -109,7 +109,7 @@ describe('a voice order from start to finish', () => {
 describe('more than food', () => {
   const rest = listRestaurantsFor('lakeview')[0];
   const dish = DISHES.find((d) => d.restaurantId === rest.id)!;
-  const withCart: Ctx = { ...empty, cart: { restaurantId: rest.id, lines: [{ dishId: dish.id, name: dish.name, qty: 1, price: dish.price }] } };
+  const withCart: Ctx = { ...empty, cart: C(rest.id, [{ dishId: dish.id, name: dish.name, qty: 1, price: dish.price }]) };
   const runs = [{ key: '2030-01-01|dinner', label: 'Dinner', emoji: '🍽️', cutoff: '7:30 pm', drop: '8:15 pm to 8:30 pm', today: true, count: 23, off: 20 }];
   const rich: Ctx = {
     ...withCart, runs,
@@ -118,10 +118,7 @@ describe('more than food', () => {
     orders: [{ id: 'SW1', restaurantName: rest.name, restaurantId: rest.id, total: 200, items: [{ name: dish.name, qty: 2 }] }],
   };
 
-  it('a cart that already has a restaurant keeps adding there instead of asking to switch', () => {
-    const t = say({ step: 'idle' }, dish.name.split(' ')[0], withCart);
-    // whatever the food, if the cart restaurant can serve it, the dishes come straight up
-    if (t.state.step === 'pickDish') expect(t.state.restaurantId).toBe(rest.id);
+  it('"more from here" opens the full menu of the restaurant being ordered from', () => {
     const menu = say({ step: 'afterAdd', restaurantId: rest.id, lastDishId: dish.id, query: null }, 'more from here', withCart);
     expect(menu.state.step).toBe('pickDish'); expect(menu.options.length).toBeGreaterThan(0);
   });
@@ -130,13 +127,6 @@ describe('more than food', () => {
     if (menu.options.length >= 2) {
       const t = say(menu.state, 'one and two', withCart);
       expect(t.actions.filter((a) => a.type === 'add')).toHaveLength(2);
-    }
-  });
-  it('saying no to a switch keeps the cart and opens its menu', () => {
-    const other = searchRestaurants(parseQuery('pizza'), 'lakeview').find((o) => o.restaurantId !== rest.id);
-    if (other) {
-      const sw = say({ step: 'switch', pending: other, query: parseQuery('pizza') }, 'no', withCart);
-      expect(sw.state.step).toBe('pickDish'); expect(sw.actions).toEqual([]);
     }
   });
   it('codes: list, apply by name', () => {

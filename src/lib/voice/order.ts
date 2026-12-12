@@ -19,7 +19,7 @@ const lines = (): CartLine[] => Object.values(useStore.getState().cart);
 
 export function cartSnap(): CartSnap {
   const ls = lines();
-  return { restaurantId: ls.find((l) => l.restaurantId)?.restaurantId ?? null, lines: ls.map((l) => ({ dishId: l.dishId, name: l.name, qty: l.qty, price: l.price })) };
+  return { restaurantId: ls.find((l) => l.restaurantId)?.restaurantId ?? null, restaurantIds: [...new Set(ls.map((l) => l.restaurantId).filter((x): x is string => Boolean(x)))], lines: ls.map((l) => ({ dishId: l.dishId, name: l.name, qty: l.qty, price: l.price, restaurantId: l.restaurantId ?? null })) };
 }
 
 // ---- What a voice order can carry besides food: a Gate Run slot, clubbed Instamart orders, a code, Campus Pass ----
@@ -43,24 +43,60 @@ function bag() {
   return { all, picked, lines, sub: martSubtotal(lines) };
 }
 
+/** One cart can hold dishes from several restaurants. Each restaurant is its own delivery, so each gets its own bill. */
+export type CartGroup = { restaurantId: string | null; restaurant: ReturnType<typeof getRestaurant>; lines: CartLine[]; subtotal: number };
+export function cartGroups(ls: CartLine[] = lines()): CartGroup[] {
+  const out: CartGroup[] = [];
+  for (const l of ls) {
+    const id = l.restaurantId ?? null;
+    let g = out.find((x) => x.restaurantId === id);
+    if (!g) { g = { restaurantId: id, restaurant: getRestaurant(id ?? ''), lines: [], subtotal: 0 }; out.push(g); }
+    g.lines.push(l); g.subtotal += l.price * l.qty;
+  }
+  return out;
+}
+
 function bill() {
   const s = useStore.getState();
   const ls = Object.values(s.cart);
-  const subtotal = ls.reduce((a, l) => a + l.price * l.qty, 0);
-  const restaurant = getRestaurant(ls.find((l) => l.restaurantId)?.restaurantId ?? '');
-  const coupon = evaluateCoupon(s.coupon, subtotal, [], restaurant);
-  const pass = passBenefit(restaurant, ls, RULES.deliveryFee);
+  const groups = cartGroups(ls);
+  const subtotal = groups.reduce((a, g) => a + g.subtotal, 0);
+  // The biggest restaurant carries the things that belong to the whole cart once: Instamart, tip, Jhund Bonus.
+  const primary = [...groups].sort((x, y) => y.subtotal - x.subtotal)[0];
+  const coupons = groups.map((g) => ({ g, c: evaluateCoupon(s.coupon, g.subtotal, [], g.restaurant) }));
+  const couponGroup = coupons.filter((x) => x.c?.ok).sort((x, y) => (y.c as { discount: number }).discount - (x.c as { discount: number }).discount)[0];
   const run = runKey ? runFromKey(runKey, Date.now()) : null;
-  const jh = run ? jhundBonus(runCount(s.campusId, run.key), subtotal) : null;
+  const jh = run && primary ? jhundBonus(runCount(s.campusId, run.key), primary.subtotal) : null;
   const b = bag();
-  const sum = summarise(subtotal, { coupon, jhundDiscount: jh?.off ?? 0, martSubtotal: b.sub, tip: s.tip, passFreeDelivery: PILOT_CAMPUS_IDS.includes(s.campusId) || (s.passMember && pass.freeDelivery), passDiscount: s.passMember ? pass.itemDiscount : 0 });
-  return { s, ls, restaurant, coupon, sum, run, jh, b, subtotal };
+  const parts = groups.map((g) => {
+    const pass = passBenefit(g.restaurant, g.lines, RULES.deliveryFee);
+    const isPrimary = g === primary;
+    const sum = summarise(g.subtotal, {
+      coupon: couponGroup?.g === g ? couponGroup.c : null, jhundDiscount: isPrimary ? jh?.off ?? 0 : 0, martSubtotal: isPrimary ? b.sub : 0, tip: isPrimary ? s.tip : 0,
+      passFreeDelivery: PILOT_CAMPUS_IDS.includes(s.campusId) || (s.passMember && pass.freeDelivery), passDiscount: s.passMember ? pass.itemDiscount : 0,
+    });
+    return { g, sum, primary: isPrimary };
+  });
+  const keys = ['subtotal', 'couponDiscount', 'groupDiscount', 'passDiscount', 'jhundDiscount', 'deliveryFee', 'tip', 'martSubtotal', 'martFeeSaved', 'total'] as const;
+  const sum = Object.fromEntries(keys.map((k) => [k, parts.reduce((a, x) => a + x.sum[k], 0)])) as Record<(typeof keys)[number], number>;
+  const restaurant = primary?.restaurant;
+  const coupon = couponGroup?.c ?? coupons[0]?.c ?? null;
+  return { s, ls, groups, parts, restaurant, coupon, couponG: couponGroup?.g, sum, run, jh, b, subtotal };
+}
+
+/** Per-restaurant bill of the whole cart, for the cart page when it holds more than one restaurant. */
+export function mixedBreakdown() {
+  const { parts, sum } = bill();
+  return { total: sum.total, saved: sum.couponDiscount + sum.passDiscount + sum.jhundDiscount, parts: parts.map(({ g, sum: x }) => ({ id: g.restaurantId, name: g.restaurant?.name ?? 'Campus order', lines: g.lines, subtotal: g.subtotal, deliveryFee: x.deliveryFee, discount: x.couponDiscount + x.passDiscount + x.jhundDiscount, tip: x.tip, total: x.total })) };
 }
 
 export function quote(): Quote {
-  const { restaurant, sum, run, jh, b, coupon, s } = bill();
-  const w = run ? { start: run.dropStart, end: run.dropEnd } : arrivalWindow(Date.now(), restaurant?.etaMinutes ?? 30, RULES.windowMinutes);
+  const { groups, sum, run, jh, b, coupon, s } = bill();
+  const win = (eta: number) => (run ? { start: run.dropStart, end: run.dropEnd } : arrivalWindow(Date.now(), eta, RULES.windowMinutes));
+  const wins = groups.map((g) => win(g.restaurant?.etaMinutes ?? 30));
+  const w = { start: Math.min(...wins.map((x) => x.start)), end: Math.max(...wins.map((x) => x.end)) };
   const extras: string[] = [];
+  if (groups.length > 1) extras.push(`${groups.length} restaurants, so ${groups.length} separate deliveries: ${groups.map((g) => `${g.restaurant?.name ?? 'Campus'} ${rsText(g.subtotal)}`).join(', ')}`);
   if (run) extras.push(`${run.label} Gate Run, rider at your gate between ${clockIST(w.start)} and ${clockIST(w.end)}${jh && jh.off ? `, with ${rsText(jh.off)} off from the Jhund Bonus` : ''}`);
   if (b.picked.length) extras.push(`${b.picked.length} Instamart ${b.picked.length === 1 ? 'order' : 'orders'} clubbed in, ${rsText(sum.martSubtotal)}${sum.martFeeSaved > 0 ? `, saving ${rsText(sum.martFeeSaved)} on delivery` : ''}`);
   if (coupon?.ok) extras.push(`code ${coupon.coupon.code} saves ${rsText(coupon.discount)}${coupon.deliveryWaived ? ' and free delivery' : ''}`);
@@ -94,37 +130,42 @@ export function makeCtx(): Ctx {
   };
 }
 
-/** Places the order the same way checkout does, with the Gate Run slot and clubbed Instamart orders if they were chosen. Returns the order id, or null if the cart is empty. */
-export function placeVoiceOrder(): string | null {
-  const { s, ls, restaurant, coupon, sum, run, b } = bill();
-  if (ls.length === 0) return null;
-  const w = run ? { start: run.dropStart, end: run.dropEnd } : null;
-  const eta = run ? Math.max(1, Math.ceil((run.dropStart - Date.now()) / 60_000)) : restaurant?.etaMinutes ?? 30;
+/** Places the cart the way checkout does: one order per restaurant, with the Gate Run slot and clubbed Instamart orders on the main one. Returns the order ids, empty if the cart is empty. */
+export function placeAllOrders(notes = 'Ordered by voice.'): string[] {
+  const { s, ls, parts, coupon, couponG, run, b } = bill();
+  if (ls.length === 0) return [];
   if (run) runApi.join(s.deviceId, s.campusId, run.key).catch(() => {});
-  const id = s.placeOrder({
-    etaMinutes: eta, windowMinutes: w ? RUN_WINDOW_MIN : RULES.windowMinutes, gateClose: s.gateClose, run: run ? { key: run.key, label: run.label, emoji: run.emoji } : null,
-    total: sum.total, discount: sum.couponDiscount + sum.groupDiscount + sum.passDiscount + sum.jhundDiscount, deliveryFee: sum.deliveryFee,
-    restaurantName: restaurant?.name ?? 'Campus order', restaurantId: restaurant?.id,
-    items: [...ls.map((l) => ({ dishId: l.dishId, name: l.optionText ? `${l.name} (${l.optionText})` : l.name, qty: l.qty, price: l.price })), ...b.lines.map((m) => ({ name: `Instamart: ${m.name} (${m.unit})`, qty: m.qty, price: m.price }))] as never,
-    bag: b.lines.length ? { martTotal: sum.martSubtotal, units: b.lines.reduce((a, m) => a + m.qty, 0), feeSaved: sum.martFeeSaved, orders: b.picked.map((o) => o.id) } : null,
-    tip: sum.tip, couponCode: coupon?.ok ? coupon.coupon.code : null, notes: 'Ordered by voice.',
-  });
+  const ids: string[] = [];
+  // Biggest first, so the order that carries Instamart and the tip is the one that opens in tracking.
+  for (const { g, sum, primary } of [...parts].sort((x, y) => y.g.subtotal - x.g.subtotal)) {
+    const eta = run ? Math.max(1, Math.ceil((run.dropStart - Date.now()) / 60_000)) : g.restaurant?.etaMinutes ?? 30;
+    const mart = primary ? b.lines : [];
+    ids.push(s.placeOrder({
+      etaMinutes: eta, windowMinutes: run ? RUN_WINDOW_MIN : RULES.windowMinutes, gateClose: s.gateClose, run: run ? { key: run.key, label: run.label, emoji: run.emoji } : null,
+      total: sum.total, discount: sum.couponDiscount + sum.groupDiscount + sum.passDiscount + sum.jhundDiscount, deliveryFee: sum.deliveryFee,
+      restaurantName: g.restaurant?.name ?? 'Campus order', restaurantId: g.restaurant?.id,
+      items: [...g.lines.map((l) => ({ dishId: l.dishId, name: l.optionText ? `${l.name} (${l.optionText})` : l.name, qty: l.qty, price: l.price })), ...mart.map((m) => ({ name: `Instamart: ${m.name} (${m.unit})`, qty: m.qty, price: m.price }))] as never,
+      bag: mart.length ? { martTotal: sum.martSubtotal, units: mart.reduce((a, m) => a + m.qty, 0), feeSaved: sum.martFeeSaved, orders: b.picked.map((o) => o.id) } : null,
+      tip: sum.tip, couponCode: couponG === g && coupon?.ok ? coupon.coupon.code : null, notes,
+    }));
+  }
   if (b.picked.length) s.finishClub(b.picked.map((o) => o.id));
   runKey = null;
-  return id;
+  return ids;
 }
+export const placeVoiceOrder = (): string | null => placeAllOrders()[0] ?? null;
 
 type DishRef = { id: string; name: string; price: number; restaurantId: string };
 /** Applies the actions a turn asked for. Returns the id of a placed order, a page to open, or a reason something was blocked. */
-export function applyActions(actions: Action[], dishLookup: (id: string) => DishRef | undefined): { orderId?: string; exit?: boolean; blocked?: string; go?: string; created?: string } {
-  const out: { orderId?: string; exit?: boolean; blocked?: string; go?: string; created?: string } = {};
+export function applyActions(actions: Action[], dishLookup: (id: string) => DishRef | undefined): { orderId?: string; orderIds?: string[]; exit?: boolean; blocked?: string; go?: string; created?: string } {
+  const out: { orderId?: string; orderIds?: string[]; exit?: boolean; blocked?: string; go?: string; created?: string } = {};
   const st = useStore.getState();
   for (const a of actions) {
     if (a.type === 'clear') { st.clearCart(); runKey = null; }
     else if (a.type === 'add') {
       const d = dishLookup(a.dishId);
       if (!d) continue;
-      for (let i = 0; i < a.qty; i++) if (!useStore.getState().addToCart({ id: d.id, dishId: d.id, name: d.name, price: d.price, restaurantId: d.restaurantId })) { out.blocked = 'Your cart holds one restaurant at a time.'; break; }
+      for (let i = 0; i < a.qty; i++) if (!useStore.getState().addToCart({ id: d.id, dishId: d.id, name: d.name, price: d.price, restaurantId: d.restaurantId }, true)) { out.blocked = 'I could not add that.'; break; }
     } else if (a.type === 'removeLast') {
       const ls = Object.values(useStore.getState().cart);
       const last = ls[ls.length - 1];
@@ -137,8 +178,8 @@ export function applyActions(actions: Action[], dishLookup: (id: string) => Dish
     else if (a.type === 'run') runKey = a.key;
     else if (a.type === 'pass') st.setPassMember(a.on);
     else if (a.type === 'place') {
-      const id = placeVoiceOrder();
-      if (id) out.orderId = id;
+      const ids = placeAllOrders();
+      if (ids.length) { out.orderId = ids[0]; out.orderIds = ids; }
     } else if (a.type === 'go') out.go = a.path;
     else if (a.type === 'exit') out.exit = true;
   }

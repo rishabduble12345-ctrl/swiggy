@@ -38,7 +38,6 @@ export type VState =
   | { step: 'pickFeature'; kind: 'bag' | 'run' | 'coupon' | 'mode'; options: Option[] }
   | { step: 'askGroup' }
   | { step: 'afterAdd'; restaurantId: string; lastDishId: string; query: Query | null }
-  | { step: 'switch'; pending: Option; query: Query }
   | { step: 'confirm' }
   | { step: 'placed'; orderId: string };
 
@@ -57,7 +56,7 @@ export type Action =
   | { type: 'reorder'; orderId: string }
   | { type: 'go'; path: string };
 
-export type CartSnap = { restaurantId: string | null; lines: { dishId: string; name: string; qty: number; price: number }[] };
+export type CartSnap = { restaurantId: string | null; restaurantIds: string[]; lines: { dishId: string; name: string; qty: number; price: number; restaurantId: string | null }[] };
 export type Quote = { total: number; arrives: string; saved: number; extras: string[] };
 export type Ctx = {
   campusId: string;
@@ -203,9 +202,9 @@ function readCart(c: CartSnap): string {
 
 function confirmTurn(ctx: Ctx): Turn {
   const q = ctx.quote();
-  const r = ctx.cart.restaurantId ? restaurantOf(ctx.cart.restaurantId, ctx.campusId) : undefined;
+  const rn = ctx.cart.restaurantIds.map((id) => restaurantOf(id, ctx.campusId)?.name).filter(Boolean) as string[];
   const extra = q.extras.length ? ` ${q.extras.map((e) => e[0].toUpperCase() + e.slice(1)).join('. ')}.` : '';
-  const say = `Your order: ${ctx.cart.lines.map((l) => `${l.qty} ${l.name}`).join(', ')}${r ? ` from ${r.name}` : ''}.${extra} ${rs(q.total)} to pay, all taxes included, nothing added later. It should reach you ${q.arrives}. Say "yes" to place it, or "no" to go back.`;
+  const say = `Your order: ${ctx.cart.lines.map((l) => `${l.qty} ${l.name}`).join(', ')}${rn.length ? ` from ${rn.join(' and ')}` : ''}.${extra} ${rs(q.total)} to pay, all taxes included, nothing added later. It should reach you ${q.arrives}. Say "yes" to place it, or "no" to go back.`;
   return turn({ step: 'confirm' }, say, [], [], 'Say "yes" to place the order, or "no".');
 }
 
@@ -218,11 +217,8 @@ export function greeting(ctx: Ctx): Turn {
 const HELP = 'Say a food, like "veg pizza under 200", and pick by number. Say a mode too, like "jain food", "something healthy", "vegan", "gourmet", "high protein", "budget bite", "sweet tooth" or "comfort food", or just "vibe switch" to hear them all. You can add several dishes, even from different searches, as long as they are from the same restaurant. I can also do the rest of the app: say "apply a code", "club my Instamart orders", "deliver with the dinner Gate Run", "start a group order", "order again", "join Campus Pass", "remove the biryani", "track my order", or "open Junta Charts". Say "place order" when you are done, "repeat" to hear me again, or "exit" to leave voice mode.';
 
 /** Starts a fresh search from what was said. */
-function startSearch(q: Query, ctx: Ctx, intro = '', skipCart = false): Turn {
+function startSearch(q: Query, ctx: Ctx, intro = '', _skipCart = false): Turn {
   const all = searchRestaurants(q, ctx.campusId);
-  // The cart already belongs to one restaurant. If it can serve this too, add there: no switching, no empty cart.
-  const mine = ctx.cart.restaurantId && !skipCart && ctx.cart.lines.length ? all.find((o) => o.restaurantId === ctx.cart.restaurantId) : undefined;
-  if (mine) return showDishes(mine.restaurantId, q, ctx, `${mine.label} is already in your cart, so I will add to it. Say "other places" for different restaurants. `);
   if (all.length === 0) {
     const what = (modeById(q.mode) ? `${modeById(q.mode)!.name} mode ` : '') + (q.terms.length ? q.terms.join(' ') : q.words.join(' ')) || 'that';
     return turn({ step: 'idle' }, `${intro}I could not find ${what}${q.veg ? ' in veg' : ''}${q.maxPrice ? ` under ${rs(q.maxPrice)}` : ''} on your campus. Try another food, or a higher budget.`, [], [], HINT_START);
@@ -233,11 +229,9 @@ function startSearch(q: Query, ctx: Ctx, intro = '', skipCart = false): Turn {
 }
 
 function chooseRestaurant(o: Option, q: Query, ctx: Ctx): Turn {
-  if (ctx.cart.restaurantId && ctx.cart.restaurantId !== o.restaurantId && ctx.cart.lines.length > 0) {
-    const cur = restaurantOf(ctx.cart.restaurantId, ctx.campusId);
-    return turn({ step: 'switch', pending: o, query: q }, `Your cart has ${cartCount(ctx.cart)} ${cartCount(ctx.cart) === 1 ? 'item' : 'items'} from ${cur?.name ?? 'another restaurant'}, and one order is from one restaurant. Say "yes" to start a new cart at ${o.label}, or "no" to keep ${cur?.name ?? 'your cart'} and add more there.`, [], [], 'Say "yes" to switch, or "no" to keep your cart.');
-  }
-  return showDishes(o.restaurantId, q, ctx);
+  // One cart for everything: another restaurant's dishes simply join it, and each restaurant is delivered on its own.
+  const other = ctx.cart.restaurantIds.length > 0 && !ctx.cart.restaurantIds.includes(o.restaurantId);
+  return showDishes(o.restaurantId, q, ctx, other ? 'Adding to the same cart. ' : '');
 }
 
 /** What happens when the student says something. */
@@ -263,12 +257,6 @@ export function respond(state: VState, said: string, ctx: Ctx): Turn {
       if (has('yes') && !has('no')) return turn({ step: 'placed', orderId: '' }, 'Placing your order.', [], [{ type: 'place' }]);
       if (has('no') || has('back') || has('stop')) return turn({ step: 'idle' }, `Okay, not placing it yet. ${readCart(ctx.cart)} Say "place order" when you are ready, or tell me what to add.`, [], [], 'Say "place order", or name a food.');
       return turn(state, 'Please say "yes" to place the order, or "no" to go back.', [], [], 'Say "yes" or "no".');
-    }
-    case 'switch': {
-      if (has('yes') && !has('no')) return withActions(showDishes(state.pending.restaurantId, state.query, { ...ctx, cart: { restaurantId: null, lines: [] } }, 'Cart emptied. '), [{ type: 'clear' }]);
-      if ((has('no') || has('back')) && ctx.cart.restaurantId) return showDishes(ctx.cart.restaurantId, null, ctx, 'Okay, keeping your cart. ', 0, true);
-      if (has('no') || has('back')) return turn({ step: 'idle' }, `Okay, keeping your cart. ${readCart(ctx.cart)}`, [], [], '');
-      return turn(state, 'Say "yes" to switch restaurants, or "no" to keep your cart.');
     }
     case 'pickRestaurant': {
       const idx = pickIndex(text, state.options.length);

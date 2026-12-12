@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { DISHES, RESTAURANTS, RULES } from '../data/repository';
 import { useStore } from '../store';
 import { PILOT_CAMPUS_IDS } from '../lib/pass';
@@ -87,6 +87,8 @@ export default function Checkout() {
   const asapGate = gateCheck(arrivalWindow(now, restaurant?.etaMinutes ?? 30, RULES.windowMinutes).start, arrivalWindow(now, restaurant?.etaMinutes ?? 30, RULES.windowMinutes).end, gateClose);
   const safeRun = runs.find((r) => gateCheck(r.dropStart, r.dropEnd, gateClose).state === 'safe');
   const notes = [useGroupOrder ? '' : instructions.trim(), !useGroupOrder && cutlery ? 'Cutlery requested.' : ''].filter(Boolean).join(' ');
+
+  if (!useGroupOrder && new Set(Object.values(cart).map((l) => l.restaurantId)).size > 1) return <Navigate to="/cart" replace />;
 
   if (lines.length === 0) {
     return (

@@ -157,7 +157,7 @@ type State = {
   favourites: string[];
   toggleFavourite: (restaurantId: string) => void;
   /** Returns false, and adds nothing, if the cart already holds another restaurant's dishes. */
-  addToCart: (line: CartInput) => boolean;
+  addToCart: (line: CartInput, allowMixed?: boolean) => boolean;
   setQty: (id: string, qty: number) => void;
   clearCart: () => void;
   applyCoupon: (code: string | null) => void;
@@ -300,8 +300,8 @@ export const useStore = create<State>()(
             ? s.favourites.filter((id) => id !== restaurantId)
             : [...s.favourites, restaurantId],
         })),
-      addToCart: (line) => {
-        const others = Object.values(get().cart).some((l) => l.restaurantId && line.restaurantId && l.restaurantId !== line.restaurantId);
+      addToCart: (line, allowMixed = false) => {
+        const others = !allowMixed && Object.values(get().cart).some((l) => l.restaurantId && line.restaurantId && l.restaurantId !== line.restaurantId);
         if (others) return false;
         set((s) => {
           const cur = s.cart[line.id];

@@ -147,9 +147,10 @@ export default function Restaurant() {
       {pending && (
         <Card role="alertdialog" aria-labelledby="switch-title" className="space-y-3 border-late/40 p-5">
           <h2 id="switch-title" className="font-extrabold">Start a new cart?</h2>
-          <p className="text-sm">Your cart has dishes from {cartRestaurant?.name}. A cart holds one restaurant, so adding {pending.dish.name} here clears the current cart.</p>
+          <p className="text-sm">Your cart has dishes from {cartRestaurant?.name}. You can add {pending.dish.name} to the same cart (each restaurant is delivered on its own), or start a fresh cart.</p>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => { const p = pending; clearCart(); addToCart(lineFor(p.dish, p.choice)); setPending(null); setNotice(`Started a new cart with ${p.dish.name}.`); }}>Clear cart and add</Button>
+            <Button onClick={() => { const p = pending; addToCart(lineFor(p.dish, p.choice), true); setPending(null); setNotice(`Added ${p.dish.name} to the same cart.`); }}>Add to the same cart</Button>
+            <Button variant="ghost" onClick={() => { const p = pending; clearCart(); addToCart(lineFor(p.dish, p.choice)); setPending(null); setNotice(`Started a new cart with ${p.dish.name}.`); }}>Clear cart and add</Button>
             <Button variant="ghost" onClick={() => setPending(null)}>Keep my cart</Button>
           </div>
         </Card>

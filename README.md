@@ -213,3 +213,5 @@ Beyond finding food, you can say: add several dishes at once ("one and three") a
 ## Vibe Switch (Discover modes)
 
 A "Vibe Switch" button on Discover opens eight modes: Gourmet, Eat healthy, Jain, Vegan, High protein, Budget bite, Sweet tooth and Comfort food. Picking one sets the filter, keeps only restaurants that have a matching dish, and lists those dishes with photos, price and rating. The mode lives in the address bar (`?mode=jain`), so it can be shared and combines with the other filters. Dishes only carry a name, price and veg flag, so the diet modes read the dish name; they are a guide, not an allergen or religious certificate, and the screen says to confirm with the kitchen. Rules are in `src/lib/modes.ts`.
+
+One cart for everything: in voice mode, dishes from different restaurants join the same cart (the cart screen shows it grouped by restaurant). Placing it makes one order per restaurant, since each restaurant is delivered on its own, with the code, tip, Instamart and Gate Run bonus on the biggest one.
