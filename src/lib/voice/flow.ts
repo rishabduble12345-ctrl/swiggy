@@ -54,7 +54,8 @@ export type Action =
   | { type: 'pass'; on: boolean }
   | { type: 'group'; restaurantId: string }
   | { type: 'reorder'; orderId: string }
-  | { type: 'go'; path: string };
+  | { type: 'go'; path: string }
+  | { type: 'together'; on: boolean };
 
 export type CartSnap = { restaurantId: string | null; restaurantIds: string[]; lines: { dishId: string; name: string; qty: number; price: number; restaurantId: string | null }[] };
 export type Quote = { total: number; arrives: string; saved: number; extras: string[] };
@@ -70,6 +71,7 @@ export type Ctx = {
   runs: { key: string; label: string; emoji: string; cutoff: string; drop: string; today: boolean; count: number; off: number }[];
   runKey: string | null;
   passMember: boolean;
+  together: boolean;
   orders: { id: string; restaurantName: string; restaurantId: string | null; total: number; items: { name: string; qty: number }[] }[];
   memberName: string;
 };

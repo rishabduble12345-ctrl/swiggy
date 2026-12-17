@@ -4,7 +4,7 @@ import { hasIntent, norm, parseQuery, pickIndex, quantityOf } from './parse';
 import { greeting, respond, searchRestaurants, type Ctx, type VState } from './flow';
 
 const C = (restaurantId: string | null, lines: { dishId: string; name: string; qty: number; price: number }[]) => ({ restaurantId, restaurantIds: restaurantId ? [restaurantId] : [], lines: lines.map((l) => ({ restaurantId, ...l })) });
-const empty: Ctx = { campusId: 'lakeview', cart: C(null, []), quote: () => ({ total: 274, arrives: 'between 8:05 pm and 8:35 pm', saved: 0, extras: [] }), latestOrder: null, coupon: null, couponApplied: false, coupons: [], bag: [], runs: [], runKey: null, passMember: false, orders: [], memberName: '' };
+const empty: Ctx = { campusId: 'lakeview', cart: C(null, []), quote: () => ({ total: 274, arrives: 'between 8:05 pm and 8:35 pm', saved: 0, extras: [] }), latestOrder: null, coupon: null, couponApplied: false, coupons: [], bag: [], runs: [], runKey: null, passMember: false, together: true, orders: [], memberName: '' };
 const say = (s: VState, t: string, ctx: Ctx = empty) => respond(s, t, ctx);
 
 describe('understanding speech', () => {
@@ -180,5 +180,13 @@ describe('Vibe Switch by voice', () => {
     expect(t.state.step).toBe('pickFeature'); expect(t.options).toHaveLength(8);
     const r = say(t.state, 'six');
     expect(r.say).toMatch(/Budget bite mode/);
+  });
+});
+
+describe('Saath Saath by voice', () => {
+  it('turn it on or off by saying so', () => {
+    expect(say({ step: 'idle' }, 'deliver them together').actions).toEqual([{ type: 'together', on: true }]);
+    expect(say({ step: 'idle' }, 'saath saath').actions).toEqual([{ type: 'together', on: true }]);
+    expect(say({ step: 'idle' }, 'deliver separately').actions).toEqual([{ type: 'together', on: false }]);
   });
 });

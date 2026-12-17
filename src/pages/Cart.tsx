@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { TOGETHER_NAME, TOGETHER_TAGLINE } from '../lib/brand';
+import { itemTimeLabel } from '../lib/saath';
 import { mixedBreakdown, placeAllOrders } from '../lib/voice/order';
 import SaathCard from '../components/SaathCard';
 import { getRestaurant, RULES } from '../data/repository';
@@ -91,6 +93,7 @@ export default function Cart() {
                   <p className="font-bold">{l.name}</p>
                   {l.optionText && <p className="text-sm text-ink-muted">{l.optionText}</p>}
                   <p className="text-sm tabular-nums text-ink-muted">{inr(l.price)} each</p>
+                  {restaurant && <p className="text-xs font-bold text-brand-dark">⏱ Arrives in ~{restaurant.etaMinutes} min</p>}
                 </div>
               </div>
               <div className="flex items-center rounded-xl border-2 border-brand" role="group" aria-label={`Quantity of ${l.name}`}>
@@ -222,20 +225,45 @@ function MixedCart() {
   const cart = useStore((s) => s.cart);
   const setQty = useStore((s) => s.setQty);
   const clearCart = useStore((s) => s.clearCart);
+  const setTogether = useStore((s) => s.setTogether);
+  useStore((s) => s.together);
   const navigate = useNavigate();
   const b = mixedBreakdown();
+  const plan = b.plan;
   void cart;
   const place = () => { const ids = placeAllOrders('Ordered from one cart.'); if (ids.length) navigate('/orders'); };
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
       <div className="min-w-0 space-y-4">
         <SectionTitle title="Your cart" page sub={`One cart, ${b.parts.length} restaurants. Each restaurant is delivered on its own.`} />
+        {plan.offer && (
+          <Card className={`space-y-2 border-2 p-4 transition ${b.together ? 'border-emerald-300 bg-emerald-50/60' : 'border-black/10'}`}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="flex items-center gap-2 font-display text-lg font-black"><span aria-hidden="true">🤝</span>{TOGETHER_NAME}</p>
+                <p className="text-sm text-ink-muted">{TOGETHER_TAGLINE}</p>
+              </div>
+              <button type="button" role="switch" aria-checked={b.together} aria-label={`${TOGETHER_NAME}: deliver everything together`} onClick={() => setTogether(!b.together)}
+                className={`relative h-8 w-14 shrink-0 rounded-full transition ${b.together ? 'bg-emerald-500' : 'bg-black/20'}`}>
+                <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${b.together ? 'left-7' : 'left-1'}`} />
+              </button>
+            </div>
+            <ul className="space-y-1 text-sm">
+              {plan.items.map((i) => (
+                <li key={i.id} className="flex justify-between gap-3"><span className="min-w-0 truncate">{i.name}</span><span className="shrink-0 font-bold tabular-nums">{b.together ? `~${i.arriveIn} min` : `~${i.eta} min`}</span></li>
+              ))}
+            </ul>
+            <p className="text-xs font-bold text-ink-muted">{b.together
+              ? `Everything arrives together in about ${plan.arriveIn} min. ${plan.items.filter((i) => i.holdMin > 0).map((i) => `${i.name} starts ${i.holdMin} min later`).join(', ')}, so nothing sits and gets cold.`
+              : `Off: the nearer order arrives about ${plan.gap} min before the other.`}</p>
+          </Card>
+        )}
         {b.parts.map((p) => (
           <Card key={p.id ?? 'x'} className="divide-y divide-black/5">
             <p className="flex items-center justify-between bg-brand-soft/40 px-4 py-3 font-extrabold">{p.id ? <Link to={`/restaurant/${p.id}`} className="text-brand-dark">{p.name}</Link> : p.name}<span className="tabular-nums">{inr(p.subtotal)}</span></p>
             {p.lines.map((l) => (
               <div key={l.id} className="flex flex-wrap items-center gap-3 p-4">
-                <p className="min-w-0 flex-1 font-bold">{l.name}<span className="block text-sm font-normal text-ink-muted">{inr(l.price)} each</span></p>
+                <p className="min-w-0 flex-1 font-bold">{l.name}<span className="block text-sm font-normal text-ink-muted">{inr(l.price)} each</span><span className="block text-xs font-bold text-brand-dark">⏱ {itemTimeLabel(p.eta, plan, p.id ?? '')}</span></p>
                 <div className="flex items-center rounded-xl border-2 border-brand" role="group" aria-label={`Quantity of ${l.name}`}>
                   <button type="button" className="h-11 w-11 font-black text-brand-dark" onClick={() => setQty(l.id, l.qty - 1)} aria-label={`Remove one ${l.name}`}>−</button>
                   <span className="w-8 text-center font-extrabold tabular-nums">{l.qty}</span>

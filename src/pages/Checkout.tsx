@@ -131,7 +131,7 @@ export default function Checkout() {
         <Card className="divide-y divide-black/5">
           {lines.map((l) => (
             <div key={l.name} className="flex items-center justify-between gap-3 p-4">
-              <span className="flex min-w-0 items-center gap-3"><DishThumb dishId={l.dishId} restaurantId={restaurantId} size="sm" /><span>{l.qty} × {l.name}</span></span>
+              <span className="flex min-w-0 items-center gap-3"><DishThumb dishId={l.dishId} restaurantId={restaurantId} size="sm" /><span className="min-w-0"><span className="block">{l.qty} × {l.name}</span>{restaurant && !run && <span className="block text-xs font-bold text-brand-dark">⏱ Arrives in ~{restaurant.etaMinutes} min</span>}{run && <span className="block text-xs font-bold text-brand-dark">⏱ {run.label} Gate Run, at your gate {clockIST(run.dropStart)}</span>}</span></span>
               <span className="tabular-nums">{inr(l.price * l.qty)}</span>
             </div>
           ))}

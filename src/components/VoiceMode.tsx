@@ -6,7 +6,9 @@ import { useStore, cartCount, cartTotal } from '../store';
 import { VOICE_NAME, VOICE_TAGLINE } from '../lib/brand';
 import { inr } from '../lib/logic';
 import { greeting, respond, type Option, type Turn, type VState } from '../lib/voice/flow';
-import { applyActions, createVoiceGroup, getRunKey, makeCtx, refreshRunCounts } from '../lib/voice/order';
+import { itemTimeLabel } from '../lib/saath';
+import { TOGETHER_NAME } from '../lib/brand';
+import { applyActions, cartPlan, createVoiceGroup, getRunKey, makeCtx, refreshRunCounts } from '../lib/voice/order';
 import { canSpeak, getRecognizer, hadGesture, markGesture } from '../lib/voice/session';
 import { FoodImage } from './FoodImage';
 
@@ -269,6 +271,7 @@ export function VoiceMode() {
           ].filter(Boolean);
           const groups = new Map<string, typeof lines>();
           const lines = Object.values(cartMap);
+          const plan = cartPlan();
           for (const l of lines) groups.set(l.restaurantId ?? '', [...(groups.get(l.restaurantId ?? '') ?? []), l]);
           return (
             <div className="mt-5 overflow-hidden rounded-3xl bg-white/[0.08] ring-1 ring-white/15 backdrop-blur">
@@ -284,13 +287,19 @@ export function VoiceMode() {
               </div>
               {cartOpen && (
                 <div className="space-y-3 border-t border-white/10 p-3">
+                  {plan.offer && (
+                    <button type="button" role="switch" aria-checked={x.together} onClick={() => handle(x.together ? 'deliver separately' : 'deliver together')} className="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-2xl bg-emerald-500/15 px-4 text-left ring-1 ring-emerald-400/30">
+                      <span><span className="block font-extrabold">🤝 {TOGETHER_NAME} {x.together ? 'on' : 'off'}</span><span className="block text-xs font-bold text-white/70">{x.together ? `Arrives together in ~${plan.arriveIn} min` : `Arrives at different times (gap ~${plan.gap} min)`}</span></span>
+                      <span className={`relative h-7 w-12 shrink-0 rounded-full ${x.together ? 'bg-emerald-400' : 'bg-white/25'}`} aria-hidden="true"><span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${x.together ? 'left-[22px]' : 'left-0.5'}`} /></span>
+                    </button>
+                  )}
                   {[...groups.entries()].map(([rid, ls]) => (
                     <div key={rid}>
                       <p className="px-1 pb-1 text-xs font-extrabold uppercase tracking-wide text-orange-300">{getRestaurant(rid)?.name ?? 'Campus order'}</p>
                       <ul className="space-y-1.5">
                         {ls.map((l) => (
                           <li key={l.id} className="flex items-center gap-2 rounded-2xl bg-black/20 p-2 pl-3">
-                            <span className="min-w-0 flex-1 truncate font-bold">{l.name}</span>
+                            <span className="min-w-0 flex-1"><span className="block truncate font-bold">{l.name}</span><span className="block truncate text-xs font-bold text-white/60">⏱ {itemTimeLabel(getRestaurant(rid)?.etaMinutes ?? 30, plan, rid)}</span></span>
                             <button type="button" aria-label={`One less ${l.name}`} onClick={() => setQty(l.id, l.qty - 1)} className="h-12 w-12 rounded-xl bg-white/10 text-2xl font-black active:scale-95">−</button>
                             <span className="w-6 text-center font-black tabular-nums">{l.qty}</span>
                             <button type="button" aria-label={`One more ${l.name}`} onClick={() => setQty(l.id, l.qty + 1)} className="h-12 w-12 rounded-xl bg-white/10 text-2xl font-black active:scale-95">+</button>

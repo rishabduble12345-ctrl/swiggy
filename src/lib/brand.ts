@@ -25,3 +25,5 @@ export const JHUND_NAME = 'Jhund Bonus';
 export const JHUND_TAGLINE = 'Order in the window. The fuller the run, the bigger the reward.';
 export const VOICE_NAME = 'Bol Do';
 export const VOICE_TAGLINE = 'Just say it. We will do the rest.';
+export const TOGETHER_NAME = 'Saath Saath';
+export const TOGETHER_TAGLINE = 'Two kitchens, one knock on the door.';

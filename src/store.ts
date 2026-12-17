@@ -44,6 +44,7 @@ export type Order = {
   rating?: number;      // 1-5, set by the customer after delivery
   gateClose?: string | null;   // the student's gate closing time when they ordered, "HH:MM"
   run?: { key: string; label: string; emoji: string } | null;   // set when the order rides a Gate Run
+  saath?: { group: string; holdMin: number; arriveIn: number; with: string[] } | null;   // Saath Saath: the kitchen started later so this order arrives with the others
   bag?: { martTotal: number; units: number; feeSaved: number; orders?: string[] } | null;   // set when Instamart items were clubbed in with Ek Bag
 };
 export type TableBooking = {
@@ -174,6 +175,9 @@ type State = {
   toggleClub: (id: string) => void;
   finishClub: (ids: string[]) => void;
   /** Voice only mode (Bol Do): the whole page becomes a talking assistant. Spoken replies and hands-free listening can be switched off. */
+  /** Saath Saath: kitchens at different distances are timed so a mixed cart arrives together. On by default. */
+  together: boolean;
+  setTogether: (on: boolean) => void;
   voiceOnly: boolean;
   voiceSpeak: boolean;
   voiceHands: boolean;
@@ -322,6 +326,8 @@ export const useStore = create<State>()(
       setPassMember: (on) => set({ passMember: on }),
       gateClose: null,
       setGateClose: (hm) => set({ gateClose: hm }),
+      together: true,
+      setTogether: (on) => set({ together: on }),
       clubIds: [],
       clubDone: [],
       toggleClub: (id) => set((s) => { const c = s.clubIds ?? []; return { clubIds: c.includes(id) ? c.filter((x) => x !== id) : [...c, id] }; }),

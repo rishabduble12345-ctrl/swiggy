@@ -83,6 +83,9 @@ export default function Track() {
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
       <div className="space-y-6">
         <SectionTitle title={`Order ${order.id}`} sub={`${order.restaurantName} · ${plural(order.items.reduce((s, i) => s + i.qty, 0), 'item')} · placed ${clock(order.placedAt)}`} />
+        {order.saath && (
+          <p className="-mt-2 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900">🤝 Saath Saath: {order.saath.holdMin > 0 ? `${order.restaurantName} starts cooking about ${order.saath.holdMin} min later so ` : ''}this order arrives with {order.saath.with.join(' and ')} in about {order.saath.arriveIn} min.</p>
+        )}
 
         {(status === 'late' || status === 'missed') && (
           <Card role="status" className="border-late/30 bg-red-50 p-5">

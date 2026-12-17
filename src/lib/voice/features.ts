@@ -101,6 +101,16 @@ export function featureTurn(text: string, state: VState, ctx: Ctx): Turn | null 
     if (num !== null && /\b(make|change|set|to)\b/.test(n)) return idle(`Okay, ${num} ${line.name}.${cartLeft(ctx)}`, [{ type: 'setQty', dishId: line.dishId, qty: num }]);
   }
 
+  // Saath Saath: arrive together, or each as soon as it is ready.
+  if (/\b(saath saath|deliver (them )?together|arrive together|come together|same time|ek saath|at once)\b/.test(n) || /\b(separately|one by one|different times|as soon as (each|it)s? ready|dont wait)\b/.test(n)) {
+    const off = /\b(separately|one by one|different times|as soon as (each|its?) ready|dont wait|no saath|turn off|off)\b/.test(n);
+    const many = ctx.cart.restaurantIds.length > 1;
+    const body = off
+      ? 'Saath Saath is off. Each restaurant delivers as soon as its food is ready, so they may arrive at different times.'
+      : 'Saath Saath is on. The nearer restaurant starts later, so everything reaches you at the same time.';
+    return idle(`${body}${many ? '' : ' It only matters when your cart has more than one restaurant.'}${cartLeft(ctx)}`, [{ type: 'together', on: !off }]);
+  }
+
   // Codes.
   if (/\b(coupon|promo|promo code|code|offers?|discounts?)\b/.test(n) || /campus ?10|hostel ?50|free ?delivery/.test(n.replace(/ /g, ''))) {
     if (/\b(remove|clear|cancel|hata)\b/.test(n)) return idle('Code removed.', [{ type: 'coupon', code: null }]);
